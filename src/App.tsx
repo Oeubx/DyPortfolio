@@ -1,79 +1,182 @@
-import { useState, useEffect } from 'react';
-import { portfolioConfig } from '../portfolio.config';
+import { useEffect, useState, useCallback } from 'react';
+import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider } from './context/AuthContext';
+import { Navbar } from './components/common/Navbar';
+import { Footer } from './components/common/Footer';
+import { HomePage } from './pages/HomePage';
+import { ProjectsPage } from './pages/ProjectsPage';
+import { ExperiencesPage } from './pages/ExperiencesPage';
+import { CertificatesPage } from './pages/CertificatesPage';
+import { AboutPage } from './pages/AboutPage';
+import { DynamicResumePage } from './pages/DynamicResumePage';
+import { PostDownloadModal } from './components/resume/PostDownloadModal';
+import { AdminModal } from './components/admin/AdminModal';
+import { dataService } from './lib/supabaseClient';
 import starterData from '../public/data/starterData.json';
+import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from './types';
+import { pdf } from '@react-pdf/renderer';
+import { ResumePDFDocument } from './components/resume/ResumePDF';
+import { portfolioConfig } from '../portfolio.config';
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState<boolean>(true);
+  const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [skills, setSkills] = useState<SkillCategory[]>(starterData.skills);
+  const [certificates, setCertificates] = useState<CertificateItem[]>([]);
+  const [personalDetails, setPersonalDetails] = useState<PersonalDetailItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Modals state
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
+  const [activeLogId, setActiveLogId] = useState<string | null>(null);
+
+  const loadPortfolioData = useCallback(async () => {
+    try {
+      const [resumeData, certs, details] = await Promise.all([
+        dataService.getResumeItems(),
+        dataService.getCertificates(),
+        dataService.getPersonalDetails(),
+      ]);
+
+      setExperiences(resumeData.experiences);
+      setProjects(resumeData.projects);
+      setCertificates(certs);
+      setPersonalDetails(details);
+      setSkills(starterData.skills);
+    } catch (err) {
+      console.error('Failed to load portfolio data:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    loadPortfolioData();
+  }, [loadPortfolioData]);
+
+  // Handles download telemetry & opens post-download modal
+  const handleDownloadTriggered = async (presetName: string, selectedCount: number) => {
+    try {
+      const logId = await dataService.logDownload({
+        presetName,
+        consentLoggedIp: false,
+      });
+      setActiveLogId(logId);
+      console.info(`[Download Event] Registered log '${logId}' for preset '${presetName}' (${selectedCount} items)`);
+    } catch (err) {
+      console.warn('Failed to record initial download log:', err);
+    } finally {
+      setTimeout(() => {
+        setIsModalOpen(true);
+      }, 700);
     }
-  }, [darkMode]);
+  };
+
+  // Quick download from footer / hero
+  const handleQuickDownload = async () => {
+    try {
+      const logId = await dataService.logDownload({
+        presetName: 'Quick Download',
+        consentLoggedIp: false,
+      });
+      setActiveLogId(logId);
+
+      const defaultPayload = {
+        experiences,
+        projects,
+        skills,
+        certificates,
+        personalDetails,
+      };
+
+      const doc = <ResumePDFDocument data={defaultPayload} />;
+      const blob = await pdf(doc).toBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${portfolioConfig.personal.name.replace(/\s+/g, '_')}_Resume.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setTimeout(() => {
+        setIsModalOpen(true);
+      }, 700);
+    } catch (err) {
+      console.error('Failed to trigger quick download:', err);
+    }
+  };
+
+  // Updates download log if user fills out optional form
+  const handleModalSubmit = async (details: {
+    name?: string;
+    contact?: string;
+    reason?: string;
+    consentLoggedIp?: boolean;
+  }) => {
+    if (activeLogId) {
+      await dataService.updateDownloadLead(activeLogId, {
+        name: details.name,
+        contact: details.contact,
+        reason: details.reason,
+      });
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-background-light dark:bg-background-dark text-black dark:text-white transition-colors duration-200">
-      {/* Navigation */}
-      <header className="border-b border-border-light dark:border-border-dark sticky top-0 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur z-50">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="font-bold text-lg tracking-tight">
-            {portfolioConfig.personal.name}
+    <ThemeProvider>
+      <AuthProvider>
+        <div className="min-h-screen bg-background-light dark:bg-background-dark text-black dark:text-white transition-colors duration-200 flex flex-col justify-between">
+          <div>
+            <Navbar />
+
+            {isLoading ? (
+              <div className="max-w-5xl mx-auto py-32 px-6 text-center text-sm text-zinc-500">
+                Loading dynamic portfolio components...
+              </div>
+            ) : (
+              <main>
+                <HomePage onNavigateToResume={handleQuickDownload} />
+                <ProjectsPage projects={projects} />
+                <ExperiencesPage experiences={experiences} />
+                <CertificatesPage certificates={certificates} />
+                <AboutPage personalDetails={personalDetails} />
+                <DynamicResumePage
+                  experiences={experiences}
+                  projects={projects}
+                  skills={skills}
+                  certificates={certificates}
+                  personalDetails={personalDetails}
+                  onDownloadTriggered={handleDownloadTriggered}
+                />
+              </main>
+            )}
           </div>
-          <nav className="flex items-center gap-6 text-sm">
-            {portfolioConfig.navigation.links.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
-              >
-                {link.name}
-              </a>
-            ))}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="px-3 py-1.5 rounded border border-border-light dark:border-border-dark text-xs uppercase tracking-wider hover:bg-surface-light dark:hover:bg-surface-dark transition"
-              aria-label="Toggle theme"
-            >
-              {darkMode ? 'Light' : 'Dark'}
-            </button>
-          </nav>
+
+          <Footer
+            onQuickDownload={handleQuickDownload}
+            onOpenAdmin={() => setIsAdminModalOpen(true)}
+          />
+
+          {/* Post-Download Feedback Modal */}
+          <PostDownloadModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleModalSubmit}
+          />
+
+          {/* Admin Management Modal */}
+          <AdminModal
+            isOpen={isAdminModalOpen}
+            onClose={() => setIsAdminModalOpen(false)}
+            certificates={certificates}
+            personalDetails={personalDetails}
+            onRefreshData={loadPortfolioData}
+          />
         </div>
-      </header>
-
-      {/* Hero Section */}
-      <main className="max-w-4xl mx-auto px-6 py-20 text-center">
-        <span className="text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-4 inline-block">
-          Dynamic Portfolio & ATS Resume Engine
-        </span>
-        <h1 className="text-5xl font-extrabold tracking-tight mb-6">
-          {portfolioConfig.personal.name}
-        </h1>
-        <p className="text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-          {portfolioConfig.personal.bio}
-        </p>
-
-        <div className="flex items-center justify-center gap-4">
-          <a
-            href="#resume"
-            className="px-6 py-3 rounded-lg bg-black text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition text-sm shadow-sm"
-          >
-            Customize & Download CV
-          </a>
-          <a
-            href="#projects"
-            className="px-6 py-3 rounded-lg border border-border-light dark:border-border-dark font-medium hover:bg-surface-light dark:hover:bg-surface-dark transition text-sm"
-          >
-            Explore Projects ({starterData.projects.length})
-          </a>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border-light dark:border-border-dark py-12 text-center text-sm text-zinc-500">
-        <p>© 2026 {portfolioConfig.personal.name}. Open source under MIT License.</p>
-      </footer>
-    </div>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
