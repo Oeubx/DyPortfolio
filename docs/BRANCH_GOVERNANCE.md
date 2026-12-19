@@ -89,4 +89,4 @@ When moving changes forward:
    - Confirm CI passes -> Approve and merge into `staging`.
 3. **Staging to Production / Main (Release)**:
    - Open PR: `staging` -> `production` (or `main`)
-   - Approve and merge -> GitHub Actions automatically builds and publishes your new site to GitHub Pages!
+   - Approve and merge -> Vercel (once configured) automatically builds and deploys the new site.

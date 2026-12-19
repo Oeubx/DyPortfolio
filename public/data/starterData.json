@@ -42,13 +42,13 @@
       "id": "proj-1",
       "title": "DyPortfolio",
       "subtitle": "Dynamic Portfolio & Single-Page ATS Resume Builder",
-      "techStack": ["React", "TypeScript", "Tailwind CSS", "Supabase", "GitHub Pages"],
+      "techStack": ["React", "TypeScript", "Tailwind CSS", "Supabase", "Vercel"],
       "bullets": [
         "Instant role-based resume generation with dynamic checklist customization.",
         "Audited download telemetry and dynamic cloud certificate management without repository commits."
       ],
-      "githubUrl": "https://github.com/Biboy/DyPortfolio",
-      "liveUrl": "https://biboy.github.io/DyPortfolio",
+      "githubUrl": "https://github.com/Oeubx/DyPortfolio",
+      "liveUrl": "https://dyportfolio.vercel.app",
       "tags": ["web", "developer", "fullstack"],
       "isActive": true
     },

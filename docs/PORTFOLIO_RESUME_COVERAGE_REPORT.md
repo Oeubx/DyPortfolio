@@ -120,7 +120,7 @@ graph LR
     subgraph Stage2 ["Stage 2: Personal Version (Prince)"]
         S2_Data["Prince's Authentic Data<br/>Certificates & Contact"]
         S2_Secrets["Private Supabase Keys<br/>Analytics Dashboard"]
-        S2_Deploy["Live Personal Portfolio<br/>GitHub Pages"]
+        S2_Deploy["Live Personal Portfolio<br/>Vercel"]
     end
 
     Stage1 -->|"Personalization Layer"| Stage2

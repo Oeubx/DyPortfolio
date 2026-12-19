@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `.gitignore`: Configured for Node dependencies, Vite build outputs (`dist/`), and `.env*` secrets.
 - `.github/CODEOWNERS`: Enforced review authority for Prince Amorsolo C. Remo (`oeubxwaa@gmail.com`).
 - `.github/workflows/ci.yml`: Continuous Integration workflow running linting, type-checking, and build validation on pull requests to `development`, `staging`, `production`, and `main`.
-- `.github/workflows/deploy.yml`: Continuous Deployment workflow targeting Vercel / GitHub Pages with owner authorization security gate.
+- Deployment: Handled by Vercel Git integration (pending configuration). The GitHub Pages workflow was removed.
 - `docs/BRANCH_GOVERNANCE.md`: 4-tier branch hierarchy separating the open-source Generalized Template (`development`, `main`) from Prince's Personal Deployment (`staging`, `production`).
 - `docs/backlogs/DP_Sprint_Backlogs_Commit_Reference.md`: Canonical commit grammar reference (`<type>(<scope>): <description> [DP-M#-F#]`).
 - `docs/PORTFOLIO_RESUME_COVERAGE_REPORT.md`: Comprehensive audit matrix across personal branding, career roles, projects, skills taxonomy, certificates, dynamic personal details, and 1-page ATS constraints.

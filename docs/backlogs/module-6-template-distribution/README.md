@@ -12,7 +12,7 @@ Module 6 ensures DyPortfolio functions as an accessible, open-source portfolio t
   - Role Presets definitions: Default checked items per role.
   - Resume layout preferences: Fonts, section titles, contact formatting.
 - **Template Documentation**:
-  - Clear README guide explaining how to clone, configure, customize, and deploy to GitHub Pages for free.
+  - Clear README guide explaining how to clone, configure, customize, and deploy to Vercel for free.
 
 ## 3. Feature Breakdown
 - `DP-M6-F1`: Centralized Configuration Abstraction (`portfolio.config.ts`).
