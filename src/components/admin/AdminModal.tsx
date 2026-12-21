@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { X, Shield, Award, Languages, BarChart3, LogIn, LogOut, CheckCircle } from 'lucide-react';
-import { CertificateItem, PersonalDetailItem } from '../../types';
+import { X, Shield, Award, Languages, BarChart3, LogIn, LogOut, CheckCircle, Wrench } from 'lucide-react';
+import { CertificateItem, ExperienceItem, LanguageItem, PersonalDetailItem, SkillItem } from '../../types';
 import { CertManager } from './CertManager';
 import { PersonalDetailsManager } from './PersonalDetailsManager';
+import { LanguagesSkillsManager } from './LanguagesSkillsManager';
 import { AnalyticsViewer } from './AnalyticsViewer';
 import { useAuth } from '../../context/AuthContext';
 
 interface AdminModalProps {
   isOpen: boolean;
   onClose: () => void;
+  experiences: ExperienceItem[];
+  languages: LanguageItem[];
+  skillItems: SkillItem[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
   onRefreshData: () => Promise<void>;
@@ -17,12 +21,15 @@ interface AdminModalProps {
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
   onClose,
+  experiences,
+  languages,
+  skillItems,
   certificates,
   personalDetails,
   onRefreshData,
 }) => {
   const { user, isAdmin, isConfigured, signInWithGoogle, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState<'certs' | 'details' | 'analytics'>('certs');
+  const [activeTab, setActiveTab] = useState<'certs' | 'langskills' | 'details' | 'analytics'>('certs');
   const [demoAdminUnlocked, setDemoAdminUnlocked] = useState<boolean>(!isConfigured);
 
   if (!isOpen) return null;
@@ -113,6 +120,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('langskills')}
+                  className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
+                    activeTab === 'langskills'
+                      ? 'border-black dark:border-white text-black dark:text-white'
+                      : 'border-transparent text-zinc-500 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  <Wrench className="w-3.5 h-3.5" />
+                  <span>Pins, Languages & Skills</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab('details')}
                   className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
                     activeTab === 'details'
@@ -160,6 +179,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             <div className="p-6 overflow-y-auto flex-1">
               {activeTab === 'certs' && (
                 <CertManager certificates={certificates} onRefresh={onRefreshData} />
+              )}
+              {activeTab === 'langskills' && (
+                <LanguagesSkillsManager
+                  experiences={experiences}
+                  languages={languages}
+                  skillItems={skillItems}
+                  onRefresh={onRefreshData}
+                />
               )}
               {activeTab === 'details' && (
                 <PersonalDetailsManager details={personalDetails} onRefresh={onRefreshData} />
