@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import starterData from '../../public/data/starterData.json';
-import { CertificateItem, DownloadLogEntry, ExperienceItem, PersonalDetailItem, ProjectItem } from '../types';
+import { CertificateItem, DownloadLogEntry, ExperienceItem, PersonalDetailItem, ProjectItem, ProjectOrigin } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -45,7 +45,7 @@ export const dataService = {
     if (!supabase) {
       return {
         experiences: starterData.experiences,
-        projects: starterData.projects,
+        projects: starterData.projects as ProjectItem[],
       };
     }
 
@@ -59,7 +59,7 @@ export const dataService = {
       if (error || !data || data.length === 0) {
         return {
           experiences: starterData.experiences,
-          projects: starterData.projects,
+          projects: starterData.projects as ProjectItem[],
         };
       }
 
@@ -84,6 +84,8 @@ export const dataService = {
           id: item.id,
           title: item.title,
           subtitle: item.subtitle || '',
+          origin: (item.project_origin as ProjectOrigin) || 'personal',
+          clientOrContext: item.client_context || undefined,
           techStack: item.tags || [],
           bullets: item.description || [],
           tags: item.tags || [],
@@ -94,7 +96,7 @@ export const dataService = {
     } catch {
       return {
         experiences: starterData.experiences,
-        projects: starterData.projects,
+        projects: starterData.projects as ProjectItem[],
       };
     }
   },

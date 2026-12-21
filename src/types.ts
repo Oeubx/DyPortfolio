@@ -11,10 +11,14 @@ export interface ExperienceItem {
   isActive: boolean;
 }
 
+export type ProjectOrigin = 'commissioned' | 'personal';
+
 export interface ProjectItem {
   id: string;
   title: string;
   subtitle: string;
+  origin: ProjectOrigin;
+  clientOrContext?: string;
   techStack: string[];
   bullets: string[];
   githubUrl?: string;
