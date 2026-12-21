@@ -323,7 +323,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                 />
                 <div className="flex-1 min-w-0">
                   <span className="font-semibold text-black dark:text-white block truncate">
-                    {exp.title}
+                    {exp.title}{exp.isPinned ? ' • Pinned' : ''}
                   </span>
                   <span className="text-zinc-500 text-[11px] block truncate">
                     {exp.company} • {exp.startDate} - {exp.endDate}
@@ -356,7 +356,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                     {proj.title}
                   </span>
                   <span className="text-zinc-500 text-[11px] block truncate">
-                    {proj.techStack.join(', ')}
+                    {proj.origin === 'commissioned' ? 'Commissioned' : 'Personally Made'} • {proj.techStack.join(', ')}
                   </span>
                 </div>
               </label>
