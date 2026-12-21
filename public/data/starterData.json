@@ -13,6 +13,7 @@
       "startDate": "2023",
       "endDate": "Present",
       "isCurrent": true,
+      "isPinned": true,
       "bullets": [
         "Architected scalable microservices and fullstack web applications using React, TypeScript, and Supabase.",
         "Engineered real-time data pipelines and CI/CD automated deployment workflows on GitHub Actions.",
@@ -29,6 +30,7 @@
       "startDate": "2021",
       "endDate": "2023",
       "isCurrent": false,
+      "isPinned": false,
       "bullets": [
         "Developed resilient REST APIs and PostgreSQL database schemas with Row Level Security.",
         "Collaborated with cross-functional teams to deliver accessible, responsive UI/UX experiences in React and Tailwind CSS."
