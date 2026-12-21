@@ -6,6 +6,8 @@ import { Footer } from './components/common/Footer';
 import { HomePage } from './pages/HomePage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { ExperiencesPage } from './pages/ExperiencesPage';
+import { LanguagesPage } from './pages/LanguagesPage';
+import { SkillsPage } from './pages/SkillsPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { AboutPage } from './pages/AboutPage';
 import { DynamicResumePage } from './pages/DynamicResumePage';
@@ -13,7 +15,15 @@ import { PostDownloadModal } from './components/resume/PostDownloadModal';
 import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
 import starterData from '../public/data/starterData.json';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from './types';
+import {
+  CertificateItem,
+  ExperienceItem,
+  LanguageItem,
+  PersonalDetailItem,
+  ProjectItem,
+  SkillCategory,
+  SkillItem,
+} from './types';
 import { pdf } from '@react-pdf/renderer';
 import { ResumePDFDocument } from './components/resume/ResumePDF';
 import { portfolioConfig } from '../portfolio.config';
@@ -21,6 +31,8 @@ import { portfolioConfig } from '../portfolio.config';
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [languages, setLanguages] = useState<LanguageItem[]>([]);
+  const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
   const [skills, setSkills] = useState<SkillCategory[]>(starterData.skills);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetailItem[]>([]);
@@ -33,17 +45,45 @@ export default function App() {
 
   const loadPortfolioData = useCallback(async () => {
     try {
-      const [resumeData, certs, details] = await Promise.all([
+      const [resumeData, loadedLanguages, loadedSkills, certs, details] = await Promise.all([
         dataService.getResumeItems(),
+        dataService.getLanguages(),
+        dataService.getSkillItems(),
         dataService.getCertificates(),
         dataService.getPersonalDetails(),
       ]);
 
       setExperiences(resumeData.experiences);
       setProjects(resumeData.projects);
+      setLanguages(loadedLanguages);
+      setSkillItems(loadedSkills);
       setCertificates(certs);
       setPersonalDetails(details);
-      setSkills(starterData.skills);
+
+      // Synthesize ATS skill categories from visible tech languages + tiered skillItems
+      const techLangs = loadedLanguages.filter((l) => l.isVisible && l.track === 'tech');
+      const groupedSkills = new Map<string, { items: string[]; tags: Set<string> }>();
+      if (techLangs.length > 0) {
+        groupedSkills.set('Languages', {
+          items: techLangs.map((l) => l.name),
+          tags: new Set(techLangs.flatMap((l) => l.tags)),
+        });
+      }
+      for (const s of loadedSkills.filter((item) => item.isVisible)) {
+        const entry = groupedSkills.get(s.category) ?? { items: [], tags: new Set<string>() };
+        entry.items.push(s.name);
+        s.tags.forEach((t) => entry.tags.add(t));
+        groupedSkills.set(s.category, entry);
+      }
+      setSkills(
+        groupedSkills.size > 0
+          ? Array.from(groupedSkills.entries()).map(([category, val]) => ({
+              category,
+              items: val.items,
+              tags: Array.from(val.tags),
+            }))
+          : starterData.skills
+      );
     } catch (err) {
       console.error('Failed to load portfolio data:', err);
     } finally {
@@ -141,6 +181,8 @@ export default function App() {
                 <HomePage onNavigateToResume={handleQuickDownload} />
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />
+                <LanguagesPage languages={languages} />
+                <SkillsPage skills={skillItems} />
                 <CertificatesPage certificates={certificates} />
                 <AboutPage personalDetails={personalDetails} />
                 <DynamicResumePage
@@ -171,6 +213,9 @@ export default function App() {
           <AdminModal
             isOpen={isAdminModalOpen}
             onClose={() => setIsAdminModalOpen(false)}
+            experiences={experiences}
+            languages={languages}
+            skillItems={skillItems}
             certificates={certificates}
             personalDetails={personalDetails}
             onRefreshData={loadPortfolioData}

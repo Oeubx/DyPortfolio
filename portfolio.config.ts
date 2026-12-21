@@ -50,6 +50,8 @@ export const portfolioConfig: PortfolioConfig = {
       { name: "Home", href: "#home" },
       { name: "Projects", href: "#projects" },
       { name: "Experiences", href: "#experiences" },
+      { name: "Languages", href: "#languages" },
+      { name: "Skills", href: "#skills" },
       { name: "Certificates", href: "#certificates" },
       { name: "About", href: "#about" },
       { name: "Dynamic Resume", href: "#resume" }
