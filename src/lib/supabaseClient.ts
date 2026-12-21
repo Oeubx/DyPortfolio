@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import starterData from '../../public/data/starterData.json';
-import { CertificateItem, DownloadLogEntry, ExperienceItem, LanguageItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProficiencyTier, ProjectItem, ProjectOrigin } from '../types';
+import { CertificateItem, DownloadLogEntry, ExperienceItem, LanguageItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProficiencyTier, ProjectItem, ProjectOrigin, SkillItem } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -19,6 +19,7 @@ export const supabase: SupabaseClient | null = isConfigured
 // In-memory local state cache for offline template mode
 let localExperiences: ExperienceItem[] = [...(starterData.experiences as ExperienceItem[])];
 let localLanguages: LanguageItem[] = [...(starterData.languages as LanguageItem[])];
+let localSkillItems: SkillItem[] = [...(starterData.skillItems as SkillItem[])];
 let localCertificates: CertificateItem[] = [...starterData.certificates];
 let localPersonalDetails: PersonalDetailItem[] = [...(starterData.personalDetails as PersonalDetailItem[])];
 const localDownloadLogs: DownloadLogEntry[] = [
@@ -273,6 +274,119 @@ export const dataService = {
 
     const { error } = await supabase
       .from('languages')
+      .delete()
+      .eq('id', id);
+
+    return !error;
+  },
+
+  async getSkillItems(): Promise<SkillItem[]> {
+    if (!supabase) {
+      return [...localSkillItems];
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('skills')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (error || !data || data.length === 0) {
+        return [...localSkillItems];
+      }
+
+      return data.map((item) => ({
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        tier: item.tier as ProficiencyTier,
+        note: item.note || undefined,
+        tags: item.tags || [],
+        isVisible: item.is_visible,
+      }));
+    } catch {
+      return [...localSkillItems];
+    }
+  },
+
+  async addSkillItem(skill: Omit<SkillItem, 'id'>): Promise<SkillItem> {
+    if (!supabase) {
+      const newSkill: SkillItem = {
+        ...skill,
+        id: `skill-${Date.now()}`,
+      };
+      localSkillItems = [...localSkillItems, newSkill];
+      return newSkill;
+    }
+
+    const { data, error } = await supabase
+      .from('skills')
+      .insert({
+        name: skill.name,
+        category: skill.category,
+        tier: skill.tier,
+        note: skill.note || null,
+        tags: skill.tags,
+        is_visible: skill.isVisible,
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    return {
+      id: data.id,
+      name: data.name,
+      category: data.category,
+      tier: data.tier as ProficiencyTier,
+      note: data.note || undefined,
+      tags: data.tags || [],
+      isVisible: data.is_visible,
+    };
+  },
+
+  async updateSkillItemTier(id: string, tier: ProficiencyTier): Promise<boolean> {
+    if (!supabase) {
+      localSkillItems = localSkillItems.map((s) =>
+        s.id === id ? { ...s, tier } : s
+      );
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('skills')
+      .update({ tier })
+      .eq('id', id);
+
+    return !error;
+  },
+
+  async toggleSkillItemVisibility(id: string, isVisible: boolean): Promise<boolean> {
+    if (!supabase) {
+      localSkillItems = localSkillItems.map((s) =>
+        s.id === id ? { ...s, isVisible } : s
+      );
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('skills')
+      .update({ is_visible: isVisible })
+      .eq('id', id);
+
+    return !error;
+  },
+
+  async deleteSkillItem(id: string): Promise<boolean> {
+    if (!supabase) {
+      localSkillItems = localSkillItems.filter((s) => s.id !== id);
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('skills')
       .delete()
       .eq('id', id);
 

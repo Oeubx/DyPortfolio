@@ -53,6 +53,16 @@ export interface LanguageItem {
   isVisible: boolean;
 }
 
+export interface SkillItem {
+  id: string;
+  name: string;
+  category: string;
+  tier: ProficiencyTier;
+  note?: string;
+  tags: string[];
+  isVisible: boolean;
+}
+
 export interface SkillCategory {
   category: string;
   items: string[];
