@@ -138,6 +138,134 @@
       "isVisible": true
     }
   ],
+  "skillItems": [
+    {
+      "id": "skill-ops-1",
+      "name": "Encoding",
+      "category": "Operations & Productivity",
+      "tier": "sufficient",
+      "note": "Fast & accurate data and document encoding",
+      "tags": ["operations", "productivity"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-2",
+      "name": "Technical Documentation",
+      "category": "Operations & Productivity",
+      "tier": "sufficient",
+      "note": "Structured Markdown guides & system docs",
+      "tags": ["operations", "productivity", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-1",
+      "name": "React",
+      "category": "Frontend",
+      "tier": "proficient",
+      "note": "Hooks, state & modular component UIs",
+      "tags": ["developer", "frontend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-2",
+      "name": "Tailwind CSS",
+      "category": "Frontend",
+      "tier": "proficient",
+      "note": "Responsive utility-first styling & theming",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-3",
+      "name": "Vite",
+      "category": "Frontend",
+      "tier": "sufficient",
+      "note": "Fast dev tooling & production bundling",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-4",
+      "name": "Next.js",
+      "category": "Frontend",
+      "tier": "sufficient",
+      "note": "Fullstack React routing & SSR patterns",
+      "tags": ["developer", "frontend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-1",
+      "name": "Supabase",
+      "category": "Backend & DB",
+      "tier": "proficient",
+      "note": "Auth, Postgres, RLS & Storage",
+      "tags": ["developer", "backend", "database", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-2",
+      "name": "REST APIs",
+      "category": "Backend & DB",
+      "tier": "proficient",
+      "note": "API design, validation & integration",
+      "tags": ["developer", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-3",
+      "name": "Node.js",
+      "category": "Backend & DB",
+      "tier": "sufficient",
+      "note": "Backend services & build scripting",
+      "tags": ["developer", "backend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-4",
+      "name": "PostgreSQL",
+      "category": "Backend & DB",
+      "tier": "sufficient",
+      "note": "Relational modeling & Row Level Security",
+      "tags": ["backend", "database", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-5",
+      "name": "Redis",
+      "category": "Backend & DB",
+      "tier": "introductory",
+      "note": "Caching & pub/sub basics",
+      "tags": ["backend", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-1",
+      "name": "Git & GitHub Actions",
+      "category": "DevOps & Tools",
+      "tier": "proficient",
+      "note": "Branch governance & CI pipelines",
+      "tags": ["systems", "devops"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-2",
+      "name": "Docker",
+      "category": "DevOps & Tools",
+      "tier": "introductory",
+      "note": "Containerizing local dev environments",
+      "tags": ["systems", "devops"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-3",
+      "name": "Linux",
+      "category": "DevOps & Tools",
+      "tier": "introductory",
+      "note": "CLI navigation & basic server setup",
+      "tags": ["systems", "devops"],
+      "isVisible": true
+    }
+  ],
   "skills": [
     { "category": "Languages", "items": ["TypeScript", "JavaScript", "Python", "SQL", "HTML/CSS"], "tags": ["developer", "frontend", "backend"] },
     { "category": "Frontend", "items": ["React", "Next.js", "Tailwind CSS", "Vite"], "tags": ["developer", "frontend"] },
