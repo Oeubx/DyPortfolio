@@ -30,6 +30,29 @@ export interface ProjectItem {
   isActive: boolean;
 }
 
+export type ProficiencyTier = 'introductory' | 'sufficient' | 'proficient';
+
+export type LanguageTrack = 'spoken' | 'tech';
+
+export const PROFICIENCY_TIER_META: Record<
+  ProficiencyTier,
+  { label: string; level: 1 | 2 | 3; order: number }
+> = {
+  proficient: { label: 'Proficient', level: 3, order: 1 },
+  sufficient: { label: 'Sufficient', level: 2, order: 2 },
+  introductory: { label: 'Introductory', level: 1, order: 3 },
+};
+
+export interface LanguageItem {
+  id: string;
+  track: LanguageTrack;
+  name: string;
+  tier: ProficiencyTier;
+  note?: string;
+  tags: string[];
+  isVisible: boolean;
+}
+
 export interface SkillCategory {
   category: string;
   items: string[];

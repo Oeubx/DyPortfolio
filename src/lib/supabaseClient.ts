@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import starterData from '../../public/data/starterData.json';
-import { CertificateItem, DownloadLogEntry, ExperienceItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProjectItem, ProjectOrigin } from '../types';
+import { CertificateItem, DownloadLogEntry, ExperienceItem, LanguageItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProficiencyTier, ProjectItem, ProjectOrigin } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -18,6 +18,7 @@ export const supabase: SupabaseClient | null = isConfigured
 
 // In-memory local state cache for offline template mode
 let localExperiences: ExperienceItem[] = [...(starterData.experiences as ExperienceItem[])];
+let localLanguages: LanguageItem[] = [...(starterData.languages as LanguageItem[])];
 let localCertificates: CertificateItem[] = [...starterData.certificates];
 let localPersonalDetails: PersonalDetailItem[] = [...(starterData.personalDetails as PersonalDetailItem[])];
 const localDownloadLogs: DownloadLogEntry[] = [
@@ -163,6 +164,119 @@ export const dataService = {
         reason: err instanceof Error ? err.message : 'Failed to update pinned experience.',
       };
     }
+  },
+
+  async getLanguages(): Promise<LanguageItem[]> {
+    if (!supabase) {
+      return [...localLanguages];
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('languages')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (error || !data || data.length === 0) {
+        return [...localLanguages];
+      }
+
+      return data.map((item) => ({
+        id: item.id,
+        track: item.track,
+        name: item.name,
+        tier: item.tier as ProficiencyTier,
+        note: item.note || undefined,
+        tags: item.tags || [],
+        isVisible: item.is_visible,
+      }));
+    } catch {
+      return [...localLanguages];
+    }
+  },
+
+  async addLanguage(lang: Omit<LanguageItem, 'id'>): Promise<LanguageItem> {
+    if (!supabase) {
+      const newLang: LanguageItem = {
+        ...lang,
+        id: `lang-${Date.now()}`,
+      };
+      localLanguages = [...localLanguages, newLang];
+      return newLang;
+    }
+
+    const { data, error } = await supabase
+      .from('languages')
+      .insert({
+        track: lang.track,
+        name: lang.name,
+        tier: lang.tier,
+        note: lang.note || null,
+        tags: lang.tags,
+        is_visible: lang.isVisible,
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    return {
+      id: data.id,
+      track: data.track,
+      name: data.name,
+      tier: data.tier as ProficiencyTier,
+      note: data.note || undefined,
+      tags: data.tags || [],
+      isVisible: data.is_visible,
+    };
+  },
+
+  async updateLanguageTier(id: string, tier: ProficiencyTier): Promise<boolean> {
+    if (!supabase) {
+      localLanguages = localLanguages.map((l) =>
+        l.id === id ? { ...l, tier } : l
+      );
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('languages')
+      .update({ tier })
+      .eq('id', id);
+
+    return !error;
+  },
+
+  async toggleLanguageVisibility(id: string, isVisible: boolean): Promise<boolean> {
+    if (!supabase) {
+      localLanguages = localLanguages.map((l) =>
+        l.id === id ? { ...l, isVisible } : l
+      );
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('languages')
+      .update({ is_visible: isVisible })
+      .eq('id', id);
+
+    return !error;
+  },
+
+  async deleteLanguage(id: string): Promise<boolean> {
+    if (!supabase) {
+      localLanguages = localLanguages.filter((l) => l.id !== id);
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('languages')
+      .delete()
+      .eq('id', id);
+
+    return !error;
   },
 
   async getCertificates(): Promise<CertificateItem[]> {
