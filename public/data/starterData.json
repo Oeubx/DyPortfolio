@@ -73,6 +73,71 @@
       "isActive": true
     }
   ],
+  "languages": [
+    {
+      "id": "lang-spoken-1",
+      "track": "spoken",
+      "name": "Tagalog / Filipino",
+      "tier": "proficient",
+      "note": "Native",
+      "tags": ["spoken", "communication"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-spoken-2",
+      "track": "spoken",
+      "name": "English",
+      "tier": "proficient",
+      "note": "Fluent / Professional",
+      "tags": ["spoken", "communication"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-1",
+      "track": "tech",
+      "name": "TypeScript",
+      "tier": "proficient",
+      "note": "Typed fullstack web apps",
+      "tags": ["developer", "frontend", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-2",
+      "track": "tech",
+      "name": "JavaScript",
+      "tier": "proficient",
+      "note": "Modern ES2022+ & async patterns",
+      "tags": ["developer", "frontend", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-3",
+      "track": "tech",
+      "name": "HTML/CSS",
+      "tier": "proficient",
+      "note": "Semantic markup & responsive layouts",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-4",
+      "track": "tech",
+      "name": "SQL",
+      "tier": "sufficient",
+      "note": "PostgreSQL schemas, RLS & queries",
+      "tags": ["backend", "database", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-5",
+      "track": "tech",
+      "name": "Python",
+      "tier": "introductory",
+      "note": "Scripting & automation",
+      "tags": ["developer", "backend"],
+      "isVisible": true
+    }
+  ],
   "skills": [
     { "category": "Languages", "items": ["TypeScript", "JavaScript", "Python", "SQL", "HTML/CSS"], "tags": ["developer", "frontend", "backend"] },
     { "category": "Frontend", "items": ["React", "Next.js", "Tailwind CSS", "Vite"], "tags": ["developer", "frontend"] },
@@ -102,20 +167,6 @@
     }
   ],
   "personalDetails": [
-    {
-      "id": "detail-1",
-      "category": "language",
-      "label": "English",
-      "proficiency": "Fluent / Professional",
-      "isVisible": true
-    },
-    {
-      "id": "detail-2",
-      "category": "language",
-      "label": "Tagalog / Filipino",
-      "proficiency": "Native",
-      "isVisible": true
-    },
     {
       "id": "detail-3",
       "category": "hobby",
