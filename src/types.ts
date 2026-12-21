@@ -1,3 +1,5 @@
+export const MAX_PINNED_EXPERIENCES = 3;
+
 export interface ExperienceItem {
   id: string;
   title: string;
@@ -6,6 +8,7 @@ export interface ExperienceItem {
   startDate: string;
   endDate: string;
   isCurrent: boolean;
+  isPinned?: boolean;
   bullets: string[];
   tags: string[];
   isActive: boolean;

@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import starterData from '../../public/data/starterData.json';
-import { CertificateItem, DownloadLogEntry, ExperienceItem, PersonalDetailItem, ProjectItem, ProjectOrigin } from '../types';
+import { CertificateItem, DownloadLogEntry, ExperienceItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProjectItem, ProjectOrigin } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -17,6 +17,7 @@ export const supabase: SupabaseClient | null = isConfigured
   : null;
 
 // In-memory local state cache for offline template mode
+let localExperiences: ExperienceItem[] = [...(starterData.experiences as ExperienceItem[])];
 let localCertificates: CertificateItem[] = [...starterData.certificates];
 let localPersonalDetails: PersonalDetailItem[] = [...(starterData.personalDetails as PersonalDetailItem[])];
 const localDownloadLogs: DownloadLogEntry[] = [
@@ -43,8 +44,9 @@ const localDownloadLogs: DownloadLogEntry[] = [
 export const dataService = {
   async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
     if (!supabase) {
+      const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
       return {
-        experiences: starterData.experiences,
+        experiences: sorted,
         projects: starterData.projects as ProjectItem[],
       };
     }
@@ -57,8 +59,9 @@ export const dataService = {
         .order('display_order', { ascending: true });
 
       if (error || !data || data.length === 0) {
+        const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
         return {
-          experiences: starterData.experiences,
+          experiences: sorted,
           projects: starterData.projects as ProjectItem[],
         };
       }
@@ -73,10 +76,12 @@ export const dataService = {
           startDate: item.start_date || '',
           endDate: item.end_date || '',
           isCurrent: item.is_current,
+          isPinned: Boolean(item.is_pinned),
           bullets: item.description || [],
           tags: item.tags || [],
           isActive: item.is_active,
-        }));
+        }))
+        .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
       const projects = data
         .filter((item) => item.category === 'project')
@@ -94,9 +99,68 @@ export const dataService = {
 
       return { experiences, projects };
     } catch {
+      const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
       return {
-        experiences: starterData.experiences,
+        experiences: sorted,
         projects: starterData.projects as ProjectItem[],
+      };
+    }
+  },
+
+  async toggleExperiencePin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
+    if (!supabase) {
+      const target = localExperiences.find((e) => e.id === id);
+      if (!target) {
+        return { ok: false, reason: 'Experience item not found.' };
+      }
+      if (nextPinned && !target.isPinned) {
+        const pinnedCount = localExperiences.filter((e) => e.isPinned).length;
+        if (pinnedCount >= MAX_PINNED_EXPERIENCES) {
+          return {
+            ok: false,
+            reason: `Maximum of ${MAX_PINNED_EXPERIENCES} pinned experiences reached. Unpin an item first.`,
+          };
+        }
+      }
+      localExperiences = localExperiences.map((e) =>
+        e.id === id ? { ...e, isPinned: nextPinned } : e
+      );
+      return { ok: true };
+    }
+
+    try {
+      if (nextPinned) {
+        const { count, error: countError } = await supabase
+          .from('resume_items')
+          .select('id', { count: 'exact', head: true })
+          .eq('category', 'experience')
+          .eq('is_pinned', true)
+          .neq('id', id);
+
+        if (countError) {
+          return { ok: false, reason: countError.message };
+        }
+        if ((count ?? 0) >= MAX_PINNED_EXPERIENCES) {
+          return {
+            ok: false,
+            reason: `Maximum of ${MAX_PINNED_EXPERIENCES} pinned experiences reached. Unpin an item first.`,
+          };
+        }
+      }
+
+      const { error } = await supabase
+        .from('resume_items')
+        .update({ is_pinned: nextPinned })
+        .eq('id', id);
+
+      if (error) {
+        return { ok: false, reason: error.message };
+      }
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        reason: err instanceof Error ? err.message : 'Failed to update pinned experience.',
       };
     }
   },
