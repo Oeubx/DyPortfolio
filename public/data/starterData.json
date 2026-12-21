@@ -42,6 +42,8 @@
       "id": "proj-1",
       "title": "DyPortfolio",
       "subtitle": "Dynamic Portfolio & Single-Page ATS Resume Builder",
+      "origin": "personal",
+      "clientOrContext": "Personal Open-Source Project",
       "techStack": ["React", "TypeScript", "Tailwind CSS", "Supabase", "Vercel"],
       "bullets": [
         "Instant role-based resume generation with dynamic checklist customization.",
@@ -56,6 +58,8 @@
       "id": "proj-2",
       "title": "Cloud Sentinel",
       "subtitle": "Real-time Telemetry & Inactivity Escalation Service",
+      "origin": "commissioned",
+      "clientOrContext": "Commissioned Client Engagement",
       "techStack": ["TypeScript", "Node.js", "Redis Pub/Sub", "PostgreSQL"],
       "bullets": [
         "Real-time event broadcasting and system anomaly alerts.",
