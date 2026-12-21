@@ -1,5 +1,5 @@
 {
-  "base_branch_priority": ["development", "develop", "dev"],
+  "base_branch_priority": ["personal-development", "development", "develop", "dev"],
   "allowed_branch_prefixes": ["feature", "fix", "docs", "feat", "refactor", "chore"],
   "default_branch_prefixes": {
     "feature": "feature",
@@ -15,5 +15,5 @@
     "mirror_github_actions_ci": true,
     "max_autofix_cycles": 3
   },
-  "last_updated": "2026-12-21 16:57:14 +08:00"
+  "last_updated": "2026-12-21 17:05:18 +08:00"
 }
