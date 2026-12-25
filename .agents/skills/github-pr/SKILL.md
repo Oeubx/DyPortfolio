@@ -39,9 +39,10 @@ Do not block. Print a compact 1-line status banner and proceed:
 2. **Promotion: `development` -> `staging`** *(when `gitflow-3tier`)*:
    - Use cloud remote refs (`<remote>/staging..<remote>/development`); never create a feature branch.
    - Check for existing open PRs first (idempotency) before creating a new one.
-3. **Release: `staging` -> `main`/`master`** *(when `gitflow-3tier`)*:
-   - Prefer `main` if present on remote, else `master`.
+3. **Release: `staging` -> `production` / `main` / `master`** *(when `gitflow-3tier`)*:
+   - Prefer `production` when promoting personal live releases (per `docs/BRANCH_GOVERNANCE.md`), or `main` / `master` for template releases.
    - Verify `<remote>/<base>..<remote>/staging` is non-empty and check for existing open PRs first.
+   - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/PRODUCTION_PROMOTION_CHECKLIST.md`](docs/PRODUCTION_PROMOTION_CHECKLIST.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
 
 ---
 

@@ -88,5 +88,6 @@ When moving changes forward:
    - Open PR: `development` -> `staging`
    - Confirm CI passes -> Approve and merge into `staging`.
 3. **Staging to Production / Main (Release)**:
+   - Run the mandatory Admin/Shield production build gate in [`docs/PRODUCTION_PROMOTION_CHECKLIST.md`](PRODUCTION_PROMOTION_CHECKLIST.md) (`VERCEL_GIT_COMMIT_REF="production"` -> 0 Admin strings in `dist/assets/*.js`).
    - Open PR: `staging` -> `production` (or `main`)
-   - Approve and merge -> Vercel (once configured) automatically builds and deploys the new site.
+   - Approve and merge -> Vercel deploys the read-only production site (`__ADMIN_ENABLED__ = false`, no `Staging • Admin` button or `AdminModal` code).
