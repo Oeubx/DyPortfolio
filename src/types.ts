@@ -26,6 +26,7 @@ export interface ProjectItem {
   bullets: string[];
   githubUrl?: string;
   liveUrl?: string;
+  demoVideoUrl?: string;
   tags: string[];
   isActive: boolean;
 }

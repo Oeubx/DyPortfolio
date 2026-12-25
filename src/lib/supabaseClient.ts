@@ -93,8 +93,13 @@ export const dataService = {
           subtitle: item.subtitle || '',
           origin: (item.project_origin as ProjectOrigin) || 'personal',
           clientOrContext: item.client_context || undefined,
-          techStack: item.tags || [],
+          techStack: Array.isArray(item.tech_stack) && item.tech_stack.length > 0
+            ? item.tech_stack
+            : item.tags || [],
           bullets: item.description || [],
+          githubUrl: item.github_url || undefined,
+          liveUrl: item.live_url || undefined,
+          demoVideoUrl: item.demo_video_url || undefined,
           tags: item.tags || [],
           isActive: item.is_active,
         }));
