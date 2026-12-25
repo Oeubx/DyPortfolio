@@ -100,15 +100,16 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
 
         {/* Right Column: Actions (Quick Download & Admin Lock) */}
         <div className="flex items-center gap-2">
-          {onOpenAdmin && (
+          {__ADMIN_ENABLED__ && onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="p-2.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
-              title="Open Admin Management Portal"
-              aria-label="Open Admin Management Portal"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface text-xs font-semibold transition"
+              title="Open Staging Admin Management Portal"
+              aria-label="Open Staging Admin Management Portal"
             >
-              <Shield className="w-4 h-4" />
+              <Shield className="w-3.5 h-3.5" />
+              <span>Staging • Admin</span>
             </button>
           )}
 
