@@ -60,7 +60,7 @@ export const dataService = {
         .eq('is_active', true)
         .order('display_order', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      if (error || !data) {
         const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
         return {
           experiences: sorted,
@@ -183,7 +183,7 @@ export const dataService = {
         .select('*')
         .order('display_order', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      if (error || !data) {
         return [...localLanguages];
       }
 
@@ -296,7 +296,7 @@ export const dataService = {
         .select('*')
         .order('display_order', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      if (error || !data) {
         return [...localSkillItems];
       }
 
@@ -409,7 +409,7 @@ export const dataService = {
         .select('*')
         .order('display_order', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      if (error || !data) {
         return localCertificates;
       }
 
@@ -432,22 +432,20 @@ export const dataService = {
     let fileUrl = cert.fileUrl || '';
 
     if (supabase && file) {
-      try {
-        const fileExt = file.name.split('.').pop();
-        const filePath = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('certificates')
-          .upload(filePath, file);
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('certificates')
+        .upload(filePath, file);
 
-        if (!uploadError) {
-          const { data: publicData } = supabase.storage
-            .from('certificates')
-            .getPublicUrl(filePath);
-          fileUrl = publicData.publicUrl;
-        }
-      } catch (err) {
-        console.warn('Storage upload failed, proceeding with url:', err);
+      if (uploadError) {
+        throw new Error(`Certificate upload failed: ${uploadError.message}`);
       }
+
+      const { data: publicData } = supabase.storage
+        .from('certificates')
+        .getPublicUrl(filePath);
+      fileUrl = publicData.publicUrl;
     }
 
     if (!supabase) {
@@ -512,12 +510,34 @@ export const dataService = {
       return true;
     }
 
+    const { data: existing } = await supabase
+      .from('certificates')
+      .select('file_url')
+      .eq('id', id)
+      .maybeSingle();
+
     const { error } = await supabase
       .from('certificates')
       .delete()
       .eq('id', id);
 
-    return !error;
+    if (error) {
+      return false;
+    }
+
+    const fileUrl = existing?.file_url as string | null | undefined;
+    if (fileUrl) {
+      const marker = '/storage/v1/object/public/certificates/';
+      const idx = fileUrl.indexOf(marker);
+      if (idx !== -1) {
+        const storagePath = decodeURIComponent(fileUrl.slice(idx + marker.length).split('?')[0]);
+        if (storagePath) {
+          await supabase.storage.from('certificates').remove([storagePath]);
+        }
+      }
+    }
+
+    return true;
   },
 
   async getPersonalDetails(): Promise<PersonalDetailItem[]> {
@@ -531,7 +551,7 @@ export const dataService = {
         .select('*')
         .order('display_order', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      if (error || !data) {
         return localPersonalDetails;
       }
 
@@ -625,55 +645,74 @@ export const dataService = {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('download_logs')
-        .insert({
-          preset_name: entry.presetName,
-          consent_logged_ip: entry.consentLoggedIp,
-          user_name: entry.userName || null,
-          user_email: entry.userEmail || null,
-          download_reason: entry.downloadReason || null,
-          user_agent: navigator.userAgent,
-        })
-        .select('id')
-        .single();
+      const { data, error } = await supabase.rpc('log_resume_download', {
+        p_preset_name: entry.presetName,
+        p_selected_item_count: entry.selectedItemCount ?? 0,
+        p_consent_logged_ip: entry.consentLoggedIp,
+        p_user_agent: entry.consentLoggedIp ? navigator.userAgent : null,
+        p_auth_provider: 'anonymous',
+      });
 
       if (error) {
         console.warn('Could not insert download log to Supabase:', error.message);
         return null;
       }
-      return data?.id || null;
+      return (data as string) || null;
     } catch (err) {
       console.warn('Failed to dispatch download log:', err);
       return null;
     }
   },
 
-  async updateDownloadLead(logId: string, lead: { name?: string; contact?: string; reason?: string }): Promise<boolean> {
+  async updateDownloadLead(
+    logId: string,
+    lead: { name?: string; contact?: string; reason?: string; consentLoggedIp?: boolean }
+  ): Promise<boolean> {
     if (!supabase || logId.startsWith('offline-log-')) {
       const target = localDownloadLogs.find((l) => l.id === logId);
       if (target) {
         target.userName = lead.name;
         target.userEmail = lead.contact;
         target.downloadReason = lead.reason;
+        if (typeof lead.consentLoggedIp === 'boolean') {
+          target.consentLoggedIp = lead.consentLoggedIp;
+        }
       }
       return true;
     }
 
     try {
-      const { error } = await supabase
-        .from('download_logs')
-        .update({
-          user_name: lead.name || null,
-          user_email: lead.contact || null,
-          download_reason: lead.reason || null,
-        })
-        .eq('id', logId);
+      const consent = Boolean(lead.consentLoggedIp);
+      const { data, error } = await supabase.rpc('update_download_lead', {
+        p_log_id: logId,
+        p_user_name: lead.name || null,
+        p_user_email: lead.contact || null,
+        p_download_reason: lead.reason || null,
+        p_consent_logged_ip: consent,
+        p_user_agent: consent ? navigator.userAgent : null,
+      });
 
-      return !error;
+      return !error && Boolean(data);
     } catch {
       return false;
     }
+  },
+
+  async deleteDownloadLog(id: string): Promise<boolean> {
+    if (!supabase || id.startsWith('offline-log-') || id.startsWith('sample-log-')) {
+      const idx = localDownloadLogs.findIndex((l) => l.id === id);
+      if (idx !== -1) {
+        localDownloadLogs.splice(idx, 1);
+      }
+      return true;
+    }
+
+    const { error } = await supabase
+      .from('download_logs')
+      .delete()
+      .eq('id', id);
+
+    return !error;
   },
 
   async getDownloadLogs(): Promise<DownloadLogEntry[]> {
@@ -694,6 +733,7 @@ export const dataService = {
       return data.map((item) => ({
         id: item.id,
         presetName: item.preset_name,
+        selectedItemCount: item.selected_item_count ?? 0,
         userEmail: item.user_email,
         userName: item.user_name,
         downloadReason: item.download_reason,

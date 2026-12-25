@@ -95,6 +95,7 @@ export interface DownloadLogEntry {
   userName?: string;
   downloadReason?: string;
   presetName: string;
+  selectedItemCount?: number;
   consentLoggedIp: boolean;
   downloadedAt?: string;
 }
