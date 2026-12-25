@@ -96,13 +96,17 @@ Update your experiences, featured projects, technical skills, certificates, and 
 
 ## 🗄️ Optional: Connecting Supabase (Cloud BaaS)
 
-DyPortfolio works completely offline by default. To enable dynamic cloud certificate uploads, real-time show/hide toggling, and live download telemetry:
+DyPortfolio works completely offline by default. To enable dynamic cloud certificate uploads, project demo videos, real-time show/hide toggling, and live download telemetry:
 
 1. Create a free project on [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in your Supabase dashboard and run the migration script:
-   [`supabase/migrations/20261119_initial_schema_and_rls.sql`](supabase/migrations/20261119_initial_schema_and_rls.sql)
-3. Copy your project URL and public Anon key.
-4. Create a `.env.local` file (or set environment variables on Vercel):
+2. Open the **SQL Editor** in your Supabase dashboard and run the migration scripts **in order**:
+   1. [`supabase/migrations/20261119_initial_schema_and_rls.sql`](supabase/migrations/20261119_initial_schema_and_rls.sql)
+   2. [`supabase/migrations/20261221_portfolio_v2_phases.sql`](supabase/migrations/20261221_portfolio_v2_phases.sql)
+   3. [`supabase/migrations/20261225_project_links_and_demo_video.sql`](supabase/migrations/20261225_project_links_and_demo_video.sql)
+   4. [`supabase/migrations/20261225_rls_hardening_and_rpcs.sql`](supabase/migrations/20261225_rls_hardening_and_rpcs.sql) — replace `'your-admin-email@example.com'` in `public.is_admin()` with your Google email (or set `role = 'admin'` on your row in `public.profiles` after first sign-in).
+   5. *(Optional Starter Data)* [`supabase/seed.sql`](supabase/seed.sql) — seeds initial records with valid UUIDs.
+3. Configure **Google OAuth** in Supabase (**Authentication → Providers → Google**) and add `http://localhost:5173` plus your Vercel production/preview URLs under **Authentication → URL Configuration → Redirect URLs**.
+4. Copy your project URL and public Anon key, then create a `.env.local` file (or set environment variables on Vercel):
    ```env
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_ANON_KEY=your-anon-public-key
