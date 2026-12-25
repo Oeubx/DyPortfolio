@@ -43,12 +43,6 @@ const localDownloadLogs: DownloadLogEntry[] = [
   },
 ];
 
-function assertAdminEnabled(): void {
-  if (!__ADMIN_ENABLED__) {
-    throw new Error('Admin operations are disabled in read-only production builds.');
-  }
-}
-
 export const dataService = {
   async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
     if (!supabase) {
@@ -121,9 +115,6 @@ export const dataService = {
   },
 
   async toggleExperiencePin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
-    if (!__ADMIN_ENABLED__) {
-      return { ok: false, reason: 'Admin operations are disabled in production.' };
-    }
     if (!supabase) {
       const target = localExperiences.find((e) => e.id === id);
       if (!target) {
@@ -211,7 +202,6 @@ export const dataService = {
   },
 
   async addLanguage(lang: Omit<LanguageItem, 'id'>): Promise<LanguageItem> {
-    assertAdminEnabled();
     if (!supabase) {
       const newLang: LanguageItem = {
         ...lang,
@@ -250,7 +240,6 @@ export const dataService = {
   },
 
   async updateLanguageTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localLanguages = localLanguages.map((l) =>
         l.id === id ? { ...l, tier } : l
@@ -267,7 +256,6 @@ export const dataService = {
   },
 
   async toggleLanguageVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localLanguages = localLanguages.map((l) =>
         l.id === id ? { ...l, isVisible } : l
@@ -284,7 +272,6 @@ export const dataService = {
   },
 
   async deleteLanguage(id: string): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localLanguages = localLanguages.filter((l) => l.id !== id);
       return true;
@@ -328,7 +315,6 @@ export const dataService = {
   },
 
   async addSkillItem(skill: Omit<SkillItem, 'id'>): Promise<SkillItem> {
-    assertAdminEnabled();
     if (!supabase) {
       const newSkill: SkillItem = {
         ...skill,
@@ -367,7 +353,6 @@ export const dataService = {
   },
 
   async updateSkillItemTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localSkillItems = localSkillItems.map((s) =>
         s.id === id ? { ...s, tier } : s
@@ -384,7 +369,6 @@ export const dataService = {
   },
 
   async toggleSkillItemVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localSkillItems = localSkillItems.map((s) =>
         s.id === id ? { ...s, isVisible } : s
@@ -401,7 +385,6 @@ export const dataService = {
   },
 
   async deleteSkillItem(id: string): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localSkillItems = localSkillItems.filter((s) => s.id !== id);
       return true;
@@ -446,7 +429,6 @@ export const dataService = {
   },
 
   async addCertificate(cert: Omit<CertificateItem, 'id'>, file?: File): Promise<CertificateItem> {
-    assertAdminEnabled();
     let fileUrl = cert.fileUrl || '';
 
     if (supabase && file) {
@@ -507,7 +489,6 @@ export const dataService = {
   },
 
   async toggleCertificateVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localCertificates = localCertificates.map((c) =>
         c.id === id ? { ...c, isVisible } : c
@@ -524,7 +505,6 @@ export const dataService = {
   },
 
   async deleteCertificate(id: string): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localCertificates = localCertificates.filter((c) => c.id !== id);
       return true;
@@ -588,7 +568,6 @@ export const dataService = {
   },
 
   async addPersonalDetail(detail: Omit<PersonalDetailItem, 'id'>): Promise<PersonalDetailItem> {
-    assertAdminEnabled();
     if (!supabase) {
       const newDetail: PersonalDetailItem = {
         ...detail,
@@ -623,7 +602,6 @@ export const dataService = {
   },
 
   async togglePersonalDetailVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localPersonalDetails = localPersonalDetails.map((d) =>
         d.id === id ? { ...d, isVisible } : d
@@ -640,7 +618,6 @@ export const dataService = {
   },
 
   async deletePersonalDetail(id: string): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase) {
       localPersonalDetails = localPersonalDetails.filter((d) => d.id !== id);
       return true;
@@ -722,7 +699,6 @@ export const dataService = {
   },
 
   async deleteDownloadLog(id: string): Promise<boolean> {
-    assertAdminEnabled();
     if (!supabase || id.startsWith('offline-log-') || id.startsWith('sample-log-')) {
       const idx = localDownloadLogs.findIndex((l) => l.id === id);
       if (idx !== -1) {
@@ -740,9 +716,6 @@ export const dataService = {
   },
 
   async getDownloadLogs(): Promise<DownloadLogEntry[]> {
-    if (!__ADMIN_ENABLED__) {
-      return [];
-    }
     if (!supabase) {
       return [...localDownloadLogs];
     }

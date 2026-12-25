@@ -100,7 +100,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
 
         {/* Right Column: Actions (Quick Download & Admin Lock) */}
         <div className="flex items-center gap-2">
-          {__ADMIN_ENABLED__ && onOpenAdmin && (
+          {onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}

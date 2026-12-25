@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
@@ -12,14 +12,8 @@ import { CertificatesPage } from './pages/CertificatesPage';
 import { AboutPage } from './pages/AboutPage';
 import { DynamicResumePage } from './pages/DynamicResumePage';
 import { PostDownloadModal } from './components/resume/PostDownloadModal';
+import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
-
-// Compile-time dead-code elimination: completely stripped from production bundle
-const AdminModal = __ADMIN_ENABLED__
-  ? lazy(() =>
-      import('./components/admin/AdminModal').then((m) => ({ default: m.AdminModal }))
-    )
-  : null;
 import starterData from '../public/data/starterData.json';
 import {
   CertificateItem,
@@ -237,7 +231,7 @@ export default function App() {
 
           <Footer
             onQuickDownload={handleQuickDownload}
-            onOpenAdmin={__ADMIN_ENABLED__ ? () => setIsAdminModalOpen(true) : undefined}
+            onOpenAdmin={() => setIsAdminModalOpen(true)}
           />
 
           {/* Post-Download Feedback Modal */}
@@ -247,21 +241,17 @@ export default function App() {
             onSubmit={handleModalSubmit}
           />
 
-          {/* Admin Management Modal (Staging / Local Dev Only) */}
-          {__ADMIN_ENABLED__ && AdminModal && isAdminModalOpen && (
-            <Suspense fallback={null}>
-              <AdminModal
-                isOpen={isAdminModalOpen}
-                onClose={() => setIsAdminModalOpen(false)}
-                experiences={experiences}
-                languages={languages}
-                skillItems={skillItems}
-                certificates={certificates}
-                personalDetails={personalDetails}
-                onRefreshData={loadPortfolioData}
-              />
-            </Suspense>
-          )}
+          {/* Admin Management Modal */}
+          <AdminModal
+            isOpen={isAdminModalOpen}
+            onClose={() => setIsAdminModalOpen(false)}
+            experiences={experiences}
+            languages={languages}
+            skillItems={skillItems}
+            certificates={certificates}
+            personalDetails={personalDetails}
+            onRefreshData={loadPortfolioData}
+          />
         </div>
       </AuthProvider>
     </ThemeProvider>

@@ -20,7 +20,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!__ADMIN_ENABLED__ || !supabase || !isConfigured) {
+    if (!supabase || !isConfigured) {
       setIsLoading(false);
       return;
     }
@@ -43,15 +43,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const isAdmin = Boolean(
-    __ADMIN_ENABLED__ &&
-    user?.email &&
-    user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
   );
 
   const signInWithGoogle = async () => {
-    if (!__ADMIN_ENABLED__) {
-      return;
-    }
     if (!supabase) {
       alert('Supabase is not configured yet. Running in offline template mode.');
       return;
