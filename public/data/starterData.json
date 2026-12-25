@@ -53,6 +53,7 @@
       ],
       "githubUrl": "https://github.com/Oeubx/DyPortfolio",
       "liveUrl": "https://dyportfolio.vercel.app",
+      "demoVideoUrl": "",
       "tags": ["web", "developer", "fullstack"],
       "isActive": true
     },
@@ -69,6 +70,7 @@
       ],
       "githubUrl": "https://github.com",
       "liveUrl": "https://github.com",
+      "demoVideoUrl": "",
       "tags": ["systems", "backend", "database"],
       "isActive": true
     }
