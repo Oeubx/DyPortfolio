@@ -1,3 +1,5 @@
+export const MAX_PINNED_EXPERIENCES = 3;
+
 export interface ExperienceItem {
   id: string;
   title: string;
@@ -6,21 +8,60 @@ export interface ExperienceItem {
   startDate: string;
   endDate: string;
   isCurrent: boolean;
+  isPinned?: boolean;
   bullets: string[];
   tags: string[];
   isActive: boolean;
 }
 
+export type ProjectOrigin = 'commissioned' | 'personal';
+
 export interface ProjectItem {
   id: string;
   title: string;
   subtitle: string;
+  origin: ProjectOrigin;
+  clientOrContext?: string;
   techStack: string[];
   bullets: string[];
   githubUrl?: string;
   liveUrl?: string;
+  demoVideoUrl?: string;
   tags: string[];
   isActive: boolean;
+}
+
+export type ProficiencyTier = 'introductory' | 'sufficient' | 'proficient';
+
+export type LanguageTrack = 'spoken' | 'tech';
+
+export const PROFICIENCY_TIER_META: Record<
+  ProficiencyTier,
+  { label: string; level: 1 | 2 | 3; order: number }
+> = {
+  proficient: { label: 'Proficient', level: 3, order: 1 },
+  sufficient: { label: 'Sufficient', level: 2, order: 2 },
+  introductory: { label: 'Introductory', level: 1, order: 3 },
+};
+
+export interface LanguageItem {
+  id: string;
+  track: LanguageTrack;
+  name: string;
+  tier: ProficiencyTier;
+  note?: string;
+  tags: string[];
+  isVisible: boolean;
+}
+
+export interface SkillItem {
+  id: string;
+  name: string;
+  category: string;
+  tier: ProficiencyTier;
+  note?: string;
+  tags: string[];
+  isVisible: boolean;
 }
 
 export interface SkillCategory {
@@ -54,6 +95,7 @@ export interface DownloadLogEntry {
   userName?: string;
   downloadReason?: string;
   presetName: string;
+  selectedItemCount?: number;
   consentLoggedIp: boolean;
   downloadedAt?: string;
 }

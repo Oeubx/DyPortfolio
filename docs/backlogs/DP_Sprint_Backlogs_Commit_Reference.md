@@ -38,7 +38,7 @@ All commits touching DyPortfolio must adhere to Conventional Commits grammar and
 
 | Module Code | Module / Area | Primary Scope | Directory Link |
 | :--- | :--- | :--- | :--- |
-| **M0** | Infrastructure, CI/CD & Governance | GitHub Pages workflows, branch gating, CODEOWNERS, `.gitignore`, MIT license | [module-0-infrastructure/](module-0-infrastructure/README.md) |
+| **M0** | Infrastructure, CI/CD & Governance | CI workflow, Vercel deployment, branch gating, CODEOWNERS, `.gitignore`, MIT license | [module-0-infrastructure/](module-0-infrastructure/README.md) |
 | **M1** | Auth, Database Schema & Security | Supabase PostgreSQL schema, RLS policies, Admin Google OAuth, offline fallback | [module-1-auth-db/](module-1-auth-db/README.md) |
 | **M2** | Design System & Presentation Pages | Minimalist B&W theme (light/dark), Home, Projects, Experiences, Certs, About | [module-2-core-ui-pages/](module-2-core-ui-pages/README.md) |
 | **M3** | Dynamic Resume Engine & 1-Page PDF | Interactive checklist, role presets, live preview, `@react-pdf/renderer` single-page | [module-3-resume-engine/](module-3-resume-engine/README.md) |
@@ -58,7 +58,7 @@ All commits touching DyPortfolio must adhere to Conventional Commits grammar and
 | `DP-M0-F0` | Repository Foundations & Governance | Setup `.gitignore`, `LICENSE` (MIT), `.github/CODEOWNERS`, and branch protection rules | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
 | `DP-M0-F1` | Canonical Backlog & Commit Grammar | Establish module backlogs and `DP_Sprint_Backlogs_Commit_Reference.md` | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
 | `DP-M0-F2` | Agent Skills Integration | Integrate `.agents/skills/git-commits` and `.agents/skills/github-pr` | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
-| `DP-M0-F3` | CI/CD Workflows Pipeline | Implement `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` with actor gating | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
+| `DP-M0-F3` | CI/CD Workflows Pipeline | Implement `.github/workflows/ci.yml`; deployment delegated to Vercel (GitHub Pages workflow removed) | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
 | `DP-M0-F4` | Base Frontend Scaffold & Tooling | Initialize Vite + React + TypeScript + Tailwind CSS with B&W theme tokens | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
 | `DP-M0-F5` | Portfolio & Resume Coverage Report | Audit and track field-level schema coverage in `docs/PORTFOLIO_RESUME_COVERAGE_REPORT.md` | [module-0-infrastructure/README.md](module-0-infrastructure/README.md) |
 

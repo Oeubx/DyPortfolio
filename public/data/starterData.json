@@ -13,6 +13,7 @@
       "startDate": "2023",
       "endDate": "Present",
       "isCurrent": true,
+      "isPinned": true,
       "bullets": [
         "Architected scalable microservices and fullstack web applications using React, TypeScript, and Supabase.",
         "Engineered real-time data pipelines and CI/CD automated deployment workflows on GitHub Actions.",
@@ -29,6 +30,7 @@
       "startDate": "2021",
       "endDate": "2023",
       "isCurrent": false,
+      "isPinned": false,
       "bullets": [
         "Developed resilient REST APIs and PostgreSQL database schemas with Row Level Security.",
         "Collaborated with cross-functional teams to deliver accessible, responsive UI/UX experiences in React and Tailwind CSS."
@@ -42,13 +44,16 @@
       "id": "proj-1",
       "title": "DyPortfolio",
       "subtitle": "Dynamic Portfolio & Single-Page ATS Resume Builder",
-      "techStack": ["React", "TypeScript", "Tailwind CSS", "Supabase", "GitHub Pages"],
+      "origin": "personal",
+      "clientOrContext": "Personal Open-Source Project",
+      "techStack": ["React", "TypeScript", "Tailwind CSS", "Supabase", "Vercel"],
       "bullets": [
         "Instant role-based resume generation with dynamic checklist customization.",
         "Audited download telemetry and dynamic cloud certificate management without repository commits."
       ],
-      "githubUrl": "https://github.com/Biboy/DyPortfolio",
-      "liveUrl": "https://biboy.github.io/DyPortfolio",
+      "githubUrl": "https://github.com/Oeubx/DyPortfolio",
+      "liveUrl": "https://dyportfolio.vercel.app",
+      "demoVideoUrl": "",
       "tags": ["web", "developer", "fullstack"],
       "isActive": true
     },
@@ -56,6 +61,8 @@
       "id": "proj-2",
       "title": "Cloud Sentinel",
       "subtitle": "Real-time Telemetry & Inactivity Escalation Service",
+      "origin": "commissioned",
+      "clientOrContext": "Commissioned Client Engagement",
       "techStack": ["TypeScript", "Node.js", "Redis Pub/Sub", "PostgreSQL"],
       "bullets": [
         "Real-time event broadcasting and system anomaly alerts.",
@@ -63,8 +70,202 @@
       ],
       "githubUrl": "https://github.com",
       "liveUrl": "https://github.com",
+      "demoVideoUrl": "",
       "tags": ["systems", "backend", "database"],
       "isActive": true
+    }
+  ],
+  "languages": [
+    {
+      "id": "lang-spoken-1",
+      "track": "spoken",
+      "name": "Tagalog / Filipino",
+      "tier": "proficient",
+      "note": "Native",
+      "tags": ["spoken", "communication"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-spoken-2",
+      "track": "spoken",
+      "name": "English",
+      "tier": "proficient",
+      "note": "Fluent / Professional",
+      "tags": ["spoken", "communication"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-1",
+      "track": "tech",
+      "name": "TypeScript",
+      "tier": "proficient",
+      "note": "Typed fullstack web apps",
+      "tags": ["developer", "frontend", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-2",
+      "track": "tech",
+      "name": "JavaScript",
+      "tier": "proficient",
+      "note": "Modern ES2022+ & async patterns",
+      "tags": ["developer", "frontend", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-3",
+      "track": "tech",
+      "name": "HTML/CSS",
+      "tier": "proficient",
+      "note": "Semantic markup & responsive layouts",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-4",
+      "track": "tech",
+      "name": "SQL",
+      "tier": "sufficient",
+      "note": "PostgreSQL schemas, RLS & queries",
+      "tags": ["backend", "database", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "lang-tech-5",
+      "track": "tech",
+      "name": "Python",
+      "tier": "introductory",
+      "note": "Scripting & automation",
+      "tags": ["developer", "backend"],
+      "isVisible": true
+    }
+  ],
+  "skillItems": [
+    {
+      "id": "skill-ops-1",
+      "name": "Encoding",
+      "category": "Operations & Productivity",
+      "tier": "sufficient",
+      "note": "Fast & accurate data and document encoding",
+      "tags": ["operations", "productivity"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-2",
+      "name": "Technical Documentation",
+      "category": "Operations & Productivity",
+      "tier": "sufficient",
+      "note": "Structured Markdown guides & system docs",
+      "tags": ["operations", "productivity", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-1",
+      "name": "React",
+      "category": "Frontend",
+      "tier": "proficient",
+      "note": "Hooks, state & modular component UIs",
+      "tags": ["developer", "frontend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-2",
+      "name": "Tailwind CSS",
+      "category": "Frontend",
+      "tier": "proficient",
+      "note": "Responsive utility-first styling & theming",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-3",
+      "name": "Vite",
+      "category": "Frontend",
+      "tier": "sufficient",
+      "note": "Fast dev tooling & production bundling",
+      "tags": ["developer", "frontend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-fe-4",
+      "name": "Next.js",
+      "category": "Frontend",
+      "tier": "sufficient",
+      "note": "Fullstack React routing & SSR patterns",
+      "tags": ["developer", "frontend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-1",
+      "name": "Supabase",
+      "category": "Backend & DB",
+      "tier": "proficient",
+      "note": "Auth, Postgres, RLS & Storage",
+      "tags": ["developer", "backend", "database", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-2",
+      "name": "REST APIs",
+      "category": "Backend & DB",
+      "tier": "proficient",
+      "note": "API design, validation & integration",
+      "tags": ["developer", "backend", "fullstack"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-3",
+      "name": "Node.js",
+      "category": "Backend & DB",
+      "tier": "sufficient",
+      "note": "Backend services & build scripting",
+      "tags": ["developer", "backend"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-4",
+      "name": "PostgreSQL",
+      "category": "Backend & DB",
+      "tier": "sufficient",
+      "note": "Relational modeling & Row Level Security",
+      "tags": ["backend", "database", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-be-5",
+      "name": "Redis",
+      "category": "Backend & DB",
+      "tier": "introductory",
+      "note": "Caching & pub/sub basics",
+      "tags": ["backend", "systems"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-1",
+      "name": "Git & GitHub Actions",
+      "category": "DevOps & Tools",
+      "tier": "proficient",
+      "note": "Branch governance & CI pipelines",
+      "tags": ["systems", "devops"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-2",
+      "name": "Docker",
+      "category": "DevOps & Tools",
+      "tier": "introductory",
+      "note": "Containerizing local dev environments",
+      "tags": ["systems", "devops"],
+      "isVisible": true
+    },
+    {
+      "id": "skill-ops-dev-3",
+      "name": "Linux",
+      "category": "DevOps & Tools",
+      "tier": "introductory",
+      "note": "CLI navigation & basic server setup",
+      "tags": ["systems", "devops"],
+      "isVisible": true
     }
   ],
   "skills": [
@@ -96,20 +297,6 @@
     }
   ],
   "personalDetails": [
-    {
-      "id": "detail-1",
-      "category": "language",
-      "label": "English",
-      "proficiency": "Fluent / Professional",
-      "isVisible": true
-    },
-    {
-      "id": "detail-2",
-      "category": "language",
-      "label": "Tagalog / Filipino",
-      "proficiency": "Native",
-      "isVisible": true
-    },
     {
       "id": "detail-3",
       "category": "hobby",

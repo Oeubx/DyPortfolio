@@ -36,8 +36,8 @@ export const portfolioConfig: PortfolioConfig = {
     ],
     bio: "Passionate developer focused on building scalable, dynamic web systems, intuitive interfaces, and high-reliability software architectures.",
     location: "Philippines",
-    emailPersonal: "oeubxwaa@gmail.com",
-    emailProfessional: "oeubxwaa@gmail.com",
+    emailPersonal: "personal@example.com",
+    emailProfessional: "professional@example.com",
     socials: {
       linkedin: "https://linkedin.com",
       github: "https://github.com",
@@ -50,6 +50,8 @@ export const portfolioConfig: PortfolioConfig = {
       { name: "Home", href: "#home" },
       { name: "Projects", href: "#projects" },
       { name: "Experiences", href: "#experiences" },
+      { name: "Languages", href: "#languages" },
+      { name: "Skills", href: "#skills" },
       { name: "Certificates", href: "#certificates" },
       { name: "About", href: "#about" },
       { name: "Dynamic Resume", href: "#resume" }
