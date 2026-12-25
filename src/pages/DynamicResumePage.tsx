@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, Sparkles } from 'lucide-react';
 import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../types';
 import { ResumeDataPayload } from '../components/resume/ResumePDF';
@@ -31,6 +31,16 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
     certificates,
     personalDetails,
   }));
+
+  useEffect(() => {
+    setActivePayload({
+      experiences,
+      projects,
+      skills,
+      certificates,
+      personalDetails,
+    });
+  }, [experiences, projects, skills, certificates, personalDetails]);
 
   return (
     <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30">

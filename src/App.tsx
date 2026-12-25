@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
@@ -20,6 +20,7 @@ import {
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
+  PROFICIENCY_TIER_META,
   ProjectItem,
   SkillCategory,
   SkillItem,
@@ -95,11 +96,34 @@ export default function App() {
     loadPortfolioData();
   }, [loadPortfolioData]);
 
+  // Combine visible spoken languages (from public.languages) + visible personal details (hobbies/highlights) for the resume
+  const resumePersonalDetails = useMemo<PersonalDetailItem[]>(() => {
+    const spokenEntries: PersonalDetailItem[] = languages
+      .filter((l) => l.isVisible && l.track === 'spoken')
+      .map((l) => ({
+        id: `spoken-${l.id}`,
+        category: 'language',
+        label: l.name,
+        proficiency: l.note || PROFICIENCY_TIER_META[l.tier].label,
+        isVisible: true,
+      }));
+    const hobbyEntries = personalDetails.filter(
+      (d) => d.isVisible && d.category !== 'language'
+    );
+    return [...spokenEntries, ...hobbyEntries];
+  }, [languages, personalDetails]);
+
+  const visibleCertificates = useMemo(
+    () => certificates.filter((c) => c.isVisible),
+    [certificates]
+  );
+
   // Handles download telemetry & opens post-download modal
   const handleDownloadTriggered = async (presetName: string, selectedCount: number) => {
     try {
       const logId = await dataService.logDownload({
         presetName,
+        selectedItemCount: selectedCount,
         consentLoggedIp: false,
       });
       setActiveLogId(logId);
@@ -116,8 +140,15 @@ export default function App() {
   // Quick download from footer / hero
   const handleQuickDownload = async () => {
     try {
+      const quickSelectedCount =
+        experiences.length +
+        projects.length +
+        skills.length +
+        visibleCertificates.length;
+
       const logId = await dataService.logDownload({
         presetName: 'Quick Download',
+        selectedItemCount: quickSelectedCount,
         consentLoggedIp: false,
       });
       setActiveLogId(logId);
@@ -126,8 +157,8 @@ export default function App() {
         experiences,
         projects,
         skills,
-        certificates,
-        personalDetails,
+        certificates: visibleCertificates,
+        personalDetails: resumePersonalDetails,
       };
 
       const doc = <ResumePDFDocument data={defaultPayload} />;
@@ -161,6 +192,7 @@ export default function App() {
         name: details.name,
         contact: details.contact,
         reason: details.reason,
+        consentLoggedIp: details.consentLoggedIp,
       });
     }
   };
@@ -189,8 +221,8 @@ export default function App() {
                   experiences={experiences}
                   projects={projects}
                   skills={skills}
-                  certificates={certificates}
-                  personalDetails={personalDetails}
+                  certificates={visibleCertificates}
+                  personalDetails={resumePersonalDetails}
                   onDownloadTriggered={handleDownloadTriggered}
                 />
               </main>

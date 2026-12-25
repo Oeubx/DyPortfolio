@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, Sliders, Search, RefreshCw } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
 import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../../types';
@@ -52,6 +52,49 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const [selectedDetailIds, setSelectedDetailIds] = useState<Set<string>>(() => {
     return new Set(initialPersonalDetails.map((d) => d.id));
   });
+
+  // Keep selections in sync when upstream data refreshes (e.g., after Admin Portal updates)
+  useEffect(() => {
+    setSelectedExpIds(new Set(initialExperiences.map((e) => e.id)));
+  }, [initialExperiences]);
+
+  useEffect(() => {
+    setSelectedProjectIds(new Set(initialProjects.map((p) => p.id)));
+  }, [initialProjects]);
+
+  useEffect(() => {
+    setSelectedSkillCategories(new Set(initialSkills.map((s) => s.category)));
+  }, [initialSkills]);
+
+  useEffect(() => {
+    setSelectedCertIds(new Set(initialCertificates.map((c) => c.id)));
+  }, [initialCertificates]);
+
+  useEffect(() => {
+    setSelectedDetailIds(new Set(initialPersonalDetails.map((d) => d.id)));
+  }, [initialPersonalDetails]);
+
+  const matchesSearch = (parts: Array<string | undefined>) => {
+    const q = searchQuery.trim();
+    if (!q) return true;
+    return parts.some((p) => p && p.toLowerCase().includes(q));
+  };
+
+  const filteredSkills = initialSkills.filter((s) =>
+    matchesSearch([s.category, ...s.items, ...s.tags])
+  );
+  const filteredExperiences = initialExperiences.filter((e) =>
+    matchesSearch([e.title, e.company, e.location, ...e.tags])
+  );
+  const filteredProjects = initialProjects.filter((p) =>
+    matchesSearch([p.title, p.subtitle, ...p.techStack, ...p.tags])
+  );
+  const filteredCertificates = initialCertificates.filter((c) =>
+    matchesSearch([c.title, c.issuer, ...c.tags])
+  );
+  const filteredDetails = initialPersonalDetails.filter((d) =>
+    matchesSearch([d.label, d.proficiency, d.category])
+  );
 
   // Apply role presets
   const applyPreset = (presetId: string) => {
@@ -283,7 +326,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             Technical Skills ({selectedSkillCategories.size}/{initialSkills.length})
           </div>
           <div className="space-y-1.5">
-            {initialSkills.map((skillGroup) => (
+            {filteredSkills.map((skillGroup) => (
               <label
                 key={skillGroup.category}
                 className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
@@ -313,7 +356,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             Experience ({selectedExpIds.size}/{initialExperiences.length})
           </div>
           <div className="space-y-1.5">
-            {initialExperiences.map((exp) => (
+            {filteredExperiences.map((exp) => (
               <label
                 key={exp.id}
                 className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
@@ -343,7 +386,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             Featured Projects ({selectedProjectIds.size}/{initialProjects.length})
           </div>
           <div className="space-y-1.5">
-            {initialProjects.map((proj) => (
+            {filteredProjects.map((proj) => (
               <label
                 key={proj.id}
                 className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
@@ -374,7 +417,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
               Certifications ({selectedCertIds.size}/{initialCertificates.length})
             </div>
             <div className="space-y-1.5">
-              {initialCertificates.map((cert) => (
+              {filteredCertificates.map((cert) => (
                 <label
                   key={cert.id}
                   className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
@@ -406,7 +449,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
               Languages & Details ({selectedDetailIds.size}/{initialPersonalDetails.length})
             </div>
             <div className="space-y-1.5">
-              {initialPersonalDetails.map((detail) => (
+              {filteredDetails.map((detail) => (
                 <label
                   key={detail.id}
                   className="flex items-center gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
