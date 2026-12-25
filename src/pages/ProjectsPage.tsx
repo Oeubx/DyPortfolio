@@ -119,24 +119,24 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     : null;
 
   return (
-    <section id="projects" className="py-20 border-b border-border-light dark:border-border-dark">
+    <section id="projects" className="py-20 border-b border-border-default">
       <div className="max-w-5xl mx-auto px-6">
         {/* Section Header */}
         <div className="flex flex-col gap-6 mb-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-zinc-500 mb-2">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
                 <Layers className="w-4 h-4" />
                 <span>Engineered Systems</span>
               </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white">
+              <h2 className="text-3xl font-extrabold tracking-tight text-fg-primary">
                 Featured Projects
               </h2>
             </div>
 
             {/* Tier 1: Origin Segmented Control */}
             <div
-              className="inline-flex flex-wrap items-center p-1 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark gap-1 self-start sm:self-auto"
+              className="inline-flex flex-wrap items-center p-1 rounded-xl border border-border-default bg-bg-surface gap-1 self-start sm:self-auto"
               role="tablist"
               aria-label="Filter projects by origin"
             >
@@ -149,16 +149,16 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                   onClick={() => handleOriginChange(option.id)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
                     selectedOrigin === option.id
-                      ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+                      ? 'bg-accent-bg text-accent-fg shadow-sm'
+                      : 'text-fg-secondary hover:text-fg-primary'
                   }`}
                 >
                   <span>{option.label}</span>
                   <span
                     className={`text-[10px] font-mono ${
                       selectedOrigin === option.id
-                        ? 'text-zinc-300 dark:text-zinc-600'
-                        : 'text-zinc-400 dark:text-zinc-500'
+                        ? 'opacity-75'
+                        : 'text-fg-muted'
                     }`}
                   >
                     ({option.count})
@@ -177,8 +177,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                 onClick={() => setSelectedTag(tag)}
                 className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition ${
                   selectedTag === tag
-                    ? 'bg-black text-white dark:bg-white dark:text-black'
-                    : 'border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+                    ? 'bg-accent-bg text-accent-fg'
+                    : 'border border-border-default text-fg-secondary hover:text-fg-primary hover:border-border-strong'
                 }`}
               >
                 {tag}
@@ -189,7 +189,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
 
         {/* Project Cards Grid */}
         {filteredProjects.length === 0 ? (
-          <div className="p-10 rounded-2xl border border-dashed border-border-light dark:border-border-dark text-center text-sm text-zinc-500">
+          <div className="p-10 rounded-2xl border border-dashed border-border-default text-center text-sm text-fg-muted">
             No projects match the selected origin and tag filters.
           </div>
         ) : (
@@ -203,26 +203,26 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
               return (
                 <article
                   key={project.id}
-                  className="p-6 rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark hover:border-zinc-400 dark:hover:border-zinc-600 transition flex flex-col justify-between"
+                  className="p-6 rounded-2xl border border-border-default bg-bg-primary hover:border-border-strong transition flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-4 mb-2">
                       <div className="space-y-1.5">
-                        <h3 className="font-bold text-lg text-black dark:text-white">
+                        <h3 className="font-bold text-lg text-fg-primary">
                           {project.title}
                         </h3>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
                               origin === 'commissioned'
-                                ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
-                                : 'bg-surface-light dark:bg-surface-dark text-zinc-700 dark:text-zinc-300 border-border-light dark:border-border-dark'
+                                ? 'bg-accent-bg text-accent-fg border-accent-bg'
+                                : 'bg-bg-surface text-fg-secondary border-border-default'
                             }`}
                           >
                             {ORIGIN_LABELS[origin]}
                           </span>
                           {project.clientOrContext && (
-                            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <span className="text-[11px] text-fg-muted">
                               {project.clientOrContext}
                             </span>
                           )}
@@ -230,12 +230,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       </div>
                     </div>
 
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium mb-4">
+                    <p className="text-xs text-fg-secondary font-medium mb-4">
                       {project.subtitle}
                     </p>
 
                     {/* Bullets */}
-                    <ul className="space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400 mb-5 list-disc list-inside">
+                    <ul className="space-y-1.5 text-xs text-fg-secondary mb-5 list-disc list-inside">
                       {project.bullets.map((bullet, idx) => (
                         <li key={idx} className="leading-relaxed">
                           {bullet}
@@ -252,7 +252,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           <button
                             type="button"
                             onClick={() => setActiveDemoProject(project)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm"
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
                             <span>Watch Demo</span>
@@ -263,7 +263,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                             href={project.githubUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-light dark:border-border-dark text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
                             title="Open GitHub Repository"
                           >
                             <Github className="w-3.5 h-3.5" />
@@ -275,7 +275,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-light dark:border-border-dark text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
                             title="Open Live App"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -286,11 +286,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     )}
 
                     {/* Tech Stack Pills */}
-                    <div className="flex flex-wrap gap-1.5 pt-4 border-t border-border-light dark:border-border-dark">
+                    <div className="flex flex-wrap gap-1.5 pt-4 border-t border-border-default">
                       {project.techStack.map((tech) => (
                         <span
                           key={tech}
-                          className="px-2.5 py-0.5 rounded text-[11px] font-mono border border-border-light dark:border-border-dark text-zinc-700 dark:text-zinc-300 bg-surface-light dark:bg-surface-dark"
+                          className="px-2.5 py-0.5 rounded text-[11px] font-mono border border-border-default text-fg-secondary bg-bg-surface"
                         >
                           {tech}
                         </span>
@@ -314,32 +314,32 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
           onClick={() => setActiveDemoProject(null)}
         >
           <div
-            className="relative w-full max-w-3xl rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-6 shadow-2xl"
+            className="relative w-full max-w-3xl rounded-2xl border border-border-default bg-bg-primary p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setActiveDemoProject(null)}
-              className="absolute top-4 right-4 p-2 rounded-lg text-zinc-500 hover:text-black dark:hover:text-white transition"
+              className="absolute top-4 right-4 p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
               aria-label="Close demo video modal"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="pr-10 mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted mb-1">
                 App Demo Video
               </div>
               <h3
                 id="demo-video-modal-title"
-                className="text-xl font-bold text-black dark:text-white"
+                className="text-xl font-bold text-fg-primary"
               >
                 {activeDemoProject.title}
               </h3>
-              <p className="text-xs text-zinc-500 mt-0.5">{activeDemoProject.subtitle}</p>
+              <p className="text-xs text-fg-muted mt-0.5">{activeDemoProject.subtitle}</p>
             </div>
 
-            <div className="w-full aspect-video rounded-xl overflow-hidden border border-border-light dark:border-border-dark bg-black">
+            <div className="w-full aspect-video rounded-xl overflow-hidden border border-border-default bg-black">
               {resolvedDemo.kind === 'embed' ? (
                 <iframe
                   src={resolvedDemo.src}
@@ -366,7 +366,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     href={activeDemoProject.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-light dark:border-border-dark text-xs font-semibold text-black dark:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
                   >
                     <Github className="w-3.5 h-3.5" />
                     <span>Repository</span>
@@ -377,7 +377,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     href={activeDemoProject.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-light dark:border-border-dark text-xs font-semibold text-black dark:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Live Preview</span>
@@ -388,7 +388,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
               <button
                 type="button"
                 onClick={() => setActiveDemoProject(null)}
-                className="px-4 py-2 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition"
+                className="px-4 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
               >
                 Close
               </button>

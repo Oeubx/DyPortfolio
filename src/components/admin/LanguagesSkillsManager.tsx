@@ -92,18 +92,18 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
     <div className="space-y-8">
       {/* 1. Experience Pinning */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-border-light dark:border-border-dark">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+        <div className="flex items-center justify-between pb-2 border-b border-border-default">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
             <Pin className="w-3.5 h-3.5" />
             <span>Pin Experiences ({pinnedCount}/{MAX_PINNED_EXPERIENCES})</span>
           </div>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-fg-muted">
             Pinned roles spotlight at the top of Experiences
           </span>
         </div>
 
         {pinError && (
-          <div className="px-3 py-2 rounded-lg border border-zinc-400 dark:border-zinc-600 bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white">
+          <div className="px-3 py-2 rounded-lg border border-status-error bg-bg-surface text-xs text-status-error">
             {pinError}
           </div>
         )}
@@ -114,13 +114,13 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
             return (
               <div
                 key={exp.id}
-                className="p-3 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark flex items-center justify-between gap-3 text-xs"
+                className="p-3 rounded-lg border border-border-default bg-bg-primary flex items-center justify-between gap-3 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-black dark:text-white truncate">
-                    {exp.title} <span className="font-normal text-zinc-500">— {exp.company}</span>
+                  <div className="font-semibold text-fg-primary truncate">
+                    {exp.title} <span className="font-normal text-fg-muted">— {exp.company}</span>
                   </div>
-                  <div className="text-[11px] text-zinc-500">
+                  <div className="text-[11px] text-fg-muted">
                     {exp.startDate} – {exp.endDate}
                   </div>
                 </div>
@@ -130,8 +130,8 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                   onClick={() => handleTogglePin(exp)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
                     exp.isPinned
-                      ? 'bg-black text-white dark:bg-white dark:text-black'
-                      : 'border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-300 hover:text-black dark:hover:text-white'
+                      ? 'bg-accent-bg text-accent-fg'
+                      : 'border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface'
                   }`}
                 >
                   <Pin className="w-3 h-3" />
@@ -145,15 +145,15 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
 
       {/* 2. Languages CRUD */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-border-light dark:border-border-dark">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+        <div className="flex items-center justify-between pb-2 border-b border-border-default">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
             <Languages className="w-3.5 h-3.5" />
             <span>Languages ({languages.length})</span>
           </div>
           <button
             type="button"
             onClick={() => setShowAddLang((v) => !v)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black text-white dark:bg-white dark:text-black text-[11px] font-semibold"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-bg text-accent-fg hover:bg-accent-hover transition text-[11px] font-semibold"
           >
             <Plus className="w-3 h-3" />
             <span>{showAddLang ? 'Cancel' : 'Add Language'}</span>
@@ -163,12 +163,12 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
         {showAddLang && (
           <form
             onSubmit={handleAddLanguage}
-            className="p-3 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
+            className="p-3 rounded-xl border border-border-default bg-bg-surface grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
           >
             <select
               value={langTrack}
               onChange={(e) => setLangTrack(e.target.value as LanguageTrack)}
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
             >
               <option value="spoken">Spoken / Written</option>
               <option value="tech">Tech-Stack</option>
@@ -179,12 +179,12 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               value={langName}
               onChange={(e) => setLangName(e.target.value)}
               placeholder="Language name"
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
             />
             <select
               value={langTier}
               onChange={(e) => setLangTier(e.target.value as ProficiencyTier)}
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
             >
               {TIER_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -198,11 +198,11 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 value={langNote}
                 onChange={(e) => setLangNote(e.target.value)}
                 placeholder="Note (optional)"
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded bg-black text-white dark:bg-white dark:text-black font-semibold shrink-0"
+                className="px-3 py-1.5 rounded bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold shrink-0"
               >
                 Save
               </button>
@@ -216,18 +216,18 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               key={lang.id}
               className={`p-2.5 rounded-lg border flex items-center justify-between gap-3 text-xs ${
                 lang.isVisible
-                  ? 'border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark'
-                  : 'border-dashed border-zinc-300 dark:border-zinc-800 opacity-60'
+                  ? 'border-border-default bg-bg-primary'
+                  : 'border-dashed border-border-strong opacity-60'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {lang.track === 'tech' ? (
-                  <Code2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <Code2 className="w-3.5 h-3.5 text-fg-muted shrink-0" />
                 ) : (
-                  <Languages className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <Languages className="w-3.5 h-3.5 text-fg-muted shrink-0" />
                 )}
-                <span className="font-semibold text-black dark:text-white truncate">{lang.name}</span>
-                {lang.note && <span className="text-zinc-500 text-[11px] truncate">— {lang.note}</span>}
+                <span className="font-semibold text-fg-primary truncate">{lang.name}</span>
+                {lang.note && <span className="text-fg-muted text-[11px] truncate">— {lang.note}</span>}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <select
@@ -236,7 +236,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.updateLanguageTier(lang.id, e.target.value as ProficiencyTier);
                     await onRefresh();
                   }}
-                  className="px-2 py-1 rounded border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-[11px] text-black dark:text-white"
+                  className="px-2 py-1 rounded border border-border-default bg-bg-surface text-[11px] text-fg-primary"
                 >
                   {TIER_OPTIONS.map((t) => (
                     <option key={t} value={t}>
@@ -250,7 +250,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.toggleLanguageVisibility(lang.id, !lang.isVisible);
                     await onRefresh();
                   }}
-                  className="p-1 text-zinc-500 hover:text-black dark:hover:text-white"
+                  className="p-1 text-fg-muted hover:text-fg-primary transition"
                   title={lang.isVisible ? 'Hide' : 'Show'}
                 >
                   {lang.isVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -261,7 +261,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.deleteLanguage(lang.id);
                     await onRefresh();
                   }}
-                  className="p-1 text-zinc-400 hover:text-red-500"
+                  className="p-1 text-fg-muted hover:text-status-error transition"
                   title="Delete"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -274,15 +274,15 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
 
       {/* 3. Skills CRUD */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-border-light dark:border-border-dark">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+        <div className="flex items-center justify-between pb-2 border-b border-border-default">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
             <Wrench className="w-3.5 h-3.5" />
             <span>Skills ({skillItems.length})</span>
           </div>
           <button
             type="button"
             onClick={() => setShowAddSkill((v) => !v)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black text-white dark:bg-white dark:text-black text-[11px] font-semibold"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-bg text-accent-fg hover:bg-accent-hover transition text-[11px] font-semibold"
           >
             <Plus className="w-3 h-3" />
             <span>{showAddSkill ? 'Cancel' : 'Add Skill'}</span>
@@ -292,7 +292,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
         {showAddSkill && (
           <form
             onSubmit={handleAddSkill}
-            className="p-3 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
+            className="p-3 rounded-xl border border-border-default bg-bg-surface grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
           >
             <input
               type="text"
@@ -300,7 +300,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
               placeholder="Skill name (e.g. Encoding)"
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
             />
             <input
               type="text"
@@ -308,12 +308,12 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               value={skillCategory}
               onChange={(e) => setSkillCategory(e.target.value)}
               placeholder="Category"
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
             />
             <select
               value={skillTier}
               onChange={(e) => setSkillTier(e.target.value as ProficiencyTier)}
-              className="px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+              className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
             >
               {TIER_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -327,11 +327,11 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 value={skillNote}
                 onChange={(e) => setSkillNote(e.target.value)}
                 placeholder="Note (optional)"
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded bg-black text-white dark:bg-white dark:text-black font-semibold shrink-0"
+                className="px-3 py-1.5 rounded bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold shrink-0"
               >
                 Save
               </button>
@@ -345,13 +345,13 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               key={skill.id}
               className={`p-2.5 rounded-lg border flex items-center justify-between gap-3 text-xs ${
                 skill.isVisible
-                  ? 'border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark'
-                  : 'border-dashed border-zinc-300 dark:border-zinc-800 opacity-60'
+                  ? 'border-border-default bg-bg-primary'
+                  : 'border-dashed border-border-strong opacity-60'
               }`}
             >
               <div className="min-w-0">
-                <span className="font-semibold text-black dark:text-white">{skill.name}</span>
-                <span className="text-zinc-400 text-[11px] ml-2">({skill.category})</span>
+                <span className="font-semibold text-fg-primary">{skill.name}</span>
+                <span className="text-fg-muted text-[11px] ml-2">({skill.category})</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <select
@@ -360,7 +360,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.updateSkillItemTier(skill.id, e.target.value as ProficiencyTier);
                     await onRefresh();
                   }}
-                  className="px-2 py-1 rounded border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-[11px] text-black dark:text-white"
+                  className="px-2 py-1 rounded border border-border-default bg-bg-surface text-[11px] text-fg-primary"
                 >
                   {TIER_OPTIONS.map((t) => (
                     <option key={t} value={t}>
@@ -374,7 +374,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.toggleSkillItemVisibility(skill.id, !skill.isVisible);
                     await onRefresh();
                   }}
-                  className="p-1 text-zinc-500 hover:text-black dark:hover:text-white"
+                  className="p-1 text-fg-muted hover:text-fg-primary transition"
                   title={skill.isVisible ? 'Hide' : 'Show'}
                 >
                   {skill.isVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -385,7 +385,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                     await dataService.deleteSkillItem(skill.id);
                     await onRefresh();
                   }}
-                  className="p-1 text-zinc-400 hover:text-red-500"
+                  className="p-1 text-fg-muted hover:text-status-error transition"
                   title="Delete"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

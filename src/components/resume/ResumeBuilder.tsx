@@ -198,39 +198,41 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   };
 
   return (
-    <div className="p-6 rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark space-y-6">
+    <div className="p-6 rounded-2xl border border-border-default bg-bg-primary space-y-6">
       {/* Top Header & Presets */}
       <div>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-black dark:text-white" />
-            <h3 className="font-bold text-base text-black dark:text-white">
+            <Sliders className="w-4 h-4 text-fg-primary" />
+            <h3 className="font-bold text-base text-fg-primary">
               Dynamic Controls
             </h3>
           </div>
           <button
+            type="button"
             onClick={() => applyPreset('developer')}
-            className="flex items-center gap-1 text-[11px] text-zinc-500 hover:text-black dark:hover:text-white transition"
+            className="flex items-center gap-1 text-[11px] text-fg-muted hover:text-fg-primary transition"
             title="Reset to default developer preset"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Reset</span>
           </button>
         </div>
-        <p className="text-xs text-zinc-500 mb-4">
+        <p className="text-xs text-fg-muted mb-4">
           Tailor which experiences, skills, and credentials appear in your resume.
         </p>
 
         {/* Role Presets Buttons */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark mb-4">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-border-default bg-bg-surface mb-4">
           {portfolioConfig.roles.presets.map((preset) => (
             <button
+              type="button"
               key={preset.id}
               onClick={() => applyPreset(preset.id)}
               className={`py-1.5 px-2 rounded-md text-xs font-semibold transition text-center truncate ${
                 selectedPreset === preset.id
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+                  ? 'bg-accent-bg text-accent-fg shadow-sm'
+                  : 'text-fg-secondary hover:text-fg-primary'
               }`}
               title={preset.description}
             >
@@ -241,16 +243,17 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
         {/* Layout Density Controls */}
         <div className="flex items-center justify-between text-xs pt-2 pb-1">
-          <span className="text-zinc-500 font-medium">Page Density:</span>
+          <span className="text-fg-muted font-medium">Page Density:</span>
           <div className="flex gap-1">
             {(['compact', 'standard', 'relaxed'] as const).map((d) => (
               <button
+                type="button"
                 key={d}
                 onClick={() => onDensityChange(d)}
                 className={`px-2 py-0.5 rounded text-[11px] capitalize transition ${
                   density === d
-                    ? 'font-bold underline text-black dark:text-white'
-                    : 'text-zinc-500 hover:text-black dark:hover:text-white'
+                    ? 'font-bold underline text-fg-primary'
+                    : 'text-fg-muted hover:text-fg-primary'
                 }`}
               >
                 {d}
@@ -262,13 +265,13 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
       {/* Search Input */}
       <div className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-400" />
+        <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-fg-muted" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value.toLowerCase())}
           placeholder="Filter skills or titles..."
-          className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+          className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary placeholder:text-fg-muted focus:outline-none focus:border-border-strong"
         />
       </div>
 
@@ -276,14 +279,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       <div className="space-y-5 max-h-[460px] overflow-y-auto pr-1">
         {/* Technical Skills Checklist */}
         <div>
-          <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2">
+          <div className="font-bold text-xs uppercase tracking-wider text-fg-muted mb-2">
             Technical Skills ({selectedSkillCategories.size}/{initialSkills.length})
           </div>
           <div className="space-y-1.5">
             {initialSkills.map((skillGroup) => (
               <label
                 key={skillGroup.category}
-                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-light dark:border-border-dark hover:bg-surface-light dark:hover:bg-surface-dark transition cursor-pointer text-xs"
+                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
               >
                 <input
                   type="checkbox"
@@ -292,10 +295,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                   className="mt-0.5"
                 />
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold text-black dark:text-white block">
+                  <span className="font-semibold text-fg-primary block">
                     {skillGroup.category}
                   </span>
-                  <span className="text-zinc-500 text-[11px] truncate block">
+                  <span className="text-fg-muted text-[11px] truncate block">
                     {skillGroup.items.join(', ')}
                   </span>
                 </div>
@@ -306,14 +309,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
         {/* Experience Checklist */}
         <div>
-          <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2">
+          <div className="font-bold text-xs uppercase tracking-wider text-fg-muted mb-2">
             Experience ({selectedExpIds.size}/{initialExperiences.length})
           </div>
           <div className="space-y-1.5">
             {initialExperiences.map((exp) => (
               <label
                 key={exp.id}
-                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-light dark:border-border-dark hover:bg-surface-light dark:hover:bg-surface-dark transition cursor-pointer text-xs"
+                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
               >
                 <input
                   type="checkbox"
@@ -322,10 +325,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                   className="mt-0.5"
                 />
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold text-black dark:text-white block truncate">
+                  <span className="font-semibold text-fg-primary block truncate">
                     {exp.title}{exp.isPinned ? ' • Pinned' : ''}
                   </span>
-                  <span className="text-zinc-500 text-[11px] block truncate">
+                  <span className="text-fg-muted text-[11px] block truncate">
                     {exp.company} • {exp.startDate} - {exp.endDate}
                   </span>
                 </div>
@@ -336,14 +339,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
         {/* Featured Projects Checklist */}
         <div>
-          <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2">
+          <div className="font-bold text-xs uppercase tracking-wider text-fg-muted mb-2">
             Featured Projects ({selectedProjectIds.size}/{initialProjects.length})
           </div>
           <div className="space-y-1.5">
             {initialProjects.map((proj) => (
               <label
                 key={proj.id}
-                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-light dark:border-border-dark hover:bg-surface-light dark:hover:bg-surface-dark transition cursor-pointer text-xs"
+                className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
               >
                 <input
                   type="checkbox"
@@ -352,10 +355,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                   className="mt-0.5"
                 />
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold text-black dark:text-white block truncate">
+                  <span className="font-semibold text-fg-primary block truncate">
                     {proj.title}
                   </span>
-                  <span className="text-zinc-500 text-[11px] block truncate">
+                  <span className="text-fg-muted text-[11px] block truncate">
                     {proj.origin === 'commissioned' ? 'Commissioned' : 'Personally Made'} • {proj.techStack.join(', ')}
                   </span>
                 </div>
@@ -367,14 +370,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
         {/* Certifications Checklist */}
         {initialCertificates.length > 0 && (
           <div>
-            <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2">
+            <div className="font-bold text-xs uppercase tracking-wider text-fg-muted mb-2">
               Certifications ({selectedCertIds.size}/{initialCertificates.length})
             </div>
             <div className="space-y-1.5">
               {initialCertificates.map((cert) => (
                 <label
                   key={cert.id}
-                  className="flex items-start gap-2.5 p-2 rounded-lg border border-border-light dark:border-border-dark hover:bg-surface-light dark:hover:bg-surface-dark transition cursor-pointer text-xs"
+                  className="flex items-start gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
                 >
                   <input
                     type="checkbox"
@@ -383,10 +386,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                     className="mt-0.5"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-black dark:text-white block truncate">
+                    <span className="font-semibold text-fg-primary block truncate">
                       {cert.title}
                     </span>
-                    <span className="text-zinc-500 text-[11px] block truncate">
+                    <span className="text-fg-muted text-[11px] block truncate">
                       {cert.issuer} • {cert.issueDate}
                     </span>
                   </div>
@@ -399,25 +402,25 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
         {/* Dynamic Personal Details (Languages & Hobbies) */}
         {initialPersonalDetails.length > 0 && (
           <div>
-            <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2">
+            <div className="font-bold text-xs uppercase tracking-wider text-fg-muted mb-2">
               Languages & Details ({selectedDetailIds.size}/{initialPersonalDetails.length})
             </div>
             <div className="space-y-1.5">
               {initialPersonalDetails.map((detail) => (
                 <label
                   key={detail.id}
-                  className="flex items-center gap-2.5 p-2 rounded-lg border border-border-light dark:border-border-dark hover:bg-surface-light dark:hover:bg-surface-dark transition cursor-pointer text-xs"
+                  className="flex items-center gap-2.5 p-2 rounded-lg border border-border-default hover:bg-bg-surface transition cursor-pointer text-xs"
                 >
                   <input
                     type="checkbox"
                     checked={selectedDetailIds.has(detail.id)}
                     onChange={() => toggleDetail(detail.id)}
                   />
-                  <span className="font-medium text-black dark:text-white">
+                  <span className="font-medium text-fg-primary">
                     {detail.label}
                   </span>
                   {detail.proficiency && (
-                    <span className="text-zinc-500 text-[11px] italic">
+                    <span className="text-fg-muted text-[11px] italic">
                       ({detail.proficiency})
                     </span>
                   )}
@@ -430,9 +433,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
       {/* Primary Download Action Button */}
       <button
+        type="button"
         onClick={handleExportPDF}
         disabled={isExporting}
-        className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-black text-white dark:bg-white dark:text-black font-bold text-sm hover:opacity-90 transition shadow-lg disabled:opacity-50"
+        className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-accent-bg text-accent-fg font-bold text-sm hover:bg-accent-hover transition shadow-lg disabled:opacity-50"
       >
         <Download className="w-4 h-4" />
         <span>{isExporting ? 'Generating 1-Page PDF...' : 'Download Tailored Resume'}</span>

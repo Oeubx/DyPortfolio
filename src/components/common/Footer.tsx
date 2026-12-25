@@ -11,14 +11,14 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
   const { personal } = portfolioConfig;
 
   return (
-    <footer className="border-t border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark py-14 transition-colors duration-200">
+    <footer className="border-t border-border-default bg-bg-primary py-14 transition-colors duration-200">
       <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-8">
         {/* Left Column: Brand & Copyright */}
         <div className="text-center md:text-left space-y-1">
-          <div className="font-bold text-base tracking-tight text-black dark:text-white">
+          <div className="font-bold text-base tracking-tight text-fg-primary">
             {personal.name}
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-fg-muted">
             Dynamic Portfolio & Resume Builder • Licensed under MIT
           </p>
         </div>
@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
           {/* Professional Email */}
           <a
             href={`mailto:${personal.emailProfessional}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
             title="Professional Inquiries"
           >
             <Mail className="w-3.5 h-3.5" />
@@ -38,7 +38,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
           {/* Personal Email */}
           <a
             href={`mailto:${personal.emailPersonal}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
             title="Personal Email"
           >
             <Mail className="w-3.5 h-3.5" />
@@ -51,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
               href={personal.socials.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+              className="p-2 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
               aria-label="LinkedIn"
             >
               <Linkedin className="w-4 h-4" />
@@ -64,7 +64,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
               href={personal.socials.x}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+              className="p-2 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
               aria-label="X (Twitter)"
             >
               <Twitter className="w-4 h-4" />
@@ -77,7 +77,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
               href={personal.socials.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+              className="p-2 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
               aria-label="Facebook"
             >
               <Facebook className="w-4 h-4" />
@@ -90,7 +90,7 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
               href={personal.socials.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-md border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+              className="p-2 rounded-md border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
               aria-label="GitHub"
             >
               <Github className="w-4 h-4" />
@@ -102,8 +102,9 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
         <div className="flex items-center gap-2">
           {onOpenAdmin && (
             <button
+              type="button"
               onClick={onOpenAdmin}
-              className="p-2.5 rounded-lg border border-border-light dark:border-border-dark text-zinc-500 hover:text-black dark:hover:text-white hover:bg-surface-light dark:hover:bg-surface-dark transition"
+              className="p-2.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
               title="Open Admin Management Portal"
               aria-label="Open Admin Management Portal"
             >
@@ -112,8 +113,9 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
           )}
 
           <button
+            type="button"
             onClick={onQuickDownload}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition shadow-sm"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm"
           >
             <Download className="w-4 h-4" />
             <span>Download CV</span>

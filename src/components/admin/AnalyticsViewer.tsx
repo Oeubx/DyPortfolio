@@ -26,20 +26,21 @@ export const AnalyticsViewer: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-light dark:border-border-dark">
+      <div className="flex items-center justify-between pb-3 border-b border-border-default">
         <div>
-          <h4 className="font-bold text-sm text-black dark:text-white flex items-center gap-2">
+          <h4 className="font-bold text-sm text-fg-primary flex items-center gap-2">
             <BarChart3 className="w-4 h-4" />
             <span>Resume Download Telemetry</span>
           </h4>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-fg-muted">
             Real-time audit log of resume downloads, visitor contact leads, and stated purposes.
           </p>
         </div>
         <button
+          type="button"
           onClick={fetchLogs}
           disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-light dark:border-border-dark text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white transition disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -48,27 +49,27 @@ export const AnalyticsViewer: React.FC = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+        <div className="p-3.5 rounded-xl border border-border-default bg-bg-surface">
+          <div className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">
             Total Downloads
           </div>
-          <div className="text-2xl font-black text-black dark:text-white mt-1">
+          <div className="text-2xl font-black text-fg-primary mt-1">
             {logs.length}
           </div>
         </div>
-        <div className="p-3.5 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+        <div className="p-3.5 rounded-xl border border-border-default bg-bg-surface">
+          <div className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">
             Identified Leads
           </div>
-          <div className="text-2xl font-black text-black dark:text-white mt-1">
+          <div className="text-2xl font-black text-fg-primary mt-1">
             {logs.filter((l) => l.userName || l.userEmail).length}
           </div>
         </div>
-        <div className="p-3.5 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+        <div className="p-3.5 rounded-xl border border-border-default bg-bg-surface">
+          <div className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">
             Primary Reason
           </div>
-          <div className="text-sm font-bold text-black dark:text-white mt-2 truncate">
+          <div className="text-sm font-bold text-fg-primary mt-2 truncate">
             {logs[0]?.downloadReason || 'Hiring / Review'}
           </div>
         </div>
@@ -76,13 +77,13 @@ export const AnalyticsViewer: React.FC = () => {
 
       {/* Table Stack */}
       {logs.length === 0 ? (
-        <div className="text-center py-12 text-xs text-zinc-500 border border-dashed border-border-light dark:border-border-dark rounded-xl">
+        <div className="text-center py-12 text-xs text-fg-muted border border-dashed border-border-default rounded-xl">
           No download events recorded yet.
         </div>
       ) : (
-        <div className="overflow-x-auto border border-border-light dark:border-border-dark rounded-xl">
+        <div className="overflow-x-auto border border-border-default rounded-xl">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-light dark:border-border-dark bg-surface-light/60 dark:bg-surface-dark/60 font-semibold text-zinc-600 dark:text-zinc-400">
+            <thead className="border-b border-border-default bg-bg-surface/60 font-semibold text-fg-secondary">
               <tr>
                 <th className="px-4 py-2.5">Date & Time</th>
                 <th className="px-4 py-2.5">Visitor / Lead</th>
@@ -91,32 +92,32 @@ export const AnalyticsViewer: React.FC = () => {
                 <th className="px-4 py-2.5">Preset</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-light dark:divide-border-dark bg-background-light dark:bg-background-dark">
+            <tbody className="divide-y divide-border-default bg-bg-primary">
               {logs.map((log, idx) => (
-                <tr key={log.id || idx} className="hover:bg-surface-light/40 dark:hover:bg-surface-dark/40 transition">
-                  <td className="px-4 py-3 whitespace-nowrap text-zinc-500 font-mono text-[11px]">
+                <tr key={log.id || idx} className="hover:bg-bg-surface/40 transition">
+                  <td className="px-4 py-3 whitespace-nowrap text-fg-muted font-mono text-[11px]">
                     <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-zinc-400" />
+                      <Calendar className="w-3 h-3 text-fg-muted" />
                       {log.downloadedAt ? new Date(log.downloadedAt).toLocaleString() : 'Just now'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap font-medium text-black dark:text-white">
+                  <td className="px-4 py-3 whitespace-nowrap font-medium text-fg-primary">
                     <span className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-zinc-400" />
-                      {log.userName || <span className="text-zinc-400 italic">Anonymous Visitor</span>}
+                      <User className="w-3.5 h-3.5 text-fg-muted" />
+                      {log.userName || <span className="text-fg-muted italic">Anonymous Visitor</span>}
                     </span>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-zinc-600 dark:text-zinc-400">
+                  <td className="px-4 py-3 whitespace-nowrap text-fg-secondary">
                     <span className="flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                      {log.userEmail || <span className="text-zinc-400">—</span>}
+                      <Mail className="w-3.5 h-3.5 text-fg-muted" />
+                      {log.userEmail || <span className="text-fg-muted">—</span>}
                     </span>
                   </td>
-                  <td className="px-4 py-3 max-w-xs truncate text-zinc-700 dark:text-zinc-300">
-                    {log.downloadReason || <span className="text-zinc-400 italic">Direct Download</span>}
+                  <td className="px-4 py-3 max-w-xs truncate text-fg-secondary">
+                    {log.downloadReason || <span className="text-fg-muted italic">Direct Download</span>}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 bg-surface-light dark:bg-surface-dark">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border border-border-default text-fg-secondary bg-bg-surface">
                       <Tag className="w-2.5 h-2.5" />
                       {log.presetName}
                     </span>

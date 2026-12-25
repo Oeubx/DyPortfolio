@@ -7,12 +7,12 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border-light dark:border-border-dark bg-background-light/85 dark:bg-background-dark/85 backdrop-blur-md transition-colors duration-200">
+    <header className="sticky top-0 z-50 border-b border-border-default bg-bg-primary/85 backdrop-blur-md transition-colors duration-200">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Brand / Logo */}
         <a
           href="#home"
-          className="font-bold text-lg tracking-tight text-black dark:text-white hover:opacity-80 transition"
+          className="font-bold text-lg tracking-tight text-fg-primary hover:opacity-80 transition"
         >
           {portfolioConfig.personal.name}
         </a>
@@ -23,7 +23,7 @@ export const Navbar: React.FC = () => {
             <a
               key={link.name}
               href={link.href}
-              className="text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
+              className="text-fg-secondary hover:text-fg-primary transition"
             >
               {link.name}
             </a>
@@ -32,7 +32,7 @@ export const Navbar: React.FC = () => {
           {/* Action Link to Resume */}
           <a
             href="#resume"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm"
           >
             <FileText className="w-3.5 h-3.5" />
             Resume
@@ -45,8 +45,9 @@ export const Navbar: React.FC = () => {
         <div className="flex md:hidden items-center gap-2">
           <ThemeToggle />
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white"
+            className="p-2 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -56,13 +57,13 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark px-6 py-4 space-y-3">
+        <div className="md:hidden border-b border-border-default bg-bg-primary px-6 py-4 space-y-3">
           {portfolioConfig.navigation.links.map((link) => (
             <a
               key={link.name}
               href={link.href}
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white"
+              className="block text-sm font-medium text-fg-secondary hover:text-fg-primary transition"
             >
               {link.name}
             </a>
@@ -70,7 +71,7 @@ export const Navbar: React.FC = () => {
           <a
             href="#resume"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center justify-center gap-2 w-full py-2 rounded-md bg-black text-white dark:bg-white dark:text-black text-sm font-semibold hover:opacity-90 transition"
+            className="flex items-center justify-center gap-2 w-full py-2 rounded-md bg-accent-bg text-accent-fg text-sm font-semibold hover:bg-accent-hover transition"
           >
             <FileText className="w-4 h-4" />
             Dynamic Resume Customizer

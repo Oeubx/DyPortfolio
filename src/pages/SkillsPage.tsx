@@ -19,13 +19,13 @@ const SkillTierMeter: React.FC<{ tier: ProficiencyTier }> = ({ tier }) => {
             key={step}
             className={`w-2.5 h-2.5 rounded-sm border ${
               step <= level
-                ? 'bg-black border-black dark:bg-white dark:border-white'
-                : 'bg-transparent border-zinc-300 dark:border-zinc-700'
+                ? 'bg-accent-bg border-accent-bg'
+                : 'bg-transparent border-border-strong'
             }`}
           />
         ))}
       </div>
-      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-300 bg-surface-light dark:bg-surface-dark">
+      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-default text-fg-secondary bg-bg-surface">
         {label}
       </span>
     </div>
@@ -79,16 +79,16 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
   ];
 
   return (
-    <section id="skills" className="py-20 border-b border-border-light dark:border-border-dark">
+    <section id="skills" className="py-20 border-b border-border-default">
       <div className="max-w-5xl mx-auto px-6">
         {/* Section Header & Tier Filter */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-zinc-500 mb-2">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
               <Wrench className="w-4 h-4" />
               <span>Technical & Operational</span>
             </div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white">
+            <h2 className="text-3xl font-extrabold tracking-tight text-fg-primary">
               Skills & Proficiencies
             </h2>
           </div>
@@ -101,8 +101,8 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
                 onClick={() => setSelectedTier(option.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5 ${
                   selectedTier === option.id
-                    ? 'bg-black text-white dark:bg-white dark:text-black'
-                    : 'border border-border-light dark:border-border-dark text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+                    ? 'bg-accent-bg text-accent-fg'
+                    : 'border border-border-default text-fg-secondary hover:text-fg-primary hover:border-border-strong'
                 }`}
               >
                 <span>{option.label}</span>
@@ -114,7 +114,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
 
         {/* Category Cards Grid */}
         {groupedByCategory.length === 0 ? (
-          <div className="p-10 rounded-2xl border border-dashed border-border-light dark:border-border-dark text-center text-sm text-zinc-500">
+          <div className="p-10 rounded-2xl border border-dashed border-border-default text-center text-sm text-fg-muted">
             No skills match the selected proficiency tier.
           </div>
         ) : (
@@ -122,24 +122,24 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
             {groupedByCategory.map(({ category, items }) => (
               <div
                 key={category}
-                className="p-6 rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark"
+                className="p-6 rounded-2xl border border-border-default bg-bg-primary"
               >
-                <div className="flex items-center justify-between mb-5 pb-3 border-b border-border-light dark:border-border-dark">
-                  <h3 className="font-bold text-sm text-black dark:text-white uppercase tracking-wider">
+                <div className="flex items-center justify-between mb-5 pb-3 border-b border-border-default">
+                  <h3 className="font-bold text-sm text-fg-primary uppercase tracking-wider">
                     {category}
                   </h3>
-                  <span className="text-[11px] font-mono text-zinc-400">{items.length}</span>
+                  <span className="text-[11px] font-mono text-fg-muted">{items.length}</span>
                 </div>
 
                 <div className="space-y-4">
                   {items.map((item) => (
                     <div key={item.id} className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-black dark:text-white truncate">
+                        <div className="font-semibold text-sm text-fg-primary truncate">
                           {item.name}
                         </div>
                         {item.note && (
-                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <div className="text-[11px] text-fg-muted">
                             {item.note}
                           </div>
                         )}

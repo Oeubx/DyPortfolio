@@ -168,12 +168,12 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <div className="min-h-screen bg-background-light dark:bg-background-dark text-black dark:text-white transition-colors duration-200 flex flex-col justify-between">
+        <div className="min-h-screen bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
           <div>
             <Navbar />
 
             {isLoading ? (
-              <div className="max-w-5xl mx-auto py-32 px-6 text-center text-sm text-zinc-500">
+              <div className="max-w-5xl mx-auto py-32 px-6 text-center text-sm text-fg-muted">
                 Loading dynamic portfolio components...
               </div>
             ) : (

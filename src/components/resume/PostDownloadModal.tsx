@@ -53,12 +53,17 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-6 sm:p-8 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="relative w-full max-w-md rounded-2xl border border-border-default bg-bg-primary p-6 sm:p-8 shadow-2xl">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white transition"
+          className="absolute top-4 right-4 p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
           aria-label="Skip and close modal"
         >
           <X className="w-4 h-4" />
@@ -66,13 +71,13 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
 
         {submitted ? (
           <div className="text-center py-8 space-y-3">
-            <div className="w-12 h-12 rounded-full bg-surface-light dark:bg-surface-dark border border-border-light dark:border-border-dark flex items-center justify-center mx-auto text-black dark:text-white">
+            <div className="w-12 h-12 rounded-full bg-bg-surface border border-border-default flex items-center justify-center mx-auto text-fg-primary">
               <Check className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-lg text-black dark:text-white">
+            <h3 className="font-bold text-lg text-fg-primary">
               Details Received!
             </h3>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-fg-muted">
               Thank you for connecting with {portfolioConfig.personal.name}. Have a wonderful day!
             </p>
           </div>
@@ -80,15 +85,15 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Header Banner */}
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border-light dark:border-border-dark text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 bg-surface-light dark:bg-surface-dark mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border-default text-[11px] font-semibold text-fg-secondary bg-bg-surface mb-3">
+                <Sparkles className="w-3.5 h-3.5 text-fg-primary" />
                 <span>Download Initiated Successfully</span>
               </div>
-              <h3 className="text-xl font-bold tracking-tight text-black dark:text-white mb-2">
+              <h3 className="text-xl font-bold tracking-tight text-fg-primary mb-2">
                 Thank You for Checking Out My Resume!
               </h3>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                Providing your details below is <strong className="text-black dark:text-white font-semibold">100% optional</strong>.
+              <p className="text-xs text-fg-secondary leading-relaxed">
+                Providing your details below is <strong className="text-fg-primary font-semibold">100% optional</strong>.
                 It is used solely for personal tracking and to know who was interested in my work. Your details are private and will never be shared.
               </p>
             </div>
@@ -97,41 +102,41 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
             <div className="space-y-3 pt-1">
               {/* Name */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Your Name <span className="text-zinc-400 font-normal">(Optional)</span>
+                <label className="block text-xs font-semibold text-fg-primary mb-1">
+                  Your Name <span className="text-fg-muted font-normal">(Optional)</span>
                 </label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Jane Doe, Recruiter at TechCorp"
-                  className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+                  className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary placeholder:text-fg-muted focus:outline-none focus:border-border-strong"
                 />
               </div>
 
               {/* Contact */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Contact Info <span className="text-zinc-400 font-normal">(Optional)</span>
+                <label className="block text-xs font-semibold text-fg-primary mb-1">
+                  Contact Info <span className="text-fg-muted font-normal">(Optional)</span>
                 </label>
                 <input
                   type="text"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="Email or LinkedIn / X profile"
-                  className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+                  className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary placeholder:text-fg-muted focus:outline-none focus:border-border-strong"
                 />
               </div>
 
               {/* Purpose / Why */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Purpose of Download <span className="text-zinc-400 font-normal">(Optional)</span>
+                <label className="block text-xs font-semibold text-fg-primary mb-1">
+                  Purpose of Download <span className="text-fg-muted font-normal">(Optional)</span>
                 </label>
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+                  className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary focus:outline-none focus:border-border-strong"
                 >
                   <option value="Hiring / Recruitment">Hiring / Recruitment</option>
                   <option value="Freelance / Contract Opportunity">Freelance / Contract Opportunity</option>
@@ -148,13 +153,13 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
                     value={customReason}
                     onChange={(e) => setCustomReason(e.target.value)}
                     placeholder="Specify your reason..."
-                    className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-xs text-black dark:text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary placeholder:text-fg-muted focus:outline-none focus:border-border-strong"
                   />
                 </div>
               )}
 
               {/* Consent Checkbox */}
-              <label className="flex items-start gap-2 pt-1 text-[11px] text-zinc-500 cursor-pointer">
+              <label className="flex items-start gap-2 pt-1 text-[11px] text-fg-muted cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consentLoggedIp}
@@ -166,18 +171,18 @@ export const PostDownloadModal: React.FC<PostDownloadModalProps> = ({
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border-light dark:border-border-dark">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border-default">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-fg-secondary hover:text-fg-primary transition"
               >
                 Skip / Close
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-bold hover:opacity-90 transition shadow-sm disabled:opacity-50"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-bold hover:bg-accent-hover transition shadow-sm disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{isSubmitting ? 'Sending...' : 'Submit Details'}</span>

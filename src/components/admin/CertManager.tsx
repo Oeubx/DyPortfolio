@@ -65,18 +65,19 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-light dark:border-border-dark">
+      <div className="flex items-center justify-between pb-3 border-b border-border-default">
         <div>
-          <h4 className="font-bold text-sm text-black dark:text-white">
+          <h4 className="font-bold text-sm text-fg-primary">
             Certificate Vault
           </h4>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-fg-muted">
             Show, hide, or upload credentials without editing code or committing to Git.
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{showAddForm ? 'Cancel' : 'Add Certificate'}</span>
@@ -87,15 +88,15 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
       {showAddForm && (
         <form
           onSubmit={handleAddSubmit}
-          className="p-4 rounded-xl border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark space-y-3"
+          className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3"
         >
-          <div className="font-bold text-xs uppercase tracking-wider text-black dark:text-white mb-2">
+          <div className="font-bold text-xs uppercase tracking-wider text-fg-primary mb-2">
             New Certificate Entry
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-zinc-600 dark:text-zinc-400 font-semibold mb-1">
+              <label className="block text-fg-secondary font-semibold mb-1">
                 Certificate Title *
               </label>
               <input
@@ -104,11 +105,11 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. AWS Certified Solutions Architect"
-                className="w-full px-3 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
             <div>
-              <label className="block text-zinc-600 dark:text-zinc-400 font-semibold mb-1">
+              <label className="block text-fg-secondary font-semibold mb-1">
                 Issuing Organization *
               </label>
               <input
@@ -117,11 +118,11 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
                 value={issuer}
                 onChange={(e) => setIssuer(e.target.value)}
                 placeholder="e.g. Amazon Web Services"
-                className="w-full px-3 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
             <div>
-              <label className="block text-zinc-600 dark:text-zinc-400 font-semibold mb-1">
+              <label className="block text-fg-secondary font-semibold mb-1">
                 Issue Date (YYYY-MM)
               </label>
               <input
@@ -129,11 +130,11 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
                 placeholder="e.g. 2024-06"
-                className="w-full px-3 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
             <div>
-              <label className="block text-zinc-600 dark:text-zinc-400 font-semibold mb-1">
+              <label className="block text-fg-secondary font-semibold mb-1">
                 Verification URL
               </label>
               <input
@@ -141,17 +142,17 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
                 value={credentialUrl}
                 onChange={(e) => setCredentialUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3 py-1.5 rounded border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-black dark:text-white"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="block text-xs font-semibold text-fg-secondary mb-1">
               Certificate Image / PDF (Optional)
             </label>
             <div className="flex items-center gap-2 text-xs">
-              <label className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border-light dark:border-border-dark cursor-pointer hover:bg-background-light dark:hover:bg-background-dark transition text-zinc-700 dark:text-zinc-300">
+              <label className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border-default cursor-pointer hover:bg-bg-primary transition text-fg-secondary hover:text-fg-primary">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose File</span>
                 <input
@@ -161,7 +162,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                 />
               </label>
-              <span className="text-zinc-500 text-[11px] truncate">
+              <span className="text-fg-muted text-[11px] truncate">
                 {selectedFile ? selectedFile.name : 'No file chosen'}
               </span>
             </div>
@@ -171,7 +172,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg bg-black text-white dark:bg-white dark:text-black font-semibold text-xs hover:opacity-90 transition disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold text-xs hover:bg-accent-hover transition disabled:opacity-50"
             >
               {isSubmitting ? 'Uploading & Saving...' : 'Save Certificate'}
             </button>
@@ -186,19 +187,19 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             key={cert.id}
             className={`p-3.5 rounded-xl border flex items-center justify-between gap-4 transition ${
               cert.isVisible
-                ? 'border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark'
-                : 'border-dashed border-zinc-300 dark:border-zinc-800 bg-surface-light/30 dark:bg-surface-dark/30 opacity-60'
+                ? 'border-border-default bg-bg-primary'
+                : 'border-dashed border-border-strong bg-bg-surface/30 opacity-60'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-lg bg-surface-light dark:bg-surface-dark border border-border-light dark:border-border-dark">
-                <Award className="w-4 h-4 text-black dark:text-white" />
+              <div className="p-2 rounded-lg bg-bg-surface border border-border-default">
+                <Award className="w-4 h-4 text-fg-primary" />
               </div>
               <div className="min-w-0">
-                <div className="font-semibold text-xs text-black dark:text-white truncate">
+                <div className="font-semibold text-xs text-fg-primary truncate">
                   {cert.title}
                 </div>
-                <div className="text-[11px] text-zinc-500">
+                <div className="text-[11px] text-fg-muted">
                   {cert.issuer} • {cert.issueDate} {!cert.isVisible && '(Hidden from Public)'}
                 </div>
               </div>
@@ -207,11 +208,12 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             <div className="flex items-center gap-2 shrink-0">
               {/* Show / Hide Toggle Button */}
               <button
+                type="button"
                 onClick={() => handleToggleVisibility(cert.id, cert.isVisible)}
                 className={`p-1.5 rounded-lg border text-xs flex items-center gap-1 transition ${
                   cert.isVisible
-                    ? 'border-border-light dark:border-border-dark text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white'
-                    : 'border-zinc-400 text-zinc-500 hover:text-black'
+                    ? 'border-border-default text-fg-secondary hover:text-fg-primary'
+                    : 'border-border-strong text-fg-muted hover:text-fg-primary'
                 }`}
                 title={cert.isVisible ? 'Hide from public' : 'Show publicly'}
               >
@@ -230,8 +232,9 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
 
               {/* Delete Button */}
               <button
+                type="button"
                 onClick={() => handleDelete(cert.id)}
-                className="p-1.5 rounded-lg border border-border-light dark:border-border-dark text-zinc-400 hover:text-red-500 transition"
+                className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
                 title="Delete Certificate"
               >
                 <Trash2 className="w-3.5 h-3.5" />

@@ -37,32 +37,37 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const hasAdminAccess = isAdmin || demoAdminUnlocked;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-border-default bg-bg-primary shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border-light dark:border-border-dark bg-surface-light/40 dark:bg-surface-dark/40">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border-default bg-bg-surface/40">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-black text-white dark:bg-white dark:text-black">
+            <div className="p-2 rounded-lg bg-accent-bg text-accent-fg">
               <Shield className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-black dark:text-white flex items-center gap-2">
+              <h3 className="font-bold text-base text-fg-primary flex items-center gap-2">
                 <span>Admin Management Portal</span>
                 {hasAdminAccess && (
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-bg-elevated border border-border-default text-fg-primary">
                     Authorized
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-fg-muted">
                 Manage dynamic content, certificates, and view download telemetry in real time.
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white transition"
+            className="p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -72,29 +77,31 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         {/* Auth Barrier if not signed in or not authorized */}
         {!hasAdminAccess ? (
           <div className="p-10 text-center space-y-4 max-w-md mx-auto my-auto">
-            <div className="w-12 h-12 rounded-full border border-border-light dark:border-border-dark flex items-center justify-center mx-auto text-zinc-500">
+            <div className="w-12 h-12 rounded-full border border-border-default flex items-center justify-center mx-auto text-fg-muted">
               <Shield className="w-6 h-6" />
             </div>
-            <h4 className="font-bold text-lg text-black dark:text-white">
+            <h4 className="font-bold text-lg text-fg-primary">
               Restricted Admin Access
             </h4>
-            <p className="text-xs text-zinc-500 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               This portal allows the portfolio owner to manage certificates, personal details, and view visitor download logs.
             </p>
 
             <div className="pt-2 space-y-3">
               {isConfigured ? (
                 <button
+                  type="button"
                   onClick={signInWithGoogle}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-bold hover:opacity-90 transition shadow-sm"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent-bg text-accent-fg text-xs font-bold hover:bg-accent-hover transition shadow-sm"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Sign in with Google Account</span>
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setDemoAdminUnlocked(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-bold hover:opacity-90 transition shadow-sm"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent-bg text-accent-fg text-xs font-bold hover:bg-accent-hover transition shadow-sm"
                 >
                   <CheckCircle className="w-4 h-4" />
                   <span>Unlock Template Demo Admin Mode</span>
@@ -105,14 +112,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         ) : (
           <>
             {/* Top Navigation Tabs */}
-            <div className="flex items-center justify-between px-6 pt-3 border-b border-border-light dark:border-border-dark">
+            <div className="flex items-center justify-between px-6 pt-3 border-b border-border-default">
               <div className="flex gap-4">
                 <button
+                  type="button"
                   onClick={() => setActiveTab('certs')}
                   className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
                     activeTab === 'certs'
-                      ? 'border-black dark:border-white text-black dark:text-white'
-                      : 'border-transparent text-zinc-500 hover:text-black dark:hover:text-white'
+                      ? 'border-fg-primary text-fg-primary'
+                      : 'border-transparent text-fg-muted hover:text-fg-primary'
                   }`}
                 >
                   <Award className="w-3.5 h-3.5" />
@@ -120,11 +128,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab('langskills')}
                   className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
                     activeTab === 'langskills'
-                      ? 'border-black dark:border-white text-black dark:text-white'
-                      : 'border-transparent text-zinc-500 hover:text-black dark:hover:text-white'
+                      ? 'border-fg-primary text-fg-primary'
+                      : 'border-transparent text-fg-muted hover:text-fg-primary'
                   }`}
                 >
                   <Wrench className="w-3.5 h-3.5" />
@@ -132,11 +141,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab('details')}
                   className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
                     activeTab === 'details'
-                      ? 'border-black dark:border-white text-black dark:text-white'
-                      : 'border-transparent text-zinc-500 hover:text-black dark:hover:text-white'
+                      ? 'border-fg-primary text-fg-primary'
+                      : 'border-transparent text-fg-muted hover:text-fg-primary'
                   }`}
                 >
                   <Languages className="w-3.5 h-3.5" />
@@ -144,11 +154,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab('analytics')}
                   className={`flex items-center gap-2 pb-3 text-xs font-bold transition border-b-2 ${
                     activeTab === 'analytics'
-                      ? 'border-black dark:border-white text-black dark:text-white'
-                      : 'border-transparent text-zinc-500 hover:text-black dark:hover:text-white'
+                      ? 'border-fg-primary text-fg-primary'
+                      : 'border-transparent text-fg-muted hover:text-fg-primary'
                   }`}
                 >
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -160,15 +171,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               <div className="flex items-center gap-3 pb-3 text-xs">
                 {user ? (
                   <button
+                    type="button"
                     onClick={signOut}
-                    className="flex items-center gap-1 text-zinc-500 hover:text-red-500 text-[11px]"
+                    className="flex items-center gap-1 text-fg-muted hover:text-status-error text-[11px] transition"
                     title="Sign Out"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Sign Out ({user.email})</span>
                   </button>
                 ) : (
-                  <span className="text-[11px] font-mono text-zinc-500">
+                  <span className="text-[11px] font-mono text-fg-muted">
                     Template Demo Mode
                   </span>
                 )}
