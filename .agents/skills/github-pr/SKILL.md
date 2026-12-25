@@ -36,13 +36,32 @@ Do not block. Print a compact 1-line status banner and proceed:
 1. **Feature Work -> `development`** *(or `main`/`master` when `branching_model.selected == "simple-main"`)*:
    - Branch pattern: `<type>/<scope>/<descriptive-kebab-feature>` (prohibit generic slugs like `update`, `sync`, `fix`, `changes`).
    - Supports: branch-only, direct push (explicit user request only), PR from current branch, or branch + PR.
-2. **Promotion: `development` -> `staging`** *(when `gitflow-3tier`)*:
-   - Use cloud remote refs (`<remote>/staging..<remote>/development`); never create a feature branch.
+2. **Promotion: `personal-development` / `development` -> `staging`** *(when `gitflow-3tier`)*:
+   - Use cloud remote refs (`<remote>/staging..<remote>/personal-development` or `<remote>/staging..<remote>/development`); never create a feature branch.
    - Check for existing open PRs first (idempotency) before creating a new one.
+   - Apply the **Release Promotion Versioning** rule below to the PR title (`v1.0.0` initial; `v<major>.<minor>.<patch+1>` on every subsequent promotion into `staging`).
 3. **Release: `staging` -> `production` / `main` / `master`** *(when `gitflow-3tier`)*:
    - Prefer `production` when promoting personal live releases (per `docs/BRANCH_GOVERNANCE.md`), or `main` / `master` for template releases.
    - Verify `<remote>/<base>..<remote>/staging` is non-empty and check for existing open PRs first.
+   - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<minor+1>.0` on every promotion into `production`).
    - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/PRODUCTION_PROMOTION_CHECKLIST.md`](docs/PRODUCTION_PROMOTION_CHECKLIST.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
+
+---
+
+## Release Promotion Versioning
+
+All promotion PR titles (`personal-development` / `development` -> `staging`, and `staging` -> `production` / `main` / `master`) MUST include a semantic version tag (`v<major>.<minor>.<patch>`):
+
+- **Title Format:** `chore(release): v<major>.<minor>.<patch> — <concise promotion summary>`
+  - Example (initial staging): `chore(release): v1.0.0 — promoted personal-development to staging`
+  - Example (subsequent staging): `chore(release): v1.0.1 — promoted personal-development to staging`
+  - Example (production release): `chore(release): v1.1.0 — promoted staging to production`
+- **Increment Rules:**
+  1. **Initial Staging Promotion:** Starts at `v1.0.0`.
+  2. **`personal-development` (or `development`) -> `staging`:** Bump **patch** (`v<major>.<minor>.<patch+1>`, i.e., `v1.n.+n`).
+  3. **`staging` -> `production` (or `main`/`master`):** Bump **minor** and reset patch to `0` (`v<major>.<minor+1>.0`, i.e., `v1.+n.0`).
+  4. **Major Version Bump (`v<major+1>.0.0`, e.g., `v1.0.0` -> `v2.0.0`):** **User-directed only.** Never auto-bump the major version; wait for the user to explicitly indicate a major bump.
+- **State Tracking:** Read the latest version from `.agents/git-delivery.config.json` (`release_versioning.current_version`) and/or the latest merged promotion PR title, and update `release_versioning.current_version` whenever a promotion version is finalized.
 
 ---
 
