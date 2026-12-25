@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Shield, Award, Languages, BarChart3, LogIn, LogOut, CheckCircle, Wrench } from 'lucide-react';
+import { X, Shield, Award, Heart, BarChart3, LogIn, LogOut, CheckCircle, Wrench } from 'lucide-react';
 import { CertificateItem, ExperienceItem, LanguageItem, PersonalDetailItem, SkillItem } from '../../types';
 import { CertManager } from './CertManager';
 import { PersonalDetailsManager } from './PersonalDetailsManager';
@@ -149,8 +149,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       : 'border-transparent text-fg-muted hover:text-fg-primary'
                   }`}
                 >
-                  <Languages className="w-3.5 h-3.5" />
-                  <span>Languages & Hobbies ({personalDetails.length})</span>
+                  <Heart className="w-3.5 h-3.5" />
+                  <span>Hobbies & Highlights ({personalDetails.filter((d) => d.category !== 'language').length})</span>
                 </button>
 
                 <button

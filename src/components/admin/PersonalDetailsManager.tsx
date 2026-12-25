@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Eye, EyeOff, Trash2, Languages, Heart } from 'lucide-react';
+import { Plus, Eye, EyeOff, Trash2, Heart } from 'lucide-react';
 import { PersonalDetailItem } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -10,7 +10,7 @@ interface PersonalDetailsManagerProps {
 
 export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ details, onRefresh }) => {
   const [showAddForm, setShowAddForm] = useState(false);
-  const [category, setCategory] = useState<'language' | 'hobby' | 'interest' | 'custom'>('language');
+  const [category, setCategory] = useState<'hobby' | 'interest' | 'custom'>('hobby');
   const [label, setLabel] = useState('');
   const [proficiency, setProficiency] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,7 +52,6 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ 
     }
   };
 
-  const languages = details.filter((d) => d.category === 'language');
   const hobbies = details.filter((d) => d.category !== 'language');
 
   return (
@@ -61,10 +60,10 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ 
       <div className="flex items-center justify-between pb-3 border-b border-border-default">
         <div>
           <h4 className="font-bold text-sm text-fg-primary">
-            Personal Details & Attributes
+            Hobbies & Personal Highlights
           </h4>
           <p className="text-xs text-fg-muted">
-            Dynamically manage spoken languages, hobbies, and personal highlights without git commits.
+            Dynamically manage hobbies, interests, and personal highlights. (Spoken languages are managed under Pins, Languages & Skills.)
           </p>
         </div>
         <button
@@ -94,10 +93,9 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ 
               </label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as 'language' | 'hobby' | 'interest' | 'custom')}
+                onChange={(e) => setCategory(e.target.value as 'hobby' | 'interest' | 'custom')}
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               >
-                <option value="language">Spoken Language</option>
                 <option value="hobby">Hobby / Interest</option>
                 <option value="interest">Volunteering / Affiliation</option>
                 <option value="custom">Custom Highlight</option>
@@ -112,19 +110,19 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ 
                 required
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder={category === 'language' ? 'e.g. English, Mandarin' : 'e.g. Sound Engineering, Chess'}
+                placeholder="e.g. Sound Engineering, Chess"
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
             <div>
               <label className="block text-fg-secondary font-semibold mb-1">
-                Proficiency / Note
+                Detail / Note
               </label>
               <input
                 type="text"
                 value={proficiency}
                 onChange={(e) => setProficiency(e.target.value)}
-                placeholder={category === 'language' ? 'e.g. Native, Fluent' : 'e.g. Audio mixing, Rapid'}
+                placeholder="e.g. Audio mixing, Rapid"
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
@@ -141,51 +139,6 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({ 
           </div>
         </form>
       )}
-
-      {/* Languages Stack */}
-      <div>
-        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fg-muted mb-2">
-          <Languages className="w-3.5 h-3.5" />
-          <span>Spoken & Written Languages ({languages.length})</span>
-        </div>
-        <div className="space-y-1.5">
-          {languages.map((item) => (
-            <div
-              key={item.id}
-              className={`p-2.5 rounded-lg border flex items-center justify-between gap-3 text-xs ${
-                item.isVisible
-                  ? 'border-border-default bg-bg-primary'
-                  : 'border-dashed border-border-strong opacity-60'
-              }`}
-            >
-              <div>
-                <span className="font-semibold text-fg-primary">{item.label}</span>
-                {item.proficiency && (
-                  <span className="text-fg-muted ml-2">({item.proficiency})</span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleToggle(item.id, item.isVisible)}
-                  className="p-1 rounded text-fg-muted hover:text-fg-primary transition"
-                  title={item.isVisible ? 'Hide' : 'Show'}
-                >
-                  {item.isVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item.id)}
-                  className="p-1 rounded text-fg-muted hover:text-status-error transition"
-                  title="Delete"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Hobbies & Interests Stack */}
       <div>

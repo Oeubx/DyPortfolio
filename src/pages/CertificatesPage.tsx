@@ -110,11 +110,19 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ certificates
 
             <div className="w-full h-80 rounded-lg border border-border-default bg-bg-surface flex items-center justify-center overflow-hidden">
               {activeModalCert.fileUrl ? (
-                <img
-                  src={activeModalCert.fileUrl}
-                  alt={activeModalCert.title}
-                  className="max-h-full max-w-full object-contain"
-                />
+                /\.pdf($|\?)/i.test(activeModalCert.fileUrl) ? (
+                  <iframe
+                    src={activeModalCert.fileUrl}
+                    title={activeModalCert.title}
+                    className="w-full h-full border-0"
+                  />
+                ) : (
+                  <img
+                    src={activeModalCert.fileUrl}
+                    alt={activeModalCert.title}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                )
               ) : (
                 <div className="text-center text-xs text-fg-muted">
                   <Award className="w-12 h-12 mx-auto mb-2 opacity-50" />
@@ -124,6 +132,17 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ certificates
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
+              {activeModalCert.fileUrl && /\.pdf($|\?)/i.test(activeModalCert.fileUrl) && (
+                <a
+                  href={activeModalCert.fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open PDF</span>
+                </a>
+              )}
               {activeModalCert.credentialUrl && (
                 <a
                   href={activeModalCert.credentialUrl}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, RefreshCw, Calendar, User, Mail, Tag } from 'lucide-react';
+import { BarChart3, RefreshCw, Calendar, User, Mail, Tag, Trash2 } from 'lucide-react';
 import { DownloadLogEntry } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -16,6 +16,15 @@ export const AnalyticsViewer: React.FC = () => {
       console.error('Failed to fetch download logs:', err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDeleteLog = async (id?: string) => {
+    if (!id) return;
+    if (!window.confirm('Delete this download log entry?')) return;
+    const ok = await dataService.deleteDownloadLog(id);
+    if (ok) {
+      setLogs((prev) => prev.filter((item) => item.id !== id));
     }
   };
 
@@ -90,6 +99,7 @@ export const AnalyticsViewer: React.FC = () => {
                 <th className="px-4 py-2.5">Contact</th>
                 <th className="px-4 py-2.5">Purpose ("Why")</th>
                 <th className="px-4 py-2.5">Preset</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default bg-bg-primary">
@@ -121,6 +131,19 @@ export const AnalyticsViewer: React.FC = () => {
                       <Tag className="w-2.5 h-2.5" />
                       {log.presetName}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-right">
+                    {log.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteLog(log.id)}
+                        className="p-1 rounded text-fg-muted hover:text-status-error transition"
+                        title="Delete log entry"
+                        aria-label="Delete log entry"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
