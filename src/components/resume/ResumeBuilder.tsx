@@ -28,7 +28,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   onPayloadChange,
   onDownloadTriggered,
 }) => {
-  const [selectedPreset, setSelectedPreset] = useState<string>('developer');
+  const [selectedPreset, setSelectedPreset] = useState<string>('basic');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
@@ -102,6 +102,23 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     const preset = portfolioConfig.roles.presets.find((p) => p.id === presetId);
 
     if (!preset || presetId === 'custom') {
+      return;
+    }
+
+    if (presetId === 'basic') {
+      const allExps = new Set(initialExperiences.map((e) => e.id));
+      const allProjects = new Set(initialProjects.map((p) => p.id));
+      const allSkills = new Set(initialSkills.map((s) => s.category));
+      const allCerts = new Set(initialCertificates.map((c) => c.id));
+      const allDetails = new Set(initialPersonalDetails.map((d) => d.id));
+
+      setSelectedExpIds(allExps);
+      setSelectedProjectIds(allProjects);
+      setSelectedSkillCategories(allSkills);
+      setSelectedCertIds(allCerts);
+      setSelectedDetailIds(allDetails);
+
+      emitPayloadChange(allExps, allProjects, allSkills, allCerts, allDetails);
       return;
     }
 

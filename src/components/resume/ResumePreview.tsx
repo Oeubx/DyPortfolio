@@ -7,6 +7,9 @@ interface ResumePreviewProps {
   density: 'compact' | 'standard' | 'relaxed';
 }
 
+const formatDisplayUrl = (url: string): string =>
+  url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+
 export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) => {
   const { personal } = portfolioConfig;
 
@@ -56,6 +59,19 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) =
             <span>{personal.location}</span>
             <span>•</span>
             <span className="font-medium">{personal.emailProfessional}</span>
+            {personal.portfolioUrl && (
+              <>
+                <span>•</span>
+                <a
+                  href={personal.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-2 hover:text-zinc-900"
+                >
+                  {formatDisplayUrl(personal.portfolioUrl)}
+                </a>
+              </>
+            )}
             {personal.socials.linkedin && (
               <>
                 <span>•</span>

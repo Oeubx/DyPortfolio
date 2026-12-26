@@ -140,6 +140,9 @@ export interface ResumeDataPayload {
   personalDetails: PersonalDetailItem[];
 }
 
+const formatDisplayUrl = (url: string): string =>
+  url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+
 export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data }) => {
   const { personal } = portfolioConfig;
 
@@ -156,6 +159,14 @@ export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data 
             <Link src={`mailto:${personal.emailProfessional}`} style={styles.contactItem}>
               {personal.emailProfessional}
             </Link>
+            {personal.portfolioUrl && (
+              <>
+                <Text>•</Text>
+                <Link src={personal.portfolioUrl} style={styles.contactItem}>
+                  {formatDisplayUrl(personal.portfolioUrl)}
+                </Link>
+              </>
+            )}
             {personal.socials.linkedin && (
               <>
                 <Text>•</Text>
