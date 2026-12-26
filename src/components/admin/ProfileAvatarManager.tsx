@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, User } from 'lucide-react';
+import { RotateCcw, Upload, User } from 'lucide-react';
 import { ProfileAvatar } from '../common/ProfileAvatar';
 import { dataService } from '../../lib/supabaseClient';
 import { portfolioConfig } from '../../../portfolio.config';
@@ -33,6 +33,23 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not upload avatar.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleResetAvatar = async () => {
+    if (!window.confirm('Remove your profile avatar and revert to initials?')) return;
+    setIsUploading(true);
+    setMessage(null);
+    setError(null);
+    try {
+      await dataService.clearProfileAvatar();
+      setSelectedFile(null);
+      setMessage('Profile avatar reset to initials.');
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset avatar.');
     } finally {
       setIsUploading(false);
     }
@@ -77,14 +94,28 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
             <p className="text-xs font-medium text-status-error">{error}</p>
           )}
 
-          <button
-            type="submit"
-            disabled={!selectedFile || isUploading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>{isUploading ? 'Uploading...' : 'Upload & Save Avatar'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              disabled={!selectedFile || isUploading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{isUploading ? 'Saving...' : 'Upload & Save Avatar'}</span>
+            </button>
+
+            {avatarUrl && (
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={handleResetAvatar}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-fg-secondary hover:text-status-error hover:border-status-error/50 font-semibold transition disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Remove Avatar</span>
+              </button>
+            )}
+          </div>
         </form>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, RefreshCw, Calendar, User, Mail, Tag, Trash2 } from 'lucide-react';
+import { BarChart3, RefreshCw, Calendar, User, Mail, Tag, Trash2, Download } from 'lucide-react';
 import { DownloadLogEntry } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -28,6 +28,44 @@ export const AnalyticsViewer: React.FC = () => {
     }
   };
 
+  const handleClearAll = async () => {
+    if (logs.length === 0) return;
+    if (!window.confirm(`Clear all ${logs.length} download log entries? This cannot be undone.`)) {
+      return;
+    }
+    const ok = await dataService.clearDownloadLogs();
+    if (ok) {
+      setLogs([]);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (logs.length === 0) return;
+    const escape = (val?: string | number | boolean) =>
+      `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Downloaded At', 'Visitor Name', 'Contact', 'Purpose', 'Preset', 'Items'];
+    const rows = logs.map((l) =>
+      [
+        escape(l.downloadedAt ? new Date(l.downloadedAt).toISOString() : ''),
+        escape(l.userName || 'Anonymous'),
+        escape(l.userEmail || ''),
+        escape(l.downloadReason || 'Direct Download'),
+        escape(l.presetName),
+        escape(l.selectedItemCount ?? 0),
+      ].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dyportfolio-download-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     fetchLogs();
   }, []);
@@ -45,15 +83,35 @@ export const AnalyticsViewer: React.FC = () => {
             Real-time audit log of resume downloads, visitor contact leads, and stated purposes.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={fetchLogs}
-          disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={logs.length === 0}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleClearAll}
+            disabled={logs.length === 0}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-status-error hover:border-status-error/50 transition disabled:opacity-40"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Clear All</span>
+          </button>
+          <button
+            type="button"
+            onClick={fetchLogs}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
