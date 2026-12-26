@@ -44,6 +44,23 @@ const localDownloadLogs: DownloadLogEntry[] = [
 ];
 
 export const dataService = {
+  async getProfileAvatarUrl(): Promise<string | null> {
+    if (!supabase) {
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('get_public_avatar_url');
+      if (error || typeof data !== 'string') {
+        return null;
+      }
+      const trimmed = data.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    } catch {
+      return null;
+    }
+  },
+
   async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
     if (!supabase) {
       const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
