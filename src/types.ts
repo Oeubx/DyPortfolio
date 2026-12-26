@@ -1,5 +1,7 @@
 export const MAX_PINNED_EXPERIENCES = 3;
 
+export type ResumePageMode = 'one-page' | 'auto';
+
 export interface ExperienceItem {
   id: string;
   title: string;

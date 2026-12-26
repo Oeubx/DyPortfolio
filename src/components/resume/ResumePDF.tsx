@@ -1,7 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Link } from '@react-pdf/renderer';
 import { portfolioConfig } from '../../../portfolio.config';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../../types';
+import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, ResumePageMode, SkillCategory } from '../../types';
 
 // Strict ATS-Compliant 1-Page Styles
 const styles = StyleSheet.create({
@@ -130,6 +130,13 @@ const styles = StyleSheet.create({
     color: '#4B5563',
     fontSize: 8,
   },
+  pageNumber: {
+    position: 'absolute',
+    fontSize: 7.5,
+    bottom: 14,
+    right: 32,
+    color: '#6B7280',
+  },
 });
 
 export interface ResumeDataPayload {
@@ -143,12 +150,24 @@ export interface ResumeDataPayload {
 const formatDisplayUrl = (url: string): string =>
   url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
-export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data }) => {
+export const ResumePDFDocument: React.FC<{
+  data: ResumeDataPayload;
+  pageMode?: ResumePageMode;
+}> = ({ data, pageMode = 'one-page' }) => {
   const { personal } = portfolioConfig;
+  const isOnePage = pageMode === 'one-page';
 
   return (
     <Document title={`${personal.name} - Resume`} author={personal.name}>
-      <Page size="A4" style={styles.page}>
+      <Page
+        size="A4"
+        wrap={!isOnePage}
+        style={
+          isOnePage
+            ? { ...styles.page, paddingTop: 22, paddingBottom: 22, lineHeight: 1.24 }
+            : { ...styles.page, paddingBottom: 36 }
+        }
+      >
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.name}>{personal.name}</Text>
@@ -204,7 +223,7 @@ export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Experience</Text>
             {data.experiences.map((exp) => (
-              <View key={exp.id} style={{ marginBottom: 4 }}>
+              <View key={exp.id} wrap={false} style={{ marginBottom: 4 }}>
                 <View style={styles.entryHeader}>
                   <Text>
                     <Text style={styles.entryTitle}>{exp.title}</Text>
@@ -234,7 +253,7 @@ export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Featured Projects</Text>
             {data.projects.map((proj) => (
-              <View key={proj.id} style={{ marginBottom: 3 }}>
+              <View key={proj.id} wrap={false} style={{ marginBottom: 3 }}>
                 <View style={styles.entryHeader}>
                   <Text style={styles.entryTitle}>{proj.title}</Text>
                   <Text style={styles.entryDate}>{proj.techStack.join(', ')}</Text>
@@ -282,6 +301,15 @@ export const ResumePDFDocument: React.FC<{ data: ResumeDataPayload }> = ({ data 
               </Text>
             </View>
           </View>
+        )}
+        {!isOnePage && (
+          <Text
+            style={styles.pageNumber}
+            render={({ pageNumber, totalPages }) =>
+              totalPages > 1 ? `Page ${pageNumber} / ${totalPages}` : ''
+            }
+            fixed
+          />
         )}
       </Page>
     </Document>

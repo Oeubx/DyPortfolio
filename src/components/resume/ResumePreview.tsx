@@ -1,17 +1,43 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { ResumePageMode } from '../../types';
 import { ResumeDataPayload } from './ResumePDF';
 
 interface ResumePreviewProps {
   data: ResumeDataPayload;
   density: 'compact' | 'standard' | 'relaxed';
+  pageMode?: ResumePageMode;
 }
 
 const formatDisplayUrl = (url: string): string =>
   url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
-export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) => {
+export const ResumePreview: React.FC<ResumePreviewProps> = ({
+  data,
+  density,
+  pageMode = 'one-page',
+}) => {
   const { personal } = portfolioConfig;
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [isOverflowingOnePage, setIsOverflowingOnePage] = useState(false);
+
+  useEffect(() => {
+    if (pageMode !== 'one-page') {
+      setIsOverflowingOnePage(false);
+      return;
+    }
+    const el = sheetRef.current;
+    if (!el) return;
+    const checkOverflow = () => {
+      setIsOverflowingOnePage(el.scrollHeight > el.clientHeight + 4);
+    };
+    checkOverflow();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(checkOverflow);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+  }, [data, density, pageMode]);
 
   const densityStyles = {
     compact: {
@@ -41,10 +67,23 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) =
   }[density];
 
   return (
-    <div className="w-full flex justify-center min-w-0">
+    <div className="w-full flex flex-col items-center gap-3 min-w-0">
+      {pageMode === 'one-page' && isOverflowingOnePage && (
+        <div className="w-full max-w-[700px] px-3.5 py-2 rounded-lg border border-border-strong bg-bg-surface text-[11px] text-fg-secondary flex items-center justify-between gap-2">
+          <span>
+            Content exceeds 1 A4 page. Switch to <strong className="text-fg-primary">Compact</strong> density, uncheck items, or select <strong className="text-fg-primary">Auto</strong> pages.
+          </span>
+        </div>
+      )}
+
       {/* Scaled A4 Sheet Container */}
       <div
-        className={`w-full max-w-[700px] sm:min-h-[760px] md:aspect-[1/1.414] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans ${densityStyles.padding} transition-all duration-150 select-text min-w-0`}
+        ref={sheetRef}
+        className={`w-full max-w-[700px] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans ${densityStyles.padding} transition-all duration-150 select-text min-w-0 ${
+          pageMode === 'one-page'
+            ? 'sm:min-h-[760px] md:aspect-[1/1.414] md:max-h-[990px] md:overflow-hidden'
+            : 'sm:min-h-[760px] overflow-visible'
+        }`}
       >
         {/* Header */}
         <header className="border-b-2 border-zinc-900 pb-3 mb-3">

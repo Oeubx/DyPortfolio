@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Sliders, Search, RefreshCw } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../../types';
+import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, ResumePageMode, SkillCategory } from '../../types';
 import { pdf } from '@react-pdf/renderer';
 import { ResumeDataPayload, ResumePDFDocument } from './ResumePDF';
 
@@ -13,6 +13,8 @@ interface ResumeBuilderProps {
   initialPersonalDetails: PersonalDetailItem[];
   density: 'compact' | 'standard' | 'relaxed';
   onDensityChange: (d: 'compact' | 'standard' | 'relaxed') => void;
+  pageMode: ResumePageMode;
+  onPageModeChange: (mode: ResumePageMode) => void;
   onPayloadChange: (payload: ResumeDataPayload) => void;
   onDownloadTriggered?: (presetName: string, selectedCount: number) => Promise<void>;
 }
@@ -25,6 +27,8 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   initialPersonalDetails,
   density,
   onDensityChange,
+  pageMode,
+  onPageModeChange,
   onPayloadChange,
   onDownloadTriggered,
 }) => {
@@ -236,7 +240,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       }
 
       // 2. Generate PDF blob
-      const doc = <ResumePDFDocument data={activePayload} />;
+      const doc = <ResumePDFDocument data={activePayload} pageMode={pageMode} />;
       const blob = await pdf(doc).toBlob();
 
       // 3. Trigger immediate browser download
@@ -270,9 +274,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => applyPreset('developer')}
+            onClick={() => applyPreset('basic')}
             className="flex items-center gap-1 text-[11px] text-fg-muted hover:text-fg-primary transition"
-            title="Reset to default developer preset"
+            title="Reset to Basic Default preset"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Reset</span>
@@ -283,7 +287,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
         </p>
 
         {/* Role Presets Buttons */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-border-default bg-bg-surface mb-4">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg border border-border-default bg-bg-surface mb-4">
           {portfolioConfig.roles.presets.map((preset) => (
             <button
               type="button"
@@ -299,6 +303,39 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
               {preset.label}
             </button>
           ))}
+        </div>
+
+        {/* Page Layout Option (1-Page Strict vs Auto Multi-Page) */}
+        <div className="flex items-center justify-between gap-2 text-xs py-2 border-t border-border-default">
+          <span className="text-fg-muted font-medium">Page Layout:</span>
+          <div
+            className="inline-flex p-0.5 rounded-lg border border-border-default bg-bg-surface gap-0.5"
+            role="group"
+            aria-label="Resume page layout mode"
+          >
+            <button
+              type="button"
+              onClick={() => onPageModeChange('one-page')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                pageMode === 'one-page'
+                  ? 'bg-accent-bg text-accent-fg shadow-sm'
+                  : 'text-fg-secondary hover:text-fg-primary'
+              }`}
+            >
+              1 Page
+            </button>
+            <button
+              type="button"
+              onClick={() => onPageModeChange('auto')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                pageMode === 'auto'
+                  ? 'bg-accent-bg text-accent-fg shadow-sm'
+                  : 'text-fg-secondary hover:text-fg-primary'
+              }`}
+            >
+              Auto
+            </button>
+          </div>
         </div>
 
         {/* Layout Density Controls */}

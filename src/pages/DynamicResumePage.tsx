@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Sparkles } from 'lucide-react';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../types';
+import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, ResumePageMode, SkillCategory } from '../types';
 import { ResumeDataPayload } from '../components/resume/ResumePDF';
 import { ResumeBuilder } from '../components/resume/ResumeBuilder';
 import { ResumePreview } from '../components/resume/ResumePreview';
@@ -23,6 +23,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   onDownloadTriggered,
 }) => {
   const [density, setDensity] = useState<'compact' | 'standard' | 'relaxed'>('standard');
+  const [pageMode, setPageMode] = useState<ResumePageMode>('one-page');
 
   const [activePayload, setActivePayload] = useState<ResumeDataPayload>(() => ({
     experiences,
@@ -72,6 +73,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               initialPersonalDetails={personalDetails}
               density={density}
               onDensityChange={setDensity}
+              pageMode={pageMode}
+              onPageModeChange={setPageMode}
               onPayloadChange={setActivePayload}
               onDownloadTriggered={onDownloadTriggered}
             />
@@ -82,14 +85,18 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
             <div className="w-full flex items-center justify-between text-xs text-fg-muted mb-3 px-2">
               <span className="flex items-center gap-1 font-medium">
                 <FileText className="w-3.5 h-3.5" />
-                <span>Live 1-Page A4 Preview</span>
+                <span>
+                  {pageMode === 'one-page'
+                    ? 'Live 1-Page A4 Preview'
+                    : 'Live Auto Multi-Page A4 Preview'}
+                </span>
               </span>
               <span className="text-[11px] bg-bg-surface text-fg-secondary px-2 py-0.5 rounded border border-border-default">
-                ATS Formatted
+                {pageMode === 'one-page' ? '1-Page Strict • ATS' : 'Auto Pages • ATS'}
               </span>
             </div>
 
-            <ResumePreview data={activePayload} density={density} />
+            <ResumePreview data={activePayload} density={density} pageMode={pageMode} />
           </div>
         </div>
       </div>
