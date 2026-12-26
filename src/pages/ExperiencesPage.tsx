@@ -14,8 +14,8 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
   const timelineExperiences = experiences.filter((exp) => !pinnedIds.has(exp.id));
 
   return (
-    <section id="experiences" className="py-20 border-b border-border-default">
-      <div className="max-w-4xl mx-auto px-6">
+    <section id="experiences" className="py-20 border-b border-border-default scroll-mt-20">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="mb-12">
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
@@ -66,7 +66,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs text-fg-secondary font-medium mb-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-secondary font-medium mb-4">
                     <span className="font-semibold text-fg-primary">{exp.company}</span>
                     {exp.location && (
                       <span className="flex items-center gap-1 text-fg-muted">
@@ -104,7 +104,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
         {timelineExperiences.length > 0 && (
           <div className="space-y-10 border-l border-border-default pl-6 sm:pl-8 ml-3">
             {timelineExperiences.map((exp) => (
-              <div key={exp.id} className="relative group">
+              <div key={exp.id} className="relative group min-w-0">
                 {/* Timeline Indicator Dot */}
                 <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-3 h-3 rounded-full border-2 border-bg-primary bg-accent-bg" />
 
@@ -125,7 +125,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-fg-secondary font-medium mb-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-secondary font-medium mb-4">
                   <span className="font-semibold text-fg-primary">{exp.company}</span>
                   {exp.location && (
                     <span className="flex items-center gap-1 text-fg-muted">

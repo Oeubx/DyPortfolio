@@ -15,37 +15,36 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) =
 
   const densityStyles = {
     compact: {
-      padding: 'p-6',
+      padding: 'p-4 sm:p-6',
       spacing: 'space-y-2',
       bulletGap: 'space-y-0.5',
       fontSize: 'text-[11px]',
-      titleSize: 'text-lg',
+      titleSize: 'text-base sm:text-lg',
       sectionTitle: 'text-[11px] mb-1.5',
     },
     standard: {
-      padding: 'p-8',
+      padding: 'p-4 sm:p-6 md:p-8',
       spacing: 'space-y-3.5',
       bulletGap: 'space-y-1',
       fontSize: 'text-xs',
-      titleSize: 'text-xl',
+      titleSize: 'text-lg sm:text-xl',
       sectionTitle: 'text-xs mb-2',
     },
     relaxed: {
-      padding: 'p-10',
+      padding: 'p-5 sm:p-8 md:p-10',
       spacing: 'space-y-5',
       bulletGap: 'space-y-1.5',
       fontSize: 'text-sm',
-      titleSize: 'text-2xl',
+      titleSize: 'text-xl sm:text-2xl',
       sectionTitle: 'text-sm mb-2.5',
     },
   }[density];
 
   return (
-    <div className="w-full flex justify-center">
+    <div className="w-full flex justify-center min-w-0">
       {/* Scaled A4 Sheet Container */}
       <div
-        className={`w-full max-w-[700px] min-h-[900px] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans ${densityStyles.padding} transition-all duration-150 select-text`}
-        style={{ aspectRatio: '1 / 1.414' }}
+        className={`w-full max-w-[700px] sm:min-h-[760px] md:aspect-[1/1.414] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans ${densityStyles.padding} transition-all duration-150 select-text min-w-0`}
       >
         {/* Header */}
         <header className="border-b-2 border-zinc-900 pb-3 mb-3">
@@ -94,13 +93,13 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) =
               <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
                 Technical Skills
               </h2>
-              <div className="space-y-1 text-zinc-800 text-[11px]">
+              <div className="space-y-1.5 text-zinc-800 text-[11px]">
                 {data.skills.map((skillGroup) => (
-                  <div key={skillGroup.category} className="flex items-baseline">
-                    <span className="font-bold w-28 shrink-0 text-zinc-900">
+                  <div key={skillGroup.category} className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 min-w-0">
+                    <span className="font-bold sm:w-28 shrink-0 text-zinc-900">
                       {skillGroup.category}:
                     </span>
-                    <span className="text-zinc-700 leading-tight">
+                    <span className="text-zinc-700 leading-tight min-w-0 break-words">
                       {skillGroup.items.join(', ')}
                     </span>
                   </div>
@@ -197,11 +196,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) =
               <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
                 Additional Details
               </h2>
-              <div className="flex items-baseline text-[11px]">
-                <span className="font-bold w-28 shrink-0 text-zinc-900">
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 text-[11px] min-w-0">
+                <span className="font-bold sm:w-28 shrink-0 text-zinc-900">
                   Languages & Interests:
                 </span>
-                <span className="text-zinc-700 leading-tight">
+                <span className="text-zinc-700 leading-tight min-w-0 break-words">
                   {data.personalDetails
                     .map((d) => `${d.label}${d.proficiency ? ` (${d.proficiency})` : ''}`)
                     .join(' • ')}

@@ -89,12 +89,20 @@ const ProjectAppIcon: React.FC<{ iconUrl?: string; name: string }> = ({ iconUrl,
   );
 };
 
-const TooltipWrap: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const TooltipWrap: React.FC<{
+  label: string;
+  align?: 'start' | 'end';
+  children: React.ReactNode;
+}> = ({ label, align = 'start', children }) => (
   <span className="relative inline-flex group">
     {children}
     <span
       role="tooltip"
-      className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-20"
+      className={`pointer-events-none absolute bottom-full mb-2 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-20 ${
+        align === 'end'
+          ? 'right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2'
+          : 'left-0 sm:left-1/2 sm:-translate-x-1/2'
+      }`}
     >
       {label}
     </span>
@@ -170,7 +178,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
 
   return (
     <section id="projects" className="py-20 border-b border-border-default scroll-mt-20">
-      <div className="max-w-5xl mx-auto px-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="flex flex-col gap-6 mb-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -344,9 +352,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           <TooltipWrap label="Not configured">
                             <button
                               type="button"
-                              disabled
                               aria-disabled="true"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                              onClick={(e) => e.preventDefault()}
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
                             >
                               <Play className="w-3.5 h-3.5" />
                               <span>Demo Video</span>
@@ -359,9 +367,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           <TooltipWrap label="Not configured">
                             <button
                               type="button"
-                              disabled
                               aria-disabled="true"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                              onClick={(e) => e.preventDefault()}
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
                             >
                               <Globe className="w-3.5 h-3.5" />
                               <span>Website</span>
@@ -371,9 +379,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           <TooltipWrap label="Unavailable — App is inactive">
                             <button
                               type="button"
-                              disabled
                               aria-disabled="true"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                              onClick={(e) => e.preventDefault()}
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-dashed border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
                             >
                               <Globe className="w-3.5 h-3.5" />
                               <span>Website</span>
@@ -385,7 +393,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                               href={websiteUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
                             >
                               <Globe className="w-3.5 h-3.5" />
                               <span>Website</span>
@@ -400,7 +408,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                               href={installUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Install</span>
@@ -410,9 +418,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           <TooltipWrap label="Not configured">
                             <button
                               type="button"
-                              disabled
                               aria-disabled="true"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                              onClick={(e) => e.preventDefault()}
+                              className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-8 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Install</span>
@@ -424,13 +432,13 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       {/* Icon Links with Tooltips (e.g., GitHub -> "Go to GitHub") */}
                       {githubUrl && (
                         <div className="flex items-center gap-1.5">
-                          <TooltipWrap label="Go to GitHub">
+                          <TooltipWrap label="Go to GitHub" align="end">
                             <a
                               href={githubUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label="Go to GitHub"
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
                             >
                               <Github className="w-4 h-4" />
                             </a>
@@ -468,7 +476,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
           onClick={() => setActiveDemoProject(null)}
         >
           <div
-            className="relative w-full max-w-3xl rounded-2xl border border-border-default bg-bg-primary p-6 shadow-2xl"
+            className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-border-default bg-bg-primary p-4 sm:p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button

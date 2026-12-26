@@ -20,7 +20,7 @@ export const HomePage: React.FC<HomePageProps> = ({ avatarUrl, onNavigateToResum
 
   return (
     <section id="home" className="pt-24 pb-20 border-b border-border-default scroll-mt-20">
-      <div className="max-w-5xl mx-auto px-6 text-center">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
         {/* Availability Badge */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border-default text-xs font-medium text-fg-secondary mb-6 bg-bg-surface">
           <Sparkles className="w-3.5 h-3.5 text-fg-primary" />

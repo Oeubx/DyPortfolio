@@ -43,8 +43,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   }, [experiences, projects, skills, certificates, personalDetails]);
 
   return (
-    <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30 scroll-mt-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="max-w-2xl mb-12">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
@@ -63,7 +63,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
         {/* 2-Column Responsive Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Builder Controls (5 cols) */}
-          <div className="lg:col-span-5 sticky top-24">
+          <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0">
             <ResumeBuilder
               initialExperiences={experiences}
               initialProjects={projects}
@@ -78,7 +78,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
           </div>
 
           {/* Right Column: Live Scaled A4 Preview (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col items-center">
+          <div className="lg:col-span-7 flex flex-col items-center min-w-0">
             <div className="w-full flex items-center justify-between text-xs text-fg-muted mb-3 px-2">
               <span className="flex items-center gap-1 font-medium">
                 <FileText className="w-3.5 h-3.5" />
