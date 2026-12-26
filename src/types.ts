@@ -105,6 +105,19 @@ export interface PersonalDetailItem {
   isVisible: boolean;
 }
 
+export interface ContactSettings {
+  emailProfessional?: string;
+  emailPersonal?: string;
+  phonePrimary?: string;
+  phoneSecondary?: string;
+  socials: {
+    linkedin?: string;
+    github?: string;
+    x?: string;
+    facebook?: string;
+  };
+}
+
 export interface DownloadLogEntry {
   id?: string;
   userEmail?: string;

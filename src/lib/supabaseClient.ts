@@ -2,6 +2,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
   AppStatus,
   CertificateItem,
+  ContactSettings,
   DownloadLogEntry,
   ExperienceItem,
   LanguageItem,
@@ -78,7 +79,82 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
   };
 }
 
+function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
+  const clean = (v: unknown): string | undefined => {
+    if (typeof v !== 'string') return undefined;
+    const trimmed = v.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  };
+
+  return {
+    emailProfessional: clean(row.email_professional),
+    emailPersonal: clean(row.email_personal),
+    phonePrimary: clean(row.phone_primary),
+    phoneSecondary: clean(row.phone_secondary),
+    socials: {
+      linkedin: clean(row.social_linkedin),
+      github: clean(row.social_github),
+      x: clean(row.social_x),
+      facebook: clean(row.social_facebook),
+    },
+  };
+}
+
 export const dataService = {
+  async getContactSettings(): Promise<ContactSettings | null> {
+    if (!supabase) return null;
+
+    try {
+      const { data, error } = await supabase
+        .from('contact_settings')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+
+      if (error || !data) {
+        return null;
+      }
+
+      return mapContactSettingsRow(data as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  },
+
+  async upsertContactSettings(settings: ContactSettings): Promise<ContactSettings> {
+    const client = requireSupabase();
+    const clean = (v?: string): string | null => {
+      const trimmed = (v || '').trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const { data, error } = await client
+      .from('contact_settings')
+      .upsert(
+        {
+          id: 'default',
+          email_professional: clean(settings.emailProfessional),
+          email_personal: clean(settings.emailPersonal),
+          phone_primary: clean(settings.phonePrimary),
+          phone_secondary: clean(settings.phoneSecondary),
+          social_linkedin: clean(settings.socials.linkedin),
+          social_github: clean(settings.socials.github),
+          social_x: clean(settings.socials.x),
+          social_facebook: clean(settings.socials.facebook),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      )
+      .select('*')
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to save contact settings: ${error.message}`);
+    }
+
+    return mapContactSettingsRow(data as Record<string, unknown>);
+  },
+
   async getProfileAvatarUrl(): Promise<string | null> {
     if (!supabase) return null;
 
