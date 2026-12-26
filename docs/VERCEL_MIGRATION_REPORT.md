@@ -70,7 +70,10 @@ Instead of (or in addition to) GitHub Actions secrets, variables are added in th
 - `VITE_SUPABASE_URL`: Your Supabase Project URL.
 - `VITE_SUPABASE_ANON_KEY`: Your Supabase Anonymous Public Key.
 - `VITE_ADMIN_EMAIL`: `your-email@example.com` (or your personal email for your deployment).
+- `VITE_PORTFOLIO_URL`: Your live portfolio URL (e.g., `https://pacremo-portfolio.vercel.app/`), displayed on the Dynamic Resume header.
 - `VITE_TURNSTILE_SITE_KEY`: (Optional) Cloudflare Turnstile key.
+
+> **Note:** Personal contact details (emails, phone numbers) and social media links are stored in Supabase (`public.contact_settings`) and managed via the Admin Portal → **Contacts** tab (or Supabase Table Editor), with generalized defaults in `portfolio.config.ts`.
 
 ---
 
