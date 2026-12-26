@@ -1,197 +1,389 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { ResumeDesignTemplate, ResumePageMode } from '../../types';
 import { ResumeDataPayload } from './ResumePDF';
+
+export interface ResumePreviewMetrics {
+  fillPercent: number;
+  isOverflowing: boolean;
+}
 
 interface ResumePreviewProps {
   data: ResumeDataPayload;
   density: 'compact' | 'standard' | 'relaxed';
+  pageMode?: ResumePageMode;
+  designTemplate?: ResumeDesignTemplate;
+  avatarUrl?: string | null;
+  onMetricsChange?: (metrics: ResumePreviewMetrics) => void;
 }
 
-export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, density }) => {
+const formatDisplayUrl = (url: string): string =>
+  url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+
+export const ResumePreview: React.FC<ResumePreviewProps> = ({
+  data,
+  density,
+  pageMode = 'one-page',
+  designTemplate = 'classic-bw',
+  avatarUrl,
+  onMetricsChange,
+}) => {
   const { personal } = portfolioConfig;
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [avatarError, setAvatarError] = useState(false);
+
+  const resolvedAvatar = (avatarUrl || '').trim();
+  const showAvatar = Boolean(resolvedAvatar && !avatarError);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [resolvedAvatar]);
+
+  useEffect(() => {
+    const sheetEl = sheetRef.current;
+    const contentEl = contentRef.current;
+    if (!sheetEl || !contentEl) return;
+
+    const measure = () => {
+      const targetHeight = Math.max(760, Math.round(sheetEl.clientWidth * 1.414));
+      const actualHeight = contentEl.scrollHeight;
+      const fillPercent = Math.round((actualHeight / targetHeight) * 100);
+      const isOverflowing = pageMode === 'one-page' && actualHeight > targetHeight + 8;
+      onMetricsChange?.({ fillPercent, isOverflowing });
+    };
+
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(sheetEl);
+      ro.observe(contentEl);
+      return () => ro.disconnect();
+    }
+  }, [data, density, pageMode, designTemplate, showAvatar, onMetricsChange]);
 
   const densityStyles = {
     compact: {
-      padding: 'p-6',
+      padding: 'p-4 sm:p-5',
       spacing: 'space-y-2',
       bulletGap: 'space-y-0.5',
-      fontSize: 'text-[11px]',
-      titleSize: 'text-lg',
-      sectionTitle: 'text-[11px] mb-1.5',
+      titleSize: 'text-base sm:text-lg',
+      sectionTitle: 'text-[10.5px] mb-1.5',
     },
     standard: {
-      padding: 'p-8',
-      spacing: 'space-y-3.5',
+      padding: 'p-4 sm:p-6 md:p-7',
+      spacing: 'space-y-3',
       bulletGap: 'space-y-1',
-      fontSize: 'text-xs',
-      titleSize: 'text-xl',
-      sectionTitle: 'text-xs mb-2',
+      titleSize: 'text-lg sm:text-xl',
+      sectionTitle: 'text-[11px] mb-2',
     },
     relaxed: {
-      padding: 'p-10',
-      spacing: 'space-y-5',
+      padding: 'p-5 sm:p-7 md:p-9',
+      spacing: 'space-y-4',
       bulletGap: 'space-y-1.5',
-      fontSize: 'text-sm',
-      titleSize: 'text-2xl',
-      sectionTitle: 'text-sm mb-2.5',
+      titleSize: 'text-xl sm:text-2xl',
+      sectionTitle: 'text-xs mb-2.5',
     },
   }[density];
 
+  const isNavyBanner = designTemplate === 'navy-banner';
+  const isSlate = designTemplate === 'slate-editorial';
+  const isTeal = designTemplate === 'teal-minimal';
+
+  const sectionHeadingClass = isNavyBanner
+    ? `font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 text-[#1E3A5F] ${densityStyles.sectionTitle}`
+    : isSlate
+    ? `font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 text-slate-800 ${densityStyles.sectionTitle}`
+    : isTeal
+    ? `font-bold uppercase tracking-wider border-b border-teal-800/30 pb-0.5 text-[#0F766E] ${densityStyles.sectionTitle}`
+    : `font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`;
+
+  const renderContactItems = (darkBg = false) => (
+    <div
+      className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] ${
+        darkBg ? 'text-slate-300' : 'text-zinc-600'
+      }`}
+    >
+      <span>{personal.location}</span>
+      <span>•</span>
+      <span className={darkBg ? 'text-white font-medium' : 'font-medium text-zinc-800'}>
+        {personal.emailProfessional}
+      </span>
+      {personal.portfolioUrl && (
+        <>
+          <span>•</span>
+          <a
+            href={personal.portfolioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`underline underline-offset-2 ${
+              darkBg ? 'text-slate-100' : 'font-medium text-zinc-800 hover:text-zinc-950'
+            }`}
+          >
+            {formatDisplayUrl(personal.portfolioUrl)}
+          </a>
+        </>
+      )}
+      {personal.socials.linkedin && (
+        <>
+          <span>•</span>
+          <span>LinkedIn</span>
+        </>
+      )}
+      {personal.socials.github && (
+        <>
+          <span>•</span>
+          <span>GitHub</span>
+        </>
+      )}
+    </div>
+  );
+
+  const renderExperiences = () =>
+    data.experiences.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Experience</h2>
+        <div className="space-y-2.5">
+          {data.experiences.map((exp) => (
+            <div key={exp.id}>
+              <div className="flex flex-wrap justify-between items-baseline gap-1 text-xs">
+                <div>
+                  <strong className="text-zinc-900 font-bold">{exp.title}</strong>
+                  <span className="text-zinc-600 italic"> — {exp.company}</span>
+                </div>
+                <span className="text-[10px] text-zinc-500 font-medium">
+                  {exp.startDate} – {exp.endDate}
+                </span>
+              </div>
+              {exp.bullets.length > 0 && (
+                <ul
+                  className={`list-disc list-inside mt-1 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
+                >
+                  {exp.bullets.map((bullet, idx) => (
+                    <li key={idx} className="leading-snug">
+                      {bullet}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
+  const renderProjects = () =>
+    data.projects.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Featured Projects</h2>
+        <div className="space-y-2">
+          {data.projects.map((proj) => (
+            <div key={proj.id}>
+              <div className="flex flex-wrap justify-between items-baseline gap-1 text-xs">
+                <strong className="text-zinc-900 font-bold">{proj.title}</strong>
+                <span className="text-[10px] text-zinc-500 font-mono">
+                  {proj.techStack.join(', ')}
+                </span>
+              </div>
+              {proj.bullets.length > 0 && (
+                <ul
+                  className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
+                >
+                  {proj.bullets.map((bullet, idx) => (
+                    <li key={idx} className="leading-snug">
+                      {bullet}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
+  const renderSkills = (stacked = false) =>
+    data.skills.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Technical Skills</h2>
+        <div className="space-y-1.5 text-zinc-800 text-[11px]">
+          {data.skills.map((skillGroup) => (
+            <div
+              key={skillGroup.category}
+              className={
+                stacked
+                  ? 'space-y-0.5 min-w-0'
+                  : 'flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 min-w-0'
+              }
+            >
+              <span className={stacked ? 'block font-bold text-zinc-900' : 'font-bold sm:w-28 shrink-0 text-zinc-900'}>
+                {skillGroup.category}{stacked ? '' : ':'}
+              </span>
+              <span className="text-zinc-700 leading-tight min-w-0 break-words">
+                {skillGroup.items.join(', ')}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
+  const renderCertificates = (stacked = false) =>
+    data.certificates.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Certifications</h2>
+        <div className="space-y-1.5 text-[11px]">
+          {data.certificates.map((cert) => (
+            <div
+              key={cert.id}
+              className={stacked ? 'space-y-0.5' : 'flex justify-between items-baseline gap-2'}
+            >
+              <span className="text-zinc-800 block">
+                <strong className="font-semibold text-zinc-900">{cert.title}</strong> ({cert.issuer})
+              </span>
+              <span className="text-[10px] text-zinc-500 shrink-0">{cert.issueDate}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
+  const renderPersonalDetails = (stacked = false) =>
+    data.personalDetails.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Additional Details</h2>
+        <div
+          className={
+            stacked
+              ? 'text-[11px] text-zinc-700 leading-snug'
+              : 'flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 text-[11px] min-w-0'
+          }
+        >
+          {!stacked && (
+            <span className="font-bold sm:w-28 shrink-0 text-zinc-900">
+              Languages & Extras:
+            </span>
+          )}
+          <span className="text-zinc-700 leading-tight min-w-0 break-words">
+            {data.personalDetails
+              .map((d) => `${d.label}${d.proficiency ? ` (${d.proficiency})` : ''}`)
+              .join(' • ')}
+          </span>
+        </div>
+      </section>
+    );
+
   return (
-    <div className="w-full flex justify-center">
+    <div className="w-full flex flex-col items-center min-w-0">
       {/* Scaled A4 Sheet Container */}
       <div
-        className={`w-full max-w-[700px] min-h-[900px] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans ${densityStyles.padding} transition-all duration-150 select-text`}
-        style={{ aspectRatio: '1 / 1.414' }}
+        ref={sheetRef}
+        className={`w-full max-w-[700px] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans transition-all duration-150 select-text min-w-0 overflow-hidden ${
+          pageMode === 'one-page'
+            ? 'sm:min-h-[760px] md:aspect-[1/1.414] md:max-h-[990px]'
+            : 'sm:min-h-[760px]'
+        }`}
       >
-        {/* Header */}
-        <header className="border-b-2 border-zinc-900 pb-3 mb-3">
-          <h1 className={`font-black uppercase tracking-wider text-zinc-900 ${densityStyles.titleSize}`}>
-            {personal.name}
-          </h1>
-          <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
-            {personal.titles.join(' | ')}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-600">
-            <span>{personal.location}</span>
-            <span>•</span>
-            <span className="font-medium">{personal.emailProfessional}</span>
-            {personal.socials.linkedin && (
-              <>
-                <span>•</span>
-                <span>LinkedIn</span>
-              </>
-            )}
-            {personal.socials.github && (
-              <>
-                <span>•</span>
-                <span>GitHub</span>
-              </>
-            )}
-          </div>
-        </header>
+        <div ref={contentRef} className="w-full">
+          {isNavyBanner ? (
+            /* TEMPLATE: EXECUTIVE NAVY (Muted Navy Banner + Soft Slate Sidebar) */
+            <div>
+              <header className="bg-[#0F1E36] text-white px-5 sm:px-7 py-5 flex items-center gap-4">
+                {showAvatar && (
+                  <img
+                    src={resolvedAvatar}
+                    alt={personal.name}
+                    onError={() => setAvatarError(true)}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-slate-300/70 shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <h1 className={`font-black uppercase tracking-widest text-white ${densityStyles.titleSize}`}>
+                    {personal.name}
+                  </h1>
+                  <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
+                    {personal.titles.join(' | ')}
+                  </p>
+                  {renderContactItems(true)}
+                </div>
+              </header>
 
-        <div className={densityStyles.spacing}>
-          {/* Technical Skills */}
-          {data.skills.length > 0 && (
-            <section>
-              <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
-                Technical Skills
-              </h2>
-              <div className="space-y-1 text-zinc-800 text-[11px]">
-                {data.skills.map((skillGroup) => (
-                  <div key={skillGroup.category} className="flex items-baseline">
-                    <span className="font-bold w-28 shrink-0 text-zinc-900">
-                      {skillGroup.category}:
-                    </span>
-                    <span className="text-zinc-700 leading-tight">
-                      {skillGroup.items.join(', ')}
-                    </span>
+              <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[640px]">
+                {/* Left Soft Slate Sidebar */}
+                <aside className="sm:col-span-4 bg-[#F1F5F9] border-b sm:border-b-0 sm:border-r border-slate-200 p-4 sm:p-5 space-y-4">
+                  <section>
+                    <h2 className={sectionHeadingClass}>Profile</h2>
+                    <p className="text-[11px] text-slate-700 leading-relaxed">
+                      {personal.bio}
+                    </p>
+                  </section>
+                  {renderSkills(true)}
+                  {renderCertificates(true)}
+                  {renderPersonalDetails(true)}
+                </aside>
+
+                {/* Right White Main Column */}
+                <div className={`sm:col-span-8 p-4 sm:p-6 ${densityStyles.spacing}`}>
+                  {renderExperiences()}
+                  {renderProjects()}
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* TEMPLATES: PLAIN B&W, CLASSIC SLATE, MODERN TEAL */
+            <div className={isTeal ? 'border-t-4 border-[#115E59]' : ''}>
+              <div className={densityStyles.padding}>
+                <header
+                  className={
+                    isSlate
+                      ? 'border-l-4 border-[#1E293B] pl-4 pb-3 mb-4 border-b border-slate-200 flex items-center justify-between gap-4'
+                      : isTeal
+                      ? 'bg-[#F8FAFC] border border-slate-200 rounded-md p-4 mb-4 flex items-center gap-4'
+                      : 'border-b-2 border-zinc-900 pb-3 mb-3 flex items-center justify-between gap-4'
+                  }
+                >
+                  {isTeal && showAvatar && (
+                    <img
+                      src={resolvedAvatar}
+                      alt={personal.name}
+                      onError={() => setAvatarError(true)}
+                      className="w-14 h-14 rounded-full object-cover border border-teal-800/30 shrink-0"
+                    />
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <h1
+                      className={`font-black uppercase tracking-wider ${
+                        isTeal ? 'text-[#115E59]' : isSlate ? 'text-[#1E293B]' : 'text-zinc-900'
+                      } ${densityStyles.titleSize}`}
+                    >
+                      {personal.name}
+                    </h1>
+                    <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
+                      {personal.titles.join(' | ')}
+                    </p>
+                    {renderContactItems(false)}
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
 
-          {/* Professional Experience */}
-          {data.experiences.length > 0 && (
-            <section>
-              <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
-                Experience
-              </h2>
-              <div className="space-y-2.5">
-                {data.experiences.map((exp) => (
-                  <div key={exp.id}>
-                    <div className="flex justify-between items-baseline text-xs">
-                      <div>
-                        <strong className="text-zinc-900 font-bold">{exp.title}</strong>
-                        <span className="text-zinc-600 italic"> — {exp.company}</span>
-                      </div>
-                      <span className="text-[10px] text-zinc-500 font-medium">
-                        {exp.startDate} – {exp.endDate}
-                      </span>
-                    </div>
-                    {exp.bullets.length > 0 && (
-                      <ul className={`list-disc list-inside mt-1 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}>
-                        {exp.bullets.map((bullet, idx) => (
-                          <li key={idx} className="leading-snug">
-                            {bullet}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  {!isTeal && showAvatar && (
+                    <img
+                      src={resolvedAvatar}
+                      alt={personal.name}
+                      onError={() => setAvatarError(true)}
+                      className="w-14 h-14 rounded-full object-cover border border-zinc-300 shrink-0"
+                    />
+                  )}
+                </header>
 
-          {/* Featured Projects */}
-          {data.projects.length > 0 && (
-            <section>
-              <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
-                Featured Projects
-              </h2>
-              <div className="space-y-2">
-                {data.projects.map((proj) => (
-                  <div key={proj.id}>
-                    <div className="flex justify-between items-baseline text-xs">
-                      <strong className="text-zinc-900 font-bold">{proj.title}</strong>
-                      <span className="text-[10px] text-zinc-500 font-mono">
-                        {proj.techStack.join(', ')}
-                      </span>
-                    </div>
-                    {proj.bullets.length > 0 && (
-                      <ul className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}>
-                        {proj.bullets.map((bullet, idx) => (
-                          <li key={idx} className="leading-snug">
-                            {bullet}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ))}
+                <div className={densityStyles.spacing}>
+                  {renderSkills(false)}
+                  {renderExperiences()}
+                  {renderProjects()}
+                  {renderCertificates(false)}
+                  {renderPersonalDetails(false)}
+                </div>
               </div>
-            </section>
-          )}
-
-          {/* Certifications */}
-          {data.certificates.length > 0 && (
-            <section>
-              <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
-                Certifications
-              </h2>
-              <div className="space-y-1 text-[11px]">
-                {data.certificates.map((cert) => (
-                  <div key={cert.id} className="flex justify-between items-baseline">
-                    <span className="text-zinc-800">
-                      <strong className="font-semibold text-zinc-900">{cert.title}</strong> ({cert.issuer})
-                    </span>
-                    <span className="text-[10px] text-zinc-500">{cert.issueDate}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Additional Details (Languages & Hobbies) */}
-          {data.personalDetails.length > 0 && (
-            <section>
-              <h2 className={`font-bold uppercase tracking-wider border-b border-zinc-400 pb-0.5 text-zinc-900 ${densityStyles.sectionTitle}`}>
-                Additional Details
-              </h2>
-              <div className="flex items-baseline text-[11px]">
-                <span className="font-bold w-28 shrink-0 text-zinc-900">
-                  Languages & Interests:
-                </span>
-                <span className="text-zinc-700 leading-tight">
-                  {data.personalDetails
-                    .map((d) => `${d.label}${d.proficiency ? ` (${d.proficiency})` : ''}`)
-                    .join(' • ')}
-                </span>
-              </div>
-            </section>
+            </div>
           )}
         </div>
       </div>

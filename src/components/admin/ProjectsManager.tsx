@@ -1,0 +1,432 @@
+import React, { useState } from 'react';
+import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power } from 'lucide-react';
+import { AppStatus, ProjectItem, ProjectOrigin } from '../../types';
+import { dataService } from '../../lib/supabaseClient';
+
+interface ProjectsManagerProps {
+  projects: ProjectItem[];
+  onRefresh: () => Promise<void>;
+}
+
+interface ProjectFormState {
+  title: string;
+  subtitle: string;
+  description: string;
+  iconUrl: string;
+  appStatus: AppStatus;
+  origin: ProjectOrigin;
+  clientOrContext: string;
+  liveUrl: string;
+  installUrl: string;
+  demoVideoUrl: string;
+  githubUrl: string;
+  techStack: string;
+  bullets: string;
+  tags: string;
+  isActive: boolean;
+}
+
+const emptyForm: ProjectFormState = {
+  title: '',
+  subtitle: '',
+  description: '',
+  iconUrl: '',
+  appStatus: 'active',
+  origin: 'personal',
+  clientOrContext: '',
+  liveUrl: '',
+  installUrl: '',
+  demoVideoUrl: '',
+  githubUrl: '',
+  techStack: '',
+  bullets: '',
+  tags: '',
+  isActive: true,
+};
+
+const toCsv = (arr: string[]) => arr.join(', ');
+const fromCsv = (str: string) =>
+  str
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+const fromLines = (str: string) =>
+  str
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRefresh }) => {
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<ProjectFormState>(emptyForm);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setError(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (p: ProjectItem) => {
+    setEditingId(p.id);
+    setForm({
+      title: p.title,
+      subtitle: p.subtitle,
+      description: p.description || '',
+      iconUrl: p.iconUrl || '',
+      appStatus: p.appStatus ?? 'active',
+      origin: p.origin ?? 'personal',
+      clientOrContext: p.clientOrContext || '',
+      liveUrl: p.liveUrl || '',
+      installUrl: p.installUrl || '',
+      demoVideoUrl: p.demoVideoUrl || '',
+      githubUrl: p.githubUrl || '',
+      techStack: toCsv(p.techStack),
+      bullets: p.bullets.join('\n'),
+      tags: toCsv(p.tags),
+      isActive: p.isActive,
+    });
+    setError(null);
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    setIsSubmitting(true);
+    setError(null);
+
+    const payload: Omit<ProjectItem, 'id'> = {
+      title: form.title.trim(),
+      subtitle: form.subtitle.trim(),
+      description: form.description.trim() || undefined,
+      iconUrl: form.iconUrl.trim() || undefined,
+      appStatus: form.appStatus,
+      origin: form.origin,
+      clientOrContext: form.clientOrContext.trim() || undefined,
+      liveUrl: form.liveUrl.trim() || undefined,
+      installUrl: form.installUrl.trim() || undefined,
+      demoVideoUrl: form.demoVideoUrl.trim() || undefined,
+      githubUrl: form.githubUrl.trim() || undefined,
+      techStack: fromCsv(form.techStack),
+      bullets: fromLines(form.bullets),
+      tags: fromCsv(form.tags),
+      isActive: form.isActive,
+    };
+
+    try {
+      if (editingId) {
+        await dataService.updateProject(editingId, payload);
+      } else {
+        await dataService.addProject(payload);
+      }
+      setShowForm(false);
+      setEditingId(null);
+      setForm(emptyForm);
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save project.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleVisible = async (p: ProjectItem) => {
+    setError(null);
+    try {
+      await dataService.updateProject(p.id, { isActive: !p.isActive });
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update visibility.');
+    }
+  };
+
+  const handleToggleAppStatus = async (p: ProjectItem) => {
+    setError(null);
+    const nextStatus: AppStatus = (p.appStatus ?? 'active') === 'active' ? 'inactive' : 'active';
+    try {
+      await dataService.updateProject(p.id, { appStatus: nextStatus });
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update app status.');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this project permanently from Supabase?')) return;
+    setError(null);
+    try {
+      await dataService.deleteProject(id);
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete project.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border-default">
+        <div>
+          <h4 className="font-bold text-sm text-fg-primary flex items-center gap-2">
+            <Layers className="w-4 h-4" />
+            <span>Projects Manager ({projects.length})</span>
+          </h4>
+          <p className="text-xs text-fg-muted">
+            Create, edit, toggle Active/Inactive app status, or remove portfolio projects in Supabase.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => (showForm ? setShowForm(false) : openCreate())}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{showForm ? 'Cancel' : 'Add Project'}</span>
+        </button>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg border border-status-error/40 bg-status-error/10 text-xs text-status-error">
+          {error}
+        </div>
+      )}
+
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3 text-xs"
+        >
+          <div className="font-bold uppercase tracking-wider text-fg-primary">
+            {editingId ? 'Edit Project' : 'New Project'}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">App Name *</label>
+              <input
+                type="text"
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Subtitle</label>
+              <input
+                type="text"
+                value={form.subtitle}
+                onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">App Status</label>
+              <select
+                value={form.appStatus}
+                onChange={(e) => setForm({ ...form, appStatus: e.target.value as AppStatus })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive (Website disabled)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Origin</label>
+              <select
+                value={form.origin}
+                onChange={(e) => setForm({ ...form, origin: e.target.value as ProjectOrigin })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              >
+                <option value="personal">Personally Made</option>
+                <option value="commissioned">Commissioned</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Client / Context</label>
+              <input
+                type="text"
+                value={form.clientOrContext}
+                onChange={(e) => setForm({ ...form, clientOrContext: e.target.value })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">App Icon URL</label>
+              <input
+                type="url"
+                value={form.iconUrl}
+                onChange={(e) => setForm({ ...form, iconUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Website URL</label>
+              <input
+                type="url"
+                value={form.liveUrl}
+                onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Installation Link URL</label>
+              <input
+                type="url"
+                value={form.installUrl}
+                onChange={(e) => setForm({ ...form, installUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Demo Video URL</label>
+              <input
+                type="url"
+                value={form.demoVideoUrl}
+                onChange={(e) => setForm({ ...form, demoVideoUrl: e.target.value })}
+                placeholder="YouTube, Vimeo, Loom, or .mp4 URL"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">GitHub URL</label>
+              <input
+                type="url"
+                value={form.githubUrl}
+                onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
+                placeholder="https://github.com/..."
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Tech Stack (comma-separated)</label>
+              <input
+                type="text"
+                value={form.techStack}
+                onChange={(e) => setForm({ ...form, techStack: e.target.value })}
+                placeholder="React, TypeScript, Supabase"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Filter Tags (comma-separated)</label>
+              <input
+                type="text"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                placeholder="web, developer, fullstack"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-fg-secondary font-semibold mb-1">App Description</label>
+            <textarea
+              rows={2}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+            />
+          </div>
+
+          <div>
+            <label className="block text-fg-secondary font-semibold mb-1">Highlights / Bullets (one per line)</label>
+            <textarea
+              rows={3}
+              value={form.bullets}
+              onChange={(e) => setForm({ ...form, bullets: e.target.value })}
+              className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+            />
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <label className="inline-flex items-center gap-2 text-fg-secondary">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+              />
+              <span>Visible on portfolio</span>
+            </label>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
+            >
+              {isSubmitting ? 'Saving...' : editingId ? 'Save Changes' : 'Create Project'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="space-y-2.5">
+        {projects.map((p) => {
+          const isInactiveApp = (p.appStatus ?? 'active') === 'inactive';
+          return (
+            <div
+              key={p.id}
+              className="p-3.5 rounded-xl border border-border-default bg-bg-primary flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-fg-primary">{p.title}</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-border-default bg-bg-surface text-fg-secondary">
+                    {isInactiveApp ? 'Inactive' : 'Active'}
+                  </span>
+                  {!p.isActive && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-dashed border-border-default text-fg-muted">
+                      Hidden
+                    </span>
+                  )}
+                </div>
+                <p className="text-fg-muted truncate mt-0.5">{p.description || p.subtitle}</p>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleAppStatus(p)}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
+                  title={`Switch app status to ${isInactiveApp ? 'Active' : 'Inactive'}`}
+                >
+                  <Power className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleVisible(p)}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
+                  title={p.isActive ? 'Hide from portfolio' : 'Show on portfolio'}
+                >
+                  {p.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEdit(p)}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
+                  title="Edit project"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(p.id)}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
+                  title="Delete project"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

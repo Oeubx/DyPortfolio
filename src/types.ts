@@ -1,5 +1,15 @@
 export const MAX_PINNED_EXPERIENCES = 3;
 
+export type ResumePageMode = 'one-page' | 'auto';
+
+export type ResumeDesignTemplate =
+  | 'classic-bw'
+  | 'navy-banner'
+  | 'slate-editorial'
+  | 'teal-minimal';
+
+export type ResumeExportFormat = 'pdf' | 'docx';
+
 export interface ExperienceItem {
   id: string;
   title: string;
@@ -16,16 +26,22 @@ export interface ExperienceItem {
 
 export type ProjectOrigin = 'commissioned' | 'personal';
 
+export type AppStatus = 'active' | 'inactive';
+
 export interface ProjectItem {
   id: string;
   title: string;
   subtitle: string;
+  description?: string;
+  iconUrl?: string;
+  appStatus?: AppStatus;
   origin: ProjectOrigin;
   clientOrContext?: string;
   techStack: string[];
   bullets: string[];
   githubUrl?: string;
   liveUrl?: string;
+  installUrl?: string;
   demoVideoUrl?: string;
   tags: string[];
   isActive: boolean;

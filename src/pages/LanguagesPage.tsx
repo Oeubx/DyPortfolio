@@ -4,6 +4,7 @@ import { LanguageItem, PROFICIENCY_TIER_META, ProficiencyTier } from '../types';
 
 interface LanguagesPageProps {
   languages: LanguageItem[];
+  embedded?: boolean;
 }
 
 type TierFilter = 'all' | ProficiencyTier;
@@ -32,7 +33,10 @@ const TierMeter: React.FC<{ tier: ProficiencyTier }> = ({ tier }) => {
   );
 };
 
-export const LanguagesPage: React.FC<LanguagesPageProps> = ({ languages }) => {
+export const LanguagesPage: React.FC<LanguagesPageProps> = ({
+  languages,
+  embedded = false,
+}) => {
   const [selectedTier, setSelectedTier] = useState<TierFilter>('all');
 
   const visibleLanguages = useMemo(
@@ -71,20 +75,25 @@ export const LanguagesPage: React.FC<LanguagesPageProps> = ({ languages }) => {
     { id: 'introductory', label: 'Introductory', count: tierCounts.introductory },
   ];
 
-  return (
-    <section id="languages" className="py-20 border-b border-border-default">
-      <div className="max-w-5xl mx-auto px-6">
-        {/* Section Header & Tier Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-          <div>
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
-              <Languages className="w-4 h-4" />
-              <span>Communication & Code</span>
-            </div>
+  const innerContent = (
+    <>
+      {/* Section Header & Tier Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
+            <Languages className="w-4 h-4" />
+            <span>Communication & Code</span>
+          </div>
+          {embedded ? (
+            <h3 className="text-2xl font-extrabold tracking-tight text-fg-primary">
+              Languages
+            </h3>
+          ) : (
             <h2 className="text-3xl font-extrabold tracking-tight text-fg-primary">
               Languages
             </h2>
-          </div>
+          )}
+        </div>
 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter languages by proficiency tier">
             {filterOptions.map((option) => (
@@ -171,7 +180,20 @@ export const LanguagesPage: React.FC<LanguagesPageProps> = ({ languages }) => {
             )}
           </div>
         </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="languages" className="pt-12 mt-12 border-t border-border-default scroll-mt-20">
+        {innerContent}
       </div>
+    );
+  }
+
+  return (
+    <section id="languages" className="py-20 border-b border-border-default scroll-mt-20">
+      <div className="max-w-5xl mx-auto px-6">{innerContent}</div>
     </section>
   );
 };

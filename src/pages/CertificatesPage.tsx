@@ -4,26 +4,35 @@ import { CertificateItem } from '../types';
 
 interface CertificatesPageProps {
   certificates: CertificateItem[];
+  embedded?: boolean;
 }
 
-export const CertificatesPage: React.FC<CertificatesPageProps> = ({ certificates }) => {
+export const CertificatesPage: React.FC<CertificatesPageProps> = ({
+  certificates,
+  embedded = false,
+}) => {
   const [activeModalCert, setActiveModalCert] = useState<CertificateItem | null>(null);
 
   const visibleCertificates = certificates.filter((c) => c.isVisible);
 
-  return (
-    <section id="certificates" className="py-20 border-b border-border-default">
-      <div className="max-w-5xl mx-auto px-6">
-        {/* Section Header */}
-        <div className="mb-10">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
-            <Award className="w-4 h-4" />
-            <span>Verified Credentials</span>
-          </div>
+  const innerContent = (
+    <>
+      {/* Section Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
+          <Award className="w-4 h-4" />
+          <span>Verified Credentials</span>
+        </div>
+        {embedded ? (
+          <h3 className="text-2xl font-extrabold tracking-tight text-fg-primary">
+            Certifications & Honors
+          </h3>
+        ) : (
           <h2 className="text-3xl font-extrabold tracking-tight text-fg-primary">
             Certifications & Honors
           </h2>
-        </div>
+        )}
+      </div>
 
         {/* Certificates Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -78,7 +87,6 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ certificates
             </div>
           ))}
         </div>
-      </div>
 
       {/* Certificate Viewer Modal */}
       {activeModalCert && (
@@ -165,6 +173,20 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ certificates
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="certificates" className="pt-12 mt-12 border-t border-border-default scroll-mt-20">
+        {innerContent}
+      </div>
+    );
+  }
+
+  return (
+    <section id="certificates" className="py-20 border-b border-border-default scroll-mt-20">
+      <div className="max-w-5xl mx-auto px-6">{innerContent}</div>
     </section>
   );
 };

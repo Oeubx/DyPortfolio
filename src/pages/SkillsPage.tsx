@@ -4,6 +4,7 @@ import { PROFICIENCY_TIER_META, ProficiencyTier, SkillItem } from '../types';
 
 interface SkillsPageProps {
   skills: SkillItem[];
+  embedded?: boolean;
 }
 
 type TierFilter = 'all' | ProficiencyTier;
@@ -32,7 +33,10 @@ const SkillTierMeter: React.FC<{ tier: ProficiencyTier }> = ({ tier }) => {
   );
 };
 
-export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
+export const SkillsPage: React.FC<SkillsPageProps> = ({
+  skills,
+  embedded = false,
+}) => {
   const [selectedTier, setSelectedTier] = useState<TierFilter>('all');
 
   const visibleSkills = useMemo(
@@ -78,20 +82,25 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
     { id: 'introductory', label: 'Introductory', count: tierCounts.introductory },
   ];
 
-  return (
-    <section id="skills" className="py-20 border-b border-border-default">
-      <div className="max-w-5xl mx-auto px-6">
-        {/* Section Header & Tier Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-          <div>
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
-              <Wrench className="w-4 h-4" />
-              <span>Technical & Operational</span>
-            </div>
+  const innerContent = (
+    <>
+      {/* Section Header & Tier Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
+            <Wrench className="w-4 h-4" />
+            <span>Technical & Operational</span>
+          </div>
+          {embedded ? (
+            <h3 className="text-2xl font-extrabold tracking-tight text-fg-primary">
+              Skills & Proficiencies
+            </h3>
+          ) : (
             <h2 className="text-3xl font-extrabold tracking-tight text-fg-primary">
               Skills & Proficiencies
             </h2>
-          </div>
+          )}
+        </div>
 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter skills by proficiency tier">
             {filterOptions.map((option) => (
@@ -152,7 +161,20 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ skills }) => {
             ))}
           </div>
         )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="skills" className="pt-12 mt-12 border-t border-border-default scroll-mt-20">
+        {innerContent}
       </div>
+    );
+  }
+
+  return (
+    <section id="skills" className="py-20 border-b border-border-default scroll-mt-20">
+      <div className="max-w-5xl mx-auto px-6">{innerContent}</div>
     </section>
   );
 };

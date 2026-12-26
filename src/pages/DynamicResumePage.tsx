@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Sparkles } from 'lucide-react';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from '../types';
+import {
+  CertificateItem,
+  ExperienceItem,
+  PersonalDetailItem,
+  ProjectItem,
+  ResumeDesignTemplate,
+  ResumeExportFormat,
+  ResumePageMode,
+  SkillCategory,
+} from '../types';
 import { ResumeDataPayload } from '../components/resume/ResumePDF';
 import { ResumeBuilder } from '../components/resume/ResumeBuilder';
-import { ResumePreview } from '../components/resume/ResumePreview';
+import { ResumePreview, ResumePreviewMetrics } from '../components/resume/ResumePreview';
 
 interface DynamicResumePageProps {
   experiences: ExperienceItem[];
@@ -11,6 +20,7 @@ interface DynamicResumePageProps {
   skills: SkillCategory[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
+  avatarUrl?: string | null;
   onDownloadTriggered?: (presetName: string, selectedCount: number) => Promise<void>;
 }
 
@@ -20,9 +30,18 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   skills,
   certificates,
   personalDetails,
+  avatarUrl,
   onDownloadTriggered,
 }) => {
   const [density, setDensity] = useState<'compact' | 'standard' | 'relaxed'>('standard');
+  const [pageMode, setPageMode] = useState<ResumePageMode>('one-page');
+  const [designTemplate, setDesignTemplate] = useState<ResumeDesignTemplate>('classic-bw');
+  const [includeAvatar, setIncludeAvatar] = useState<boolean>(true);
+  const [exportFormat, setExportFormat] = useState<ResumeExportFormat>('pdf');
+  const [previewMetrics, setPreviewMetrics] = useState<ResumePreviewMetrics>({
+    fillPercent: 0,
+    isOverflowing: false,
+  });
 
   const [activePayload, setActivePayload] = useState<ResumeDataPayload>(() => ({
     experiences,
@@ -43,10 +62,10 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   }, [experiences, projects, skills, certificates, personalDetails]);
 
   return (
-    <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30 scroll-mt-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="max-w-2xl mb-12">
+        <div className="max-w-2xl mb-10">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
             <Sparkles className="w-4 h-4 text-fg-primary" />
             <span>Interactive Resume Engine</span>
@@ -55,41 +74,62 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
             Dynamic Resume Customizer
           </h2>
           <p className="text-sm text-fg-secondary leading-relaxed">
-            Choose a role preset or manually check/uncheck skills, experiences, and details.
-            The live preview updates in real time and exports a recruiter-ready, ATS-compliant 1-page PDF.
+            Everything is included by default. Filter by target role, toggle sections, choose a design,
+            and export directly to PDF or DOCX.
           </p>
         </div>
 
-        {/* 2-Column Responsive Workspace */}
+        {/* 2-Column Workspace: Resume Preview LEFT (7 cols), Configuration RIGHT (5 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Builder Controls (5 cols) */}
-          <div className="lg:col-span-5 sticky top-24">
+          {/* Left Column: Live Scaled A4 Preview */}
+          <div className="lg:col-span-7 flex flex-col items-center min-w-0">
+            <div className="w-full max-w-[700px] flex items-center justify-between text-xs text-fg-muted mb-3 px-1">
+              <span className="flex items-center gap-1.5 font-medium">
+                <FileText className="w-3.5 h-3.5" />
+                <span>
+                  {pageMode === 'one-page'
+                    ? 'Live 1-Page A4 Preview'
+                    : 'Live Auto Multi-Page Preview'}
+                </span>
+              </span>
+              <span className="text-[11px] bg-bg-surface text-fg-secondary px-2 py-0.5 rounded border border-border-default">
+                {exportFormat.toUpperCase()} • {pageMode === 'one-page' ? '1-Page' : 'Auto'}
+              </span>
+            </div>
+
+            <ResumePreview
+              data={activePayload}
+              density={density}
+              pageMode={pageMode}
+              designTemplate={designTemplate}
+              avatarUrl={includeAvatar ? avatarUrl : null}
+              onMetricsChange={setPreviewMetrics}
+            />
+          </div>
+
+          {/* Right Column: Uncluttered Configuration Panel */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0">
             <ResumeBuilder
               initialExperiences={experiences}
               initialProjects={projects}
               initialSkills={skills}
               initialCertificates={certificates}
               initialPersonalDetails={personalDetails}
+              avatarUrl={avatarUrl}
+              includeAvatar={includeAvatar}
+              onIncludeAvatarChange={setIncludeAvatar}
               density={density}
               onDensityChange={setDensity}
+              pageMode={pageMode}
+              onPageModeChange={setPageMode}
+              designTemplate={designTemplate}
+              onDesignTemplateChange={setDesignTemplate}
+              exportFormat={exportFormat}
+              onExportFormatChange={setExportFormat}
+              previewMetrics={previewMetrics}
               onPayloadChange={setActivePayload}
               onDownloadTriggered={onDownloadTriggered}
             />
-          </div>
-
-          {/* Right Column: Live Scaled A4 Preview (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between text-xs text-fg-muted mb-3 px-2">
-              <span className="flex items-center gap-1 font-medium">
-                <FileText className="w-3.5 h-3.5" />
-                <span>Live 1-Page A4 Preview</span>
-              </span>
-              <span className="text-[11px] bg-bg-surface text-fg-secondary px-2 py-0.5 rounded border border-border-default">
-                ATS Formatted
-              </span>
-            </div>
-
-            <ResumePreview data={activePayload} density={density} />
           </div>
         </div>
       </div>
