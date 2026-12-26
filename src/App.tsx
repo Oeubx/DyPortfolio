@@ -244,7 +244,14 @@ export default function App() {
         personalDetails: resumePersonalDetails,
       };
 
-      const doc = <ResumePDFDocument data={defaultPayload} />;
+      const doc = (
+        <ResumePDFDocument
+          data={defaultPayload}
+          pageMode="auto"
+          designTemplate="classic-bw"
+          avatarUrl={profileAvatarUrl}
+        />
+      );
       const blob = await pdf(doc).toBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -336,6 +343,7 @@ export default function App() {
                   skills={skills}
                   certificates={visibleCertificates}
                   personalDetails={resumePersonalDetails}
+                  avatarUrl={profileAvatarUrl}
                   onDownloadTriggered={handleDownloadTriggered}
                 />
                 {/* Bottommost sentinel: auto-reveals footer when reached */}
