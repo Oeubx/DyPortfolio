@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
@@ -41,6 +42,13 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [activeLogId, setActiveLogId] = useState<string | null>(null);
+
+  // Conditional footer visibility state (hidden until bottommost section or explicit open)
+  const [isFooterRevealed, setIsFooterRevealed] = useState<boolean>(false);
+  const [isInAboutOrResume, setIsInAboutOrResume] = useState<boolean>(false);
+  const [isFooterInView, setIsFooterInView] = useState<boolean>(false);
+  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
+  const footerWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const loadPortfolioData = useCallback(async () => {
     try {
@@ -95,6 +103,77 @@ export default function App() {
   useEffect(() => {
     loadPortfolioData();
   }, [loadPortfolioData]);
+
+  // Observe bottom sentinel (auto-reveal footer at bottommost section) and #about / #resume for contextual pill
+  useEffect(() => {
+    if (isLoading || typeof IntersectionObserver === 'undefined') return;
+
+    const sentinel = bottomSentinelRef.current;
+    const aboutEl = document.getElementById('about');
+    const resumeEl = document.getElementById('resume');
+    const visibleSections = new Set<string>();
+
+    const sentinelObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsFooterRevealed(true);
+        }
+      },
+      { rootMargin: '0px 0px 80px 0px', threshold: 0.01 }
+    );
+
+    if (sentinel) {
+      sentinelObserver.observe(sentinel);
+    }
+
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visibleSections.add(entry.target.id);
+          } else {
+            visibleSections.delete(entry.target.id);
+          }
+        }
+        setIsInAboutOrResume(visibleSections.size > 0);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (aboutEl) sectionObserver.observe(aboutEl);
+    if (resumeEl) sectionObserver.observe(resumeEl);
+
+    return () => {
+      sentinelObserver.disconnect();
+      sectionObserver.disconnect();
+    };
+  }, [isLoading]);
+
+  // Hide contextual pill automatically once the revealed footer is on screen
+  useEffect(() => {
+    if (!isFooterRevealed || typeof IntersectionObserver === 'undefined') return;
+    const footerEl = footerWrapperRef.current;
+    if (!footerEl) return;
+
+    const footerObserver = new IntersectionObserver(
+      (entries) => {
+        setIsFooterInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+
+    footerObserver.observe(footerEl);
+    return () => footerObserver.disconnect();
+  }, [isFooterRevealed]);
+
+  const handleRevealAndScrollToFooter = useCallback(() => {
+    setIsFooterRevealed(true);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document.getElementById('footer')?.scrollIntoView({ behavior: 'smooth' });
+      }, 40);
+    });
+  }, []);
 
   // Combine visible spoken languages (from public.languages) + visible personal details (hobbies/highlights) for the resume
   const resumePersonalDetails = useMemo<PersonalDetailItem[]>(() => {
@@ -200,12 +279,16 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <div className="min-h-screen bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
+        <div className="min-h-dvh bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
           <div>
-            <Navbar avatarUrl={profileAvatarUrl} />
+            <Navbar
+              avatarUrl={profileAvatarUrl}
+              onQuickDownload={handleQuickDownload}
+              onJumpToFooter={handleRevealAndScrollToFooter}
+            />
 
             {isLoading ? (
-              <div className="max-w-5xl mx-auto py-32 px-6 text-center text-sm text-fg-muted">
+              <div className="max-w-5xl mx-auto py-32 px-4 sm:px-6 text-center text-sm text-fg-muted">
                 Loading dynamic portfolio components...
               </div>
             ) : (
@@ -230,14 +313,33 @@ export default function App() {
                   personalDetails={resumePersonalDetails}
                   onDownloadTriggered={handleDownloadTriggered}
                 />
+                {/* Bottommost sentinel: auto-reveals footer when reached */}
+                <div ref={bottomSentinelRef} aria-hidden="true" className="h-2 w-full" />
               </main>
             )}
           </div>
 
-          <Footer
-            onQuickDownload={handleQuickDownload}
-            onOpenAdmin={() => setIsAdminModalOpen(true)}
-          />
+          {isFooterRevealed && (
+            <div ref={footerWrapperRef}>
+              <Footer
+                onQuickDownload={handleQuickDownload}
+                onOpenAdmin={() => setIsAdminModalOpen(true)}
+              />
+            </div>
+          )}
+
+          {/* Contextual Footer Trigger Pill on About Me & Dynamic Resume */}
+          {!isLoading && isInAboutOrResume && !isFooterInView && (
+            <button
+              type="button"
+              onClick={handleRevealAndScrollToFooter}
+              className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full border border-border-strong bg-bg-primary/95 backdrop-blur-md text-xs font-semibold text-fg-primary shadow-lg hover:bg-bg-surface transition"
+              aria-label="Reveal Contact and Footer section"
+            >
+              <span>Contact & Details</span>
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Post-Download Feedback Modal */}
           <PostDownloadModal

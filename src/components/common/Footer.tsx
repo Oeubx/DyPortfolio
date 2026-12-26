@@ -26,8 +26,11 @@ export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) 
   const [isProjectOpen, setIsProjectOpen] = useState(false);
 
   return (
-    <footer className="border-t border-border-default bg-bg-primary transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-6 py-14 space-y-10">
+    <footer
+      id="footer"
+      className="border-t border-border-default bg-bg-primary transition-colors duration-200 scroll-mt-20"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-[max(3.5rem,env(safe-area-inset-bottom))] space-y-10">
         {/* SECTION 1: ABOUT ME */}
         <section aria-labelledby="footer-about-me-heading" className="space-y-6">
           {/* Header Row: Name (left) & Download Default CV (far right) */}
