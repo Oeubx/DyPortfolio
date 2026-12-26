@@ -41,10 +41,10 @@ Do not block. Print a compact 1-line status banner and proceed:
    - Check for existing open PRs first (idempotency) before creating a new one.
    - Apply the **Release Promotion Versioning** rule below to the PR title (`v1.0.0` initial; `v<major>.<minor>.<patch+1>` on every subsequent promotion into `staging`).
 3. **Release: `staging` -> `production` / `main` / `master`** *(when `gitflow-3tier`)*:
-   - Prefer `production` when promoting personal live releases (per `docs/BRANCH_GOVERNANCE.md`), or `main` / `master` for template releases.
+   - Prefer `production` when promoting personal live releases (per `docs/branch_governance.md`), or `main` / `master` for template releases.
    - Verify `<remote>/<base>..<remote>/staging` is non-empty and check for existing open PRs first.
    - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<minor+1>.0` on every promotion into `production`).
-   - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/PRODUCTION_PROMOTION_CHECKLIST.md`](docs/PRODUCTION_PROMOTION_CHECKLIST.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
+   - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/production_promotion_checklist.md`](../../../docs/production_promotion_checklist.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
 
 ---
 
