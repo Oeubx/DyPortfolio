@@ -2,6 +2,14 @@ export const MAX_PINNED_EXPERIENCES = 3;
 
 export type ResumePageMode = 'one-page' | 'auto';
 
+export type ResumeDesignTemplate =
+  | 'classic-bw'
+  | 'navy-banner'
+  | 'slate-editorial'
+  | 'teal-minimal';
+
+export type ResumeExportFormat = 'pdf' | 'docx';
+
 export interface ExperienceItem {
   id: string;
   title: string;
