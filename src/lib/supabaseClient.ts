@@ -1,6 +1,17 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import starterData from '../../public/data/starterData.json';
-import { CertificateItem, DownloadLogEntry, ExperienceItem, LanguageItem, MAX_PINNED_EXPERIENCES, PersonalDetailItem, ProficiencyTier, ProjectItem, ProjectOrigin, SkillItem } from '../types';
+import {
+  AppStatus,
+  CertificateItem,
+  DownloadLogEntry,
+  ExperienceItem,
+  LanguageItem,
+  MAX_PINNED_EXPERIENCES,
+  PersonalDetailItem,
+  ProficiencyTier,
+  ProjectItem,
+  ProjectOrigin,
+  SkillItem,
+} from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -16,38 +27,60 @@ export const supabase: SupabaseClient | null = isConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
 
-// In-memory local state cache for offline template mode
-let localExperiences: ExperienceItem[] = [...(starterData.experiences as ExperienceItem[])];
-let localLanguages: LanguageItem[] = [...(starterData.languages as LanguageItem[])];
-let localSkillItems: SkillItem[] = [...(starterData.skillItems as SkillItem[])];
-let localCertificates: CertificateItem[] = [...starterData.certificates];
-let localPersonalDetails: PersonalDetailItem[] = [...(starterData.personalDetails as PersonalDetailItem[])];
-const localDownloadLogs: DownloadLogEntry[] = [
-  {
-    id: 'sample-log-1',
-    presetName: 'Software Developer',
-    userName: 'Alex Rivera (Demo Lead)',
-    userEmail: 'alex.recruiter@example.com',
-    downloadReason: 'Hiring / Fullstack Role',
-    consentLoggedIp: true,
-    downloadedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-  },
-  {
-    id: 'sample-log-2',
-    presetName: 'Systems & Architecture',
-    userName: 'Jordan Lee (Tech Lead)',
-    userEmail: 'jordan@devopscloud.io',
-    downloadReason: 'Freelance Project',
-    consentLoggedIp: false,
-    downloadedAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-  },
-];
+function requireSupabase(): SupabaseClient {
+  if (!supabase) {
+    throw new Error(
+      'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment.'
+    );
+  }
+  return supabase;
+}
+
+function mapExperienceRow(item: Record<string, unknown>): ExperienceItem {
+  return {
+    id: String(item.id),
+    title: String(item.title || ''),
+    company: String(item.subtitle || ''),
+    location: String(item.location || ''),
+    startDate: String(item.start_date || ''),
+    endDate: String(item.end_date || ''),
+    isCurrent: Boolean(item.is_current),
+    isPinned: Boolean(item.is_pinned),
+    bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
+    tags: Array.isArray(item.tags) ? (item.tags as string[]) : [],
+    isActive: Boolean(item.is_active),
+  };
+}
+
+function mapProjectRow(item: Record<string, unknown>): ProjectItem {
+  const tags = Array.isArray(item.tags) ? (item.tags as string[]) : [];
+  const techStack = Array.isArray(item.tech_stack) && item.tech_stack.length > 0
+    ? (item.tech_stack as string[])
+    : tags;
+
+  return {
+    id: String(item.id),
+    title: String(item.title || ''),
+    subtitle: String(item.subtitle || ''),
+    description: item.app_description ? String(item.app_description) : undefined,
+    iconUrl: item.app_icon_url ? String(item.app_icon_url) : undefined,
+    appStatus: item.app_status === 'inactive' ? ('inactive' as AppStatus) : ('active' as AppStatus),
+    origin: (item.project_origin as ProjectOrigin) || 'personal',
+    clientOrContext: item.client_context ? String(item.client_context) : undefined,
+    techStack,
+    bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
+    githubUrl: item.github_url ? String(item.github_url) : undefined,
+    liveUrl: item.live_url ? String(item.live_url) : undefined,
+    installUrl: item.install_url ? String(item.install_url) : undefined,
+    demoVideoUrl: item.demo_video_url ? String(item.demo_video_url) : undefined,
+    tags,
+    isActive: Boolean(item.is_active),
+  };
+}
 
 export const dataService = {
   async getProfileAvatarUrl(): Promise<string | null> {
-    if (!supabase) {
-      return null;
-    }
+    if (!supabase) return null;
 
     try {
       const { data, error } = await supabase.rpc('get_public_avatar_url');
@@ -61,104 +94,221 @@ export const dataService = {
     }
   },
 
+  async uploadProfileAvatar(file: File): Promise<string> {
+    const client = requireSupabase();
+    const { data: userData, error: userErr } = await client.auth.getUser();
+    if (userErr || !userData.user) {
+      throw new Error('You must be signed in as admin to update your profile avatar.');
+    }
+
+    const fileExt = file.name.split('.').pop() || 'png';
+    const filePath = `avatar-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await client.storage
+      .from('avatars')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      throw new Error(`Avatar upload failed: ${uploadError.message}`);
+    }
+
+    const { data: publicData } = client.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+
+    const avatarUrl = publicData.publicUrl;
+
+    const { error: updateErr } = await client
+      .from('profiles')
+      .update({ avatar_url: avatarUrl })
+      .eq('id', userData.user.id);
+
+    if (updateErr) {
+      throw new Error(`Failed to save avatar URL to profile: ${updateErr.message}`);
+    }
+
+    return avatarUrl;
+  },
+
   async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
-    if (!supabase) {
-      const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
-      return {
-        experiences: sorted,
-        projects: starterData.projects as ProjectItem[],
-      };
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('resume_items')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to load resume items: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('resume_items')
-        .select('*')
-        .eq('is_active', true)
-        .order('display_order', { ascending: true });
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const experiences = rows
+      .filter((item) => item.category === 'experience')
+      .map(mapExperienceRow)
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
-      if (error || !data) {
-        const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
-        return {
-          experiences: sorted,
-          projects: starterData.projects as ProjectItem[],
-        };
-      }
+    const projects = rows
+      .filter((item) => item.category === 'project')
+      .map(mapProjectRow);
 
-      const experiences = data
-        .filter((item) => item.category === 'experience')
-        .map((item) => ({
-          id: item.id,
-          title: item.title,
-          company: item.subtitle || '',
-          location: item.location || '',
-          startDate: item.start_date || '',
-          endDate: item.end_date || '',
-          isCurrent: item.is_current,
-          isPinned: Boolean(item.is_pinned),
-          bullets: item.description || [],
-          tags: item.tags || [],
-          isActive: item.is_active,
-        }))
-        .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+    return { experiences, projects };
+  },
 
-      const projects = data
-        .filter((item) => item.category === 'project')
-        .map((item) => ({
-          id: item.id,
-          title: item.title,
-          subtitle: item.subtitle || '',
-          description: item.app_description || undefined,
-          iconUrl: item.app_icon_url || undefined,
-          appStatus: item.app_status === 'inactive' ? ('inactive' as const) : ('active' as const),
-          origin: (item.project_origin as ProjectOrigin) || 'personal',
-          clientOrContext: item.client_context || undefined,
-          techStack: Array.isArray(item.tech_stack) && item.tech_stack.length > 0
-            ? item.tech_stack
-            : item.tags || [],
-          bullets: item.description || [],
-          githubUrl: item.github_url || undefined,
-          liveUrl: item.live_url || undefined,
-          installUrl: item.install_url || undefined,
-          demoVideoUrl: item.demo_video_url || undefined,
-          tags: item.tags || [],
-          isActive: item.is_active,
-        }));
+  async getAllResumeItemsAdmin(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('resume_items')
+      .select('*')
+      .order('display_order', { ascending: true });
 
-      return { experiences, projects };
-    } catch {
-      const sorted = [...localExperiences].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
-      return {
-        experiences: sorted,
-        projects: starterData.projects as ProjectItem[],
-      };
+    if (error) {
+      throw new Error(`Failed to load admin resume items: ${error.message}`);
     }
+
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const experiences = rows
+      .filter((item) => item.category === 'experience')
+      .map(mapExperienceRow)
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+
+    const projects = rows
+      .filter((item) => item.category === 'project')
+      .map(mapProjectRow);
+
+    return { experiences, projects };
+  },
+
+  // --- PROJECTS CRUD ---
+  async addProject(project: Omit<ProjectItem, 'id'>): Promise<ProjectItem> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('resume_items')
+      .insert({
+        category: 'project',
+        title: project.title,
+        subtitle: project.subtitle || null,
+        app_description: project.description || null,
+        app_icon_url: project.iconUrl || null,
+        app_status: project.appStatus || 'active',
+        project_origin: project.origin || 'personal',
+        client_context: project.clientOrContext || null,
+        tech_stack: project.techStack,
+        description: project.bullets,
+        github_url: project.githubUrl || null,
+        live_url: project.liveUrl || null,
+        install_url: project.installUrl || null,
+        demo_video_url: project.demoVideoUrl || null,
+        tags: project.tags,
+        is_active: project.isActive,
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return mapProjectRow(data as Record<string, unknown>);
+  },
+
+  async updateProject(id: string, project: Partial<Omit<ProjectItem, 'id'>>): Promise<ProjectItem> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (project.title !== undefined) patch.title = project.title;
+    if (project.subtitle !== undefined) patch.subtitle = project.subtitle || null;
+    if (project.description !== undefined) patch.app_description = project.description || null;
+    if (project.iconUrl !== undefined) patch.app_icon_url = project.iconUrl || null;
+    if (project.appStatus !== undefined) patch.app_status = project.appStatus;
+    if (project.origin !== undefined) patch.project_origin = project.origin;
+    if (project.clientOrContext !== undefined) patch.client_context = project.clientOrContext || null;
+    if (project.techStack !== undefined) patch.tech_stack = project.techStack;
+    if (project.bullets !== undefined) patch.description = project.bullets;
+    if (project.githubUrl !== undefined) patch.github_url = project.githubUrl || null;
+    if (project.liveUrl !== undefined) patch.live_url = project.liveUrl || null;
+    if (project.installUrl !== undefined) patch.install_url = project.installUrl || null;
+    if (project.demoVideoUrl !== undefined) patch.demo_video_url = project.demoVideoUrl || null;
+    if (project.tags !== undefined) patch.tags = project.tags;
+    if (project.isActive !== undefined) patch.is_active = project.isActive;
+
+    const { data, error } = await client
+      .from('resume_items')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return mapProjectRow(data as Record<string, unknown>);
+  },
+
+  async deleteProject(id: string): Promise<boolean> {
+    const client = requireSupabase();
+    const { error } = await client.from('resume_items').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  },
+
+  // --- EXPERIENCES CRUD ---
+  async addExperience(exp: Omit<ExperienceItem, 'id'>): Promise<ExperienceItem> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('resume_items')
+      .insert({
+        category: 'experience',
+        title: exp.title,
+        subtitle: exp.company || null,
+        location: exp.location || null,
+        start_date: exp.startDate || null,
+        end_date: exp.endDate || null,
+        is_current: exp.isCurrent,
+        is_pinned: Boolean(exp.isPinned),
+        description: exp.bullets,
+        tags: exp.tags,
+        is_active: exp.isActive,
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return mapExperienceRow(data as Record<string, unknown>);
+  },
+
+  async updateExperience(id: string, exp: Partial<Omit<ExperienceItem, 'id'>>): Promise<ExperienceItem> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (exp.title !== undefined) patch.title = exp.title;
+    if (exp.company !== undefined) patch.subtitle = exp.company || null;
+    if (exp.location !== undefined) patch.location = exp.location || null;
+    if (exp.startDate !== undefined) patch.start_date = exp.startDate || null;
+    if (exp.endDate !== undefined) patch.end_date = exp.endDate || null;
+    if (exp.isCurrent !== undefined) patch.is_current = exp.isCurrent;
+    if (exp.isPinned !== undefined) patch.is_pinned = exp.isPinned;
+    if (exp.bullets !== undefined) patch.description = exp.bullets;
+    if (exp.tags !== undefined) patch.tags = exp.tags;
+    if (exp.isActive !== undefined) patch.is_active = exp.isActive;
+
+    const { data, error } = await client
+      .from('resume_items')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return mapExperienceRow(data as Record<string, unknown>);
+  },
+
+  async deleteExperience(id: string): Promise<boolean> {
+    const client = requireSupabase();
+    const { error } = await client.from('resume_items').delete().eq('id', id);
+    if (error) throw error;
+    return true;
   },
 
   async toggleExperiencePin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
-    if (!supabase) {
-      const target = localExperiences.find((e) => e.id === id);
-      if (!target) {
-        return { ok: false, reason: 'Experience item not found.' };
-      }
-      if (nextPinned && !target.isPinned) {
-        const pinnedCount = localExperiences.filter((e) => e.isPinned).length;
-        if (pinnedCount >= MAX_PINNED_EXPERIENCES) {
-          return {
-            ok: false,
-            reason: `Maximum of ${MAX_PINNED_EXPERIENCES} pinned experiences reached. Unpin an item first.`,
-          };
-        }
-      }
-      localExperiences = localExperiences.map((e) =>
-        e.id === id ? { ...e, isPinned: nextPinned } : e
-      );
-      return { ok: true };
-    }
+    const client = requireSupabase();
 
     try {
       if (nextPinned) {
-        const { count, error: countError } = await supabase
+        const { count, error: countError } = await client
           .from('resume_items')
           .select('id', { count: 'exact', head: true })
           .eq('category', 'experience')
@@ -176,7 +326,7 @@ export const dataService = {
         }
       }
 
-      const { error } = await supabase
+      const { error } = await client
         .from('resume_items')
         .update({ is_pinned: nextPinned })
         .eq('id', id);
@@ -193,46 +343,32 @@ export const dataService = {
     }
   },
 
+  // --- LANGUAGES CRUD ---
   async getLanguages(): Promise<LanguageItem[]> {
-    if (!supabase) {
-      return [...localLanguages];
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('languages')
+      .select('*')
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to load languages: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('languages')
-        .select('*')
-        .order('display_order', { ascending: true });
-
-      if (error || !data) {
-        return [...localLanguages];
-      }
-
-      return data.map((item) => ({
-        id: item.id,
-        track: item.track,
-        name: item.name,
-        tier: item.tier as ProficiencyTier,
-        note: item.note || undefined,
-        tags: item.tags || [],
-        isVisible: item.is_visible,
-      }));
-    } catch {
-      return [...localLanguages];
-    }
+    return (data ?? []).map((item) => ({
+      id: item.id,
+      track: item.track,
+      name: item.name,
+      tier: item.tier as ProficiencyTier,
+      note: item.note || undefined,
+      tags: item.tags || [],
+      isVisible: item.is_visible,
+    }));
   },
 
   async addLanguage(lang: Omit<LanguageItem, 'id'>): Promise<LanguageItem> {
-    if (!supabase) {
-      const newLang: LanguageItem = {
-        ...lang,
-        id: `lang-${Date.now()}`,
-      };
-      localLanguages = [...localLanguages, newLang];
-      return newLang;
-    }
-
-    const { data, error } = await supabase
+    const client = requireSupabase();
+    const { data, error } = await client
       .from('languages')
       .insert({
         track: lang.track,
@@ -245,9 +381,7 @@ export const dataService = {
       .select('*')
       .single();
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     return {
       id: data.id,
@@ -260,92 +394,65 @@ export const dataService = {
     };
   },
 
+  async updateLanguage(id: string, lang: Partial<Omit<LanguageItem, 'id'>>): Promise<boolean> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (lang.track !== undefined) patch.track = lang.track;
+    if (lang.name !== undefined) patch.name = lang.name;
+    if (lang.tier !== undefined) patch.tier = lang.tier;
+    if (lang.note !== undefined) patch.note = lang.note || null;
+    if (lang.tags !== undefined) patch.tags = lang.tags;
+    if (lang.isVisible !== undefined) patch.is_visible = lang.isVisible;
+
+    const { error } = await client.from('languages').update(patch).eq('id', id);
+    if (error) throw error;
+    return true;
+  },
+
   async updateLanguageTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    if (!supabase) {
-      localLanguages = localLanguages.map((l) =>
-        l.id === id ? { ...l, tier } : l
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('languages')
-      .update({ tier })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('languages').update({ tier }).eq('id', id);
     return !error;
   },
 
   async toggleLanguageVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    if (!supabase) {
-      localLanguages = localLanguages.map((l) =>
-        l.id === id ? { ...l, isVisible } : l
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('languages')
-      .update({ is_visible: isVisible })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('languages').update({ is_visible: isVisible }).eq('id', id);
     return !error;
   },
 
   async deleteLanguage(id: string): Promise<boolean> {
-    if (!supabase) {
-      localLanguages = localLanguages.filter((l) => l.id !== id);
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('languages')
-      .delete()
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('languages').delete().eq('id', id);
     return !error;
   },
 
+  // --- SKILLS CRUD ---
   async getSkillItems(): Promise<SkillItem[]> {
-    if (!supabase) {
-      return [...localSkillItems];
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('skills')
+      .select('*')
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to load skills: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('skills')
-        .select('*')
-        .order('display_order', { ascending: true });
-
-      if (error || !data) {
-        return [...localSkillItems];
-      }
-
-      return data.map((item) => ({
-        id: item.id,
-        name: item.name,
-        category: item.category,
-        tier: item.tier as ProficiencyTier,
-        note: item.note || undefined,
-        tags: item.tags || [],
-        isVisible: item.is_visible,
-      }));
-    } catch {
-      return [...localSkillItems];
-    }
+    return (data ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      tier: item.tier as ProficiencyTier,
+      note: item.note || undefined,
+      tags: item.tags || [],
+      isVisible: item.is_visible,
+    }));
   },
 
   async addSkillItem(skill: Omit<SkillItem, 'id'>): Promise<SkillItem> {
-    if (!supabase) {
-      const newSkill: SkillItem = {
-        ...skill,
-        id: `skill-${Date.now()}`,
-      };
-      localSkillItems = [...localSkillItems, newSkill];
-      return newSkill;
-    }
-
-    const { data, error } = await supabase
+    const client = requireSupabase();
+    const { data, error } = await client
       .from('skills')
       .insert({
         name: skill.name,
@@ -358,9 +465,7 @@ export const dataService = {
       .select('*')
       .single();
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     return {
       id: data.id,
@@ -373,89 +478,71 @@ export const dataService = {
     };
   },
 
+  async updateSkillItem(id: string, skill: Partial<Omit<SkillItem, 'id'>>): Promise<boolean> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (skill.name !== undefined) patch.name = skill.name;
+    if (skill.category !== undefined) patch.category = skill.category;
+    if (skill.tier !== undefined) patch.tier = skill.tier;
+    if (skill.note !== undefined) patch.note = skill.note || null;
+    if (skill.tags !== undefined) patch.tags = skill.tags;
+    if (skill.isVisible !== undefined) patch.is_visible = skill.isVisible;
+
+    const { error } = await client.from('skills').update(patch).eq('id', id);
+    if (error) throw error;
+    return true;
+  },
+
   async updateSkillItemTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    if (!supabase) {
-      localSkillItems = localSkillItems.map((s) =>
-        s.id === id ? { ...s, tier } : s
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('skills')
-      .update({ tier })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('skills').update({ tier }).eq('id', id);
     return !error;
   },
 
   async toggleSkillItemVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    if (!supabase) {
-      localSkillItems = localSkillItems.map((s) =>
-        s.id === id ? { ...s, isVisible } : s
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('skills')
-      .update({ is_visible: isVisible })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('skills').update({ is_visible: isVisible }).eq('id', id);
     return !error;
   },
 
   async deleteSkillItem(id: string): Promise<boolean> {
-    if (!supabase) {
-      localSkillItems = localSkillItems.filter((s) => s.id !== id);
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('skills')
-      .delete()
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('skills').delete().eq('id', id);
     return !error;
   },
 
+  // --- CERTIFICATES CRUD ---
   async getCertificates(): Promise<CertificateItem[]> {
-    if (!supabase) {
-      return localCertificates;
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('certificates')
+      .select('*')
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to load certificates: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('certificates')
-        .select('*')
-        .order('display_order', { ascending: true });
-
-      if (error || !data) {
-        return localCertificates;
-      }
-
-      return data.map((item) => ({
-        id: item.id,
-        title: item.title,
-        issuer: item.issuer,
-        issueDate: item.issue_date,
-        credentialUrl: item.credential_url,
-        fileUrl: item.file_url,
-        tags: item.tags || [],
-        isVisible: item.is_visible,
-      }));
-    } catch {
-      return localCertificates;
-    }
+    return (data ?? []).map((item) => ({
+      id: item.id,
+      title: item.title,
+      issuer: item.issuer,
+      issueDate: item.issue_date,
+      credentialUrl: item.credential_url,
+      fileUrl: item.file_url,
+      tags: item.tags || [],
+      isVisible: item.is_visible,
+    }));
   },
 
   async addCertificate(cert: Omit<CertificateItem, 'id'>, file?: File): Promise<CertificateItem> {
+    const client = requireSupabase();
     let fileUrl = cert.fileUrl || '';
 
-    if (supabase && file) {
+    if (file) {
       const fileExt = file.name.split('.').pop();
       const filePath = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await client.storage
         .from('certificates')
         .upload(filePath, file);
 
@@ -463,23 +550,13 @@ export const dataService = {
         throw new Error(`Certificate upload failed: ${uploadError.message}`);
       }
 
-      const { data: publicData } = supabase.storage
+      const { data: publicData } = client.storage
         .from('certificates')
         .getPublicUrl(filePath);
       fileUrl = publicData.publicUrl;
     }
 
-    if (!supabase) {
-      const newCert: CertificateItem = {
-        ...cert,
-        id: `cert-${Date.now()}`,
-        fileUrl,
-      };
-      localCertificates = [newCert, ...localCertificates];
-      return newCert;
-    }
-
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('certificates')
       .insert({
         title: cert.title,
@@ -493,9 +570,7 @@ export const dataService = {
       .select('*')
       .single();
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     return {
       id: data.id,
@@ -509,42 +584,39 @@ export const dataService = {
     };
   },
 
+  async updateCertificate(id: string, cert: Partial<Omit<CertificateItem, 'id'>>): Promise<boolean> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (cert.title !== undefined) patch.title = cert.title;
+    if (cert.issuer !== undefined) patch.issuer = cert.issuer;
+    if (cert.issueDate !== undefined) patch.issue_date = cert.issueDate;
+    if (cert.credentialUrl !== undefined) patch.credential_url = cert.credentialUrl || null;
+    if (cert.fileUrl !== undefined) patch.file_url = cert.fileUrl || null;
+    if (cert.tags !== undefined) patch.tags = cert.tags;
+    if (cert.isVisible !== undefined) patch.is_visible = cert.isVisible;
+
+    const { error } = await client.from('certificates').update(patch).eq('id', id);
+    if (error) throw error;
+    return true;
+  },
+
   async toggleCertificateVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    if (!supabase) {
-      localCertificates = localCertificates.map((c) =>
-        c.id === id ? { ...c, isVisible } : c
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('certificates')
-      .update({ is_visible: isVisible })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('certificates').update({ is_visible: isVisible }).eq('id', id);
     return !error;
   },
 
   async deleteCertificate(id: string): Promise<boolean> {
-    if (!supabase) {
-      localCertificates = localCertificates.filter((c) => c.id !== id);
-      return true;
-    }
+    const client = requireSupabase();
 
-    const { data: existing } = await supabase
+    const { data: existing } = await client
       .from('certificates')
       .select('file_url')
       .eq('id', id)
       .maybeSingle();
 
-    const { error } = await supabase
-      .from('certificates')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      return false;
-    }
+    const { error } = await client.from('certificates').delete().eq('id', id);
+    if (error) return false;
 
     const fileUrl = existing?.file_url as string | null | undefined;
     if (fileUrl) {
@@ -553,7 +625,7 @@ export const dataService = {
       if (idx !== -1) {
         const storagePath = decodeURIComponent(fileUrl.slice(idx + marker.length).split('?')[0]);
         if (storagePath) {
-          await supabase.storage.from('certificates').remove([storagePath]);
+          await client.storage.from('certificates').remove([storagePath]);
         }
       }
     }
@@ -561,44 +633,30 @@ export const dataService = {
     return true;
   },
 
+  // --- PERSONAL DETAILS CRUD ---
   async getPersonalDetails(): Promise<PersonalDetailItem[]> {
-    if (!supabase) {
-      return localPersonalDetails;
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('personal_details')
+      .select('*')
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to load personal details: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('personal_details')
-        .select('*')
-        .order('display_order', { ascending: true });
-
-      if (error || !data) {
-        return localPersonalDetails;
-      }
-
-      return data.map((item) => ({
-        id: item.id,
-        category: item.category,
-        label: item.label,
-        proficiency: item.proficiency,
-        isVisible: item.is_visible,
-      }));
-    } catch {
-      return localPersonalDetails;
-    }
+    return (data ?? []).map((item) => ({
+      id: item.id,
+      category: item.category,
+      label: item.label,
+      proficiency: item.proficiency,
+      isVisible: item.is_visible,
+    }));
   },
 
   async addPersonalDetail(detail: Omit<PersonalDetailItem, 'id'>): Promise<PersonalDetailItem> {
-    if (!supabase) {
-      const newDetail: PersonalDetailItem = {
-        ...detail,
-        id: `detail-${Date.now()}`,
-      };
-      localPersonalDetails = [...localPersonalDetails, newDetail];
-      return newDetail;
-    }
-
-    const { data, error } = await supabase
+    const client = requireSupabase();
+    const { data, error } = await client
       .from('personal_details')
       .insert({
         category: detail.category,
@@ -609,9 +667,7 @@ export const dataService = {
       .select('*')
       .single();
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     return {
       id: data.id,
@@ -622,48 +678,34 @@ export const dataService = {
     };
   },
 
+  async updatePersonalDetail(id: string, detail: Partial<Omit<PersonalDetailItem, 'id'>>): Promise<boolean> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (detail.category !== undefined) patch.category = detail.category;
+    if (detail.label !== undefined) patch.label = detail.label;
+    if (detail.proficiency !== undefined) patch.proficiency = detail.proficiency || null;
+    if (detail.isVisible !== undefined) patch.is_visible = detail.isVisible;
+
+    const { error } = await client.from('personal_details').update(patch).eq('id', id);
+    if (error) throw error;
+    return true;
+  },
+
   async togglePersonalDetailVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    if (!supabase) {
-      localPersonalDetails = localPersonalDetails.map((d) =>
-        d.id === id ? { ...d, isVisible } : d
-      );
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('personal_details')
-      .update({ is_visible: isVisible })
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('personal_details').update({ is_visible: isVisible }).eq('id', id);
     return !error;
   },
 
   async deletePersonalDetail(id: string): Promise<boolean> {
-    if (!supabase) {
-      localPersonalDetails = localPersonalDetails.filter((d) => d.id !== id);
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('personal_details')
-      .delete()
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('personal_details').delete().eq('id', id);
     return !error;
   },
 
+  // --- DOWNLOAD TELEMETRY ---
   async logDownload(entry: DownloadLogEntry): Promise<string | null> {
-    const timestamp = new Date().toISOString();
-
-    if (!supabase) {
-      const newLog: DownloadLogEntry = {
-        ...entry,
-        id: `offline-log-${Date.now()}`,
-        downloadedAt: timestamp,
-      };
-      localDownloadLogs.unshift(newLog);
-      return newLog.id || 'offline-log-id';
-    }
+    if (!supabase) return null;
 
     try {
       const { data, error } = await supabase.rpc('log_resume_download', {
@@ -689,18 +731,7 @@ export const dataService = {
     logId: string,
     lead: { name?: string; contact?: string; reason?: string; consentLoggedIp?: boolean }
   ): Promise<boolean> {
-    if (!supabase || logId.startsWith('offline-log-')) {
-      const target = localDownloadLogs.find((l) => l.id === logId);
-      if (target) {
-        target.userName = lead.name;
-        target.userEmail = lead.contact;
-        target.downloadReason = lead.reason;
-        if (typeof lead.consentLoggedIp === 'boolean') {
-          target.consentLoggedIp = lead.consentLoggedIp;
-        }
-      }
-      return true;
-    }
+    if (!supabase) return false;
 
     try {
       const consent = Boolean(lead.consentLoggedIp);
@@ -720,49 +751,31 @@ export const dataService = {
   },
 
   async deleteDownloadLog(id: string): Promise<boolean> {
-    if (!supabase || id.startsWith('offline-log-') || id.startsWith('sample-log-')) {
-      const idx = localDownloadLogs.findIndex((l) => l.id === id);
-      if (idx !== -1) {
-        localDownloadLogs.splice(idx, 1);
-      }
-      return true;
-    }
-
-    const { error } = await supabase
-      .from('download_logs')
-      .delete()
-      .eq('id', id);
-
+    const client = requireSupabase();
+    const { error } = await client.from('download_logs').delete().eq('id', id);
     return !error;
   },
 
   async getDownloadLogs(): Promise<DownloadLogEntry[]> {
-    if (!supabase) {
-      return [...localDownloadLogs];
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('download_logs')
+      .select('*')
+      .order('downloaded_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load download logs: ${error.message}`);
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('download_logs')
-        .select('*')
-        .order('downloaded_at', { ascending: false });
-
-      if (error || !data) {
-        return [...localDownloadLogs];
-      }
-
-      return data.map((item) => ({
-        id: item.id,
-        presetName: item.preset_name,
-        selectedItemCount: item.selected_item_count ?? 0,
-        userEmail: item.user_email,
-        userName: item.user_name,
-        downloadReason: item.download_reason,
-        consentLoggedIp: item.consent_logged_ip,
-        downloadedAt: item.downloaded_at,
-      }));
-    } catch {
-      return [...localDownloadLogs];
-    }
+    return (data ?? []).map((item) => ({
+      id: item.id,
+      presetName: item.preset_name,
+      selectedItemCount: item.selected_item_count ?? 0,
+      userEmail: item.user_email,
+      userName: item.user_name,
+      downloadReason: item.download_reason,
+      consentLoggedIp: item.consent_logged_ip,
+      downloadedAt: item.downloaded_at,
+    }));
   },
 };

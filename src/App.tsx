@@ -12,7 +12,6 @@ import { DynamicResumePage } from './pages/DynamicResumePage';
 import { PostDownloadModal } from './components/resume/PostDownloadModal';
 import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
-import starterData from '../public/data/starterData.json';
 import {
   CertificateItem,
   ExperienceItem,
@@ -32,11 +31,12 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
-  const [skills, setSkills] = useState<SkillCategory[]>(starterData.skills);
+  const [skills, setSkills] = useState<SkillCategory[]>([]);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetailItem[]>([]);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -51,6 +51,7 @@ export default function App() {
   const footerWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const loadPortfolioData = useCallback(async () => {
+    setLoadError(null);
     try {
       const [resumeData, loadedLanguages, loadedSkills, certs, details, avatarUrl] = await Promise.all([
         dataService.getResumeItems(),
@@ -85,16 +86,19 @@ export default function App() {
         groupedSkills.set(s.category, entry);
       }
       setSkills(
-        groupedSkills.size > 0
-          ? Array.from(groupedSkills.entries()).map(([category, val]) => ({
-              category,
-              items: val.items,
-              tags: Array.from(val.tags),
-            }))
-          : starterData.skills
+        Array.from(groupedSkills.entries()).map(([category, val]) => ({
+          category,
+          items: val.items,
+          tags: Array.from(val.tags),
+        }))
       );
     } catch (err) {
-      console.error('Failed to load portfolio data:', err);
+      console.error('Failed to load portfolio data from Supabase:', err);
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Could not connect to Supabase. Please check your configuration.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -289,7 +293,28 @@ export default function App() {
 
             {isLoading ? (
               <div className="max-w-5xl mx-auto py-32 px-4 sm:px-6 text-center text-sm text-fg-muted">
-                Loading dynamic portfolio components...
+                Loading dynamic portfolio from Supabase...
+              </div>
+            ) : loadError ? (
+              <div className="max-w-xl mx-auto my-24 px-4 sm:px-6">
+                <div className="p-6 rounded-2xl border border-border-default bg-bg-surface/60 text-center space-y-3">
+                  <h2 className="text-base font-bold text-fg-primary">
+                    Unable to Load Portfolio Data
+                  </h2>
+                  <p className="text-xs text-fg-secondary leading-relaxed">
+                    {loadError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLoading(true);
+                      loadPortfolioData();
+                    }}
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
+                  >
+                    Retry Connection
+                  </button>
+                </div>
               </div>
             ) : (
               <main>
@@ -352,11 +377,13 @@ export default function App() {
           <AdminModal
             isOpen={isAdminModalOpen}
             onClose={() => setIsAdminModalOpen(false)}
+            projects={projects}
             experiences={experiences}
             languages={languages}
             skillItems={skillItems}
             certificates={certificates}
             personalDetails={personalDetails}
+            avatarUrl={profileAvatarUrl}
             onRefreshData={loadPortfolioData}
           />
         </div>
