@@ -2,10 +2,12 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
   AppStatus,
   CertificateItem,
+  CommissionStatusOption,
   ContactSettings,
   DownloadLogEntry,
   ExperienceItem,
   LanguageItem,
+  LookingForOption,
   MAX_PINNED_EXPERIENCES,
   PersonalDetailItem,
   ProficiencyTier,
@@ -86,6 +88,18 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
     return trimmed.length > 0 ? trimmed : undefined;
   };
 
+  const rawLookingFor = clean(row.looking_for_status);
+  const lookingForStatus: LookingForOption | null =
+    rawLookingFor === 'OJT' || rawLookingFor === 'INTERNSHIP' || rawLookingFor === 'WORK'
+      ? rawLookingFor
+      : null;
+
+  const rawCommissions = clean(row.commissions_status);
+  const commissionsStatus: CommissionStatusOption | null =
+    rawCommissions === 'OPEN' || rawCommissions === 'LIMITED' || rawCommissions === 'WAITLIST'
+      ? rawCommissions
+      : null;
+
   return {
     emailProfessional: clean(row.email_professional),
     emailPersonal: clean(row.email_personal),
@@ -97,6 +111,14 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
       x: clean(row.social_x),
       facebook: clean(row.social_facebook),
     },
+    lookingForEnabled: Boolean(row.looking_for_enabled),
+    lookingForStatus,
+    lookingForNote: clean(row.looking_for_note),
+    lookingForContactUrl: clean(row.looking_for_contact_url),
+    commissionsEnabled: Boolean(row.commissions_enabled),
+    commissionsStatus,
+    commissionsNote: clean(row.commissions_note),
+    commissionsContactUrl: clean(row.commissions_contact_url),
   };
 }
 
@@ -141,6 +163,14 @@ export const dataService = {
           social_github: clean(settings.socials.github),
           social_x: clean(settings.socials.x),
           social_facebook: clean(settings.socials.facebook),
+          looking_for_enabled: Boolean(settings.lookingForEnabled),
+          looking_for_status: settings.lookingForStatus || null,
+          looking_for_note: clean(settings.lookingForNote),
+          looking_for_contact_url: clean(settings.lookingForContactUrl),
+          commissions_enabled: Boolean(settings.commissionsEnabled),
+          commissions_status: settings.commissionsStatus || null,
+          commissions_note: clean(settings.commissionsNote),
+          commissions_contact_url: clean(settings.commissionsContactUrl),
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }
@@ -204,6 +234,38 @@ export const dataService = {
     }
 
     return avatarUrl;
+  },
+
+  async clearProfileAvatar(): Promise<void> {
+    const client = requireSupabase();
+    const { data: userData, error: userErr } = await client.auth.getUser();
+    if (userErr || !userData.user) {
+      throw new Error('You must be signed in as admin to reset your profile avatar.');
+    }
+
+    const { error: updateErr } = await client
+      .from('profiles')
+      .update({ avatar_url: null })
+      .eq('id', userData.user.id);
+
+    if (updateErr) {
+      throw new Error(`Failed to reset avatar URL: ${updateErr.message}`);
+    }
+  },
+
+  async reorderTableItems(
+    table: 'resume_items' | 'certificates' | 'languages' | 'skills' | 'personal_details',
+    orderedIds: string[]
+  ): Promise<void> {
+    const client = requireSupabase();
+    await Promise.all(
+      orderedIds.map((id, index) =>
+        client
+          .from(table)
+          .update({ display_order: index })
+          .eq('id', id)
+      )
+    );
   },
 
   async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
@@ -660,7 +722,11 @@ export const dataService = {
     };
   },
 
-  async updateCertificate(id: string, cert: Partial<Omit<CertificateItem, 'id'>>): Promise<boolean> {
+  async updateCertificate(
+    id: string,
+    cert: Partial<Omit<CertificateItem, 'id'>>,
+    file?: File
+  ): Promise<boolean> {
     const client = requireSupabase();
     const patch: Record<string, unknown> = {};
     if (cert.title !== undefined) patch.title = cert.title;
@@ -670,6 +736,23 @@ export const dataService = {
     if (cert.fileUrl !== undefined) patch.file_url = cert.fileUrl || null;
     if (cert.tags !== undefined) patch.tags = cert.tags;
     if (cert.isVisible !== undefined) patch.is_visible = cert.isVisible;
+
+    if (file) {
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const { error: uploadError } = await client.storage
+        .from('certificates')
+        .upload(filePath, file);
+
+      if (uploadError) {
+        throw new Error(`Certificate upload failed: ${uploadError.message}`);
+      }
+
+      const { data: publicData } = client.storage
+        .from('certificates')
+        .getPublicUrl(filePath);
+      patch.file_url = publicData.publicUrl;
+    }
 
     const { error } = await client.from('certificates').update(patch).eq('id', id);
     if (error) throw error;
@@ -829,6 +912,15 @@ export const dataService = {
   async deleteDownloadLog(id: string): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('download_logs').delete().eq('id', id);
+    return !error;
+  },
+
+  async clearDownloadLogs(): Promise<boolean> {
+    const client = requireSupabase();
+    const { error } = await client
+      .from('download_logs')
+      .delete()
+      .not('id', 'is', null);
     return !error;
   },
 

@@ -333,7 +333,9 @@ export default function App() {
               <main>
                 <HomePage
                   avatarUrl={profileAvatarUrl}
+                  contactSettings={contactSettings}
                   onNavigateToResume={handleQuickDownload}
+                  onJumpToFooter={handleRevealAndScrollToFooter}
                 />
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />

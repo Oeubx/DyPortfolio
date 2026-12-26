@@ -170,7 +170,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       label: `Hobbies (${personalDetails.filter((d) => d.category !== 'language').length})`,
       icon: <Heart className="w-3.5 h-3.5" />,
     },
-    { id: 'contacts', label: 'Contacts', icon: <Contact className="w-3.5 h-3.5" /> },
+    { id: 'contacts', label: 'Contacts & Status', icon: <Contact className="w-3.5 h-3.5" /> },
     { id: 'avatar', label: 'Avatar', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'analytics', label: 'Telemetry', icon: <BarChart3 className="w-3.5 h-3.5" /> },
   ];
