@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, Sparkles } from 'lucide-react';
 import {
   CertificateItem,
+  ContactSettings,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -20,6 +21,7 @@ interface DynamicResumePageProps {
   skills: SkillCategory[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
+  contactSettings?: ContactSettings | null;
   avatarUrl?: string | null;
   onDownloadTriggered?: (presetName: string, selectedCount: number) => Promise<void>;
 }
@@ -30,6 +32,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   skills,
   certificates,
   personalDetails,
+  contactSettings,
   avatarUrl,
   onDownloadTriggered,
 }) => {
@@ -103,6 +106,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               pageMode={pageMode}
               designTemplate={designTemplate}
               avatarUrl={includeAvatar ? avatarUrl : null}
+              contactSettings={contactSettings}
               onMetricsChange={setPreviewMetrics}
             />
           </div>
@@ -115,6 +119,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               initialSkills={skills}
               initialCertificates={certificates}
               initialPersonalDetails={personalDetails}
+              contactSettings={contactSettings}
               avatarUrl={avatarUrl}
               includeAvatar={includeAvatar}
               onIncludeAvatarChange={setIncludeAvatar}

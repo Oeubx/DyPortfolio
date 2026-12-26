@@ -105,6 +105,43 @@ export interface PersonalDetailItem {
   isVisible: boolean;
 }
 
+export type LookingForOption = 'OJT' | 'INTERNSHIP' | 'WORK';
+
+export const LOOKING_FOR_OPTIONS: LookingForOption[] = ['OJT', 'INTERNSHIP', 'WORK'];
+
+export type CommissionStatusOption = 'OPEN' | 'LIMITED' | 'WAITLIST';
+
+export const COMMISSION_STATUS_OPTIONS: Array<{
+  value: CommissionStatusOption;
+  label: string;
+  headline: string;
+}> = [
+  { value: 'OPEN', label: 'Open', headline: 'OPEN FOR COMMISSIONS' },
+  { value: 'LIMITED', label: 'Limited Slots', headline: 'COMMISSIONS: LIMITED SLOTS' },
+  { value: 'WAITLIST', label: 'Waitlist', headline: 'COMMISSIONS: WAITLIST OPEN' },
+];
+
+export interface ContactSettings {
+  emailProfessional?: string;
+  emailPersonal?: string;
+  phonePrimary?: string;
+  phoneSecondary?: string;
+  socials: {
+    linkedin?: string;
+    github?: string;
+    x?: string;
+    facebook?: string;
+  };
+  lookingForEnabled?: boolean;
+  lookingForStatus?: LookingForOption | null;
+  lookingForNote?: string;
+  lookingForContactUrl?: string;
+  commissionsEnabled?: boolean;
+  commissionsStatus?: CommissionStatusOption | null;
+  commissionsNote?: string;
+  commissionsContactUrl?: string;
+}
+
 export interface DownloadLogEntry {
   id?: string;
   userEmail?: string;

@@ -6,8 +6,8 @@ import {
   Paragraph,
   TextRun,
 } from 'docx';
-import { portfolioConfig } from '../../../portfolio.config';
-import { ResumeDesignTemplate } from '../../types';
+import { ContactSettings, ResumeDesignTemplate } from '../../types';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 import { ResumeDataPayload } from './ResumePDF';
 
 const TEMPLATE_ACCENT_HEX: Record<ResumeDesignTemplate, string> = {
@@ -45,9 +45,10 @@ function createSectionHeading(title: string, accentHex: string): Paragraph {
 
 export async function generateResumeDocxBlob(
   data: ResumeDataPayload,
-  designTemplate: ResumeDesignTemplate = 'classic-bw'
+  designTemplate: ResumeDesignTemplate = 'classic-bw',
+  contactSettings?: ContactSettings | null
 ): Promise<Blob> {
-  const { personal } = portfolioConfig;
+  const personal = resolvePersonalContact(contactSettings);
   const accentHex = TEMPLATE_ACCENT_HEX[designTemplate];
 
   const contactRuns: Array<TextRun | ExternalHyperlink> = [

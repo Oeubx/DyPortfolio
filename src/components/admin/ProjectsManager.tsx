@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power } from 'lucide-react';
+import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power, ChevronUp, ChevronDown } from 'lucide-react';
 import { AppStatus, ProjectItem, ProjectOrigin } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -367,7 +367,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       )}
 
       <div className="space-y-2.5">
-        {projects.map((p) => {
+        {projects.map((p, index) => {
           const isInactiveApp = (p.appStatus ?? 'active') === 'inactive';
           return (
             <div
@@ -390,6 +390,34 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={async () => {
+                    const ids = projects.map((item) => item.id);
+                    [ids[index], ids[index - 1]] = [ids[index - 1], ids[index]];
+                    await dataService.reorderTableItems('resume_items', ids);
+                    await onRefresh();
+                  }}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary transition disabled:opacity-30"
+                  title="Move up"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={index === projects.length - 1}
+                  onClick={async () => {
+                    const ids = projects.map((item) => item.id);
+                    [ids[index], ids[index + 1]] = [ids[index + 1], ids[index]];
+                    await dataService.reorderTableItems('resume_items', ids);
+                    await onRefresh();
+                  }}
+                  className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary transition disabled:opacity-30"
+                  title="Move down"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => handleToggleAppStatus(p)}

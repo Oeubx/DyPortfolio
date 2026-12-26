@@ -13,9 +13,11 @@ import {
   Mail,
   KeyRound,
   Clock,
+  Contact,
 } from 'lucide-react';
 import {
   CertificateItem,
+  ContactSettings,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -29,6 +31,7 @@ import { AnalyticsViewer } from './AnalyticsViewer';
 import { ProjectsManager } from './ProjectsManager';
 import { ExperiencesManager } from './ExperiencesManager';
 import { ProfileAvatarManager } from './ProfileAvatarManager';
+import { ContactSettingsManager } from './ContactSettingsManager';
 import { useAuth } from '../../context/AuthContext';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -41,6 +44,7 @@ interface AdminModalProps {
   skillItems: SkillItem[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
+  contactSettings: ContactSettings | null;
   avatarUrl: string | null;
   onRefreshData: () => Promise<void>;
 }
@@ -51,6 +55,7 @@ type AdminTab =
   | 'certs'
   | 'langskills'
   | 'details'
+  | 'contacts'
   | 'avatar'
   | 'analytics';
 
@@ -72,6 +77,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   skillItems,
   certificates,
   personalDetails,
+  contactSettings,
   avatarUrl,
   onRefreshData,
 }) => {
@@ -164,6 +170,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       label: `Hobbies (${personalDetails.filter((d) => d.category !== 'language').length})`,
       icon: <Heart className="w-3.5 h-3.5" />,
     },
+    { id: 'contacts', label: 'Contacts & Status', icon: <Contact className="w-3.5 h-3.5" /> },
     { id: 'avatar', label: 'Avatar', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'analytics', label: 'Telemetry', icon: <BarChart3 className="w-3.5 h-3.5" /> },
   ];
@@ -378,6 +385,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               )}
               {activeTab === 'details' && (
                 <PersonalDetailsManager details={personalDetails} onRefresh={handleRefreshAll} />
+              )}
+              {activeTab === 'contacts' && (
+                <ContactSettingsManager
+                  contactSettings={contactSettings}
+                  onRefresh={handleRefreshAll}
+                />
               )}
               {activeTab === 'avatar' && (
                 <ProfileAvatarManager avatarUrl={avatarUrl} onRefresh={handleRefreshAll} />

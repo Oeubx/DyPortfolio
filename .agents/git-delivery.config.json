@@ -1,7 +1,7 @@
 {
   "repo_abbreviation": "DP",
   "unified_pr_prefix": null,
-  "backlog_reference_path": "docs/backlogs/DP_Sprint_Backlogs_Commit_Reference.md",
+  "backlog_reference_path": "docs/backlogs/dp_sprint_backlogs_commit_reference.md",
   "commit_tense": "past-tense",
   "branching_model": {
     "selected": "gitflow-3tier",

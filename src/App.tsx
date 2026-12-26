@@ -14,6 +14,7 @@ import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
+  ContactSettings,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -34,6 +35,7 @@ export default function App() {
   const [skills, setSkills] = useState<SkillCategory[]>([]);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetailItem[]>([]);
+  const [contactSettings, setContactSettings] = useState<ContactSettings | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,14 +55,16 @@ export default function App() {
   const loadPortfolioData = useCallback(async () => {
     setLoadError(null);
     try {
-      const [resumeData, loadedLanguages, loadedSkills, certs, details, avatarUrl] = await Promise.all([
-        dataService.getResumeItems(),
-        dataService.getLanguages(),
-        dataService.getSkillItems(),
-        dataService.getCertificates(),
-        dataService.getPersonalDetails(),
-        dataService.getProfileAvatarUrl(),
-      ]);
+      const [resumeData, loadedLanguages, loadedSkills, certs, details, loadedContacts, avatarUrl] =
+        await Promise.all([
+          dataService.getResumeItems(),
+          dataService.getLanguages(),
+          dataService.getSkillItems(),
+          dataService.getCertificates(),
+          dataService.getPersonalDetails(),
+          dataService.getContactSettings(),
+          dataService.getProfileAvatarUrl(),
+        ]);
 
       setExperiences(resumeData.experiences);
       setProjects(resumeData.projects);
@@ -68,6 +72,7 @@ export default function App() {
       setSkillItems(loadedSkills);
       setCertificates(certs);
       setPersonalDetails(details);
+      setContactSettings(loadedContacts);
       setProfileAvatarUrl(avatarUrl);
 
       // Synthesize ATS skill categories from visible tech languages + tiered skillItems
@@ -250,6 +255,7 @@ export default function App() {
           pageMode="auto"
           designTemplate="classic-bw"
           avatarUrl={profileAvatarUrl}
+          contactSettings={contactSettings}
         />
       );
       const blob = await pdf(doc).toBlob();
@@ -327,7 +333,9 @@ export default function App() {
               <main>
                 <HomePage
                   avatarUrl={profileAvatarUrl}
+                  contactSettings={contactSettings}
                   onNavigateToResume={handleQuickDownload}
+                  onJumpToFooter={handleRevealAndScrollToFooter}
                 />
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />
@@ -343,6 +351,7 @@ export default function App() {
                   skills={skills}
                   certificates={visibleCertificates}
                   personalDetails={resumePersonalDetails}
+                  contactSettings={contactSettings}
                   avatarUrl={profileAvatarUrl}
                   onDownloadTriggered={handleDownloadTriggered}
                 />
@@ -355,6 +364,7 @@ export default function App() {
           {isFooterRevealed && (
             <div ref={footerWrapperRef}>
               <Footer
+                contactSettings={contactSettings}
                 onQuickDownload={handleQuickDownload}
                 onOpenAdmin={() => setIsAdminModalOpen(true)}
               />
@@ -391,6 +401,7 @@ export default function App() {
             skillItems={skillItems}
             certificates={certificates}
             personalDetails={personalDetails}
+            contactSettings={contactSettings}
             avatarUrl={profileAvatarUrl}
             onRefreshData={loadPortfolioData}
           />

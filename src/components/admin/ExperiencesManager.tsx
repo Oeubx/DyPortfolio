@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, Edit3, Eye, EyeOff, Pin, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronUp, Edit3, Eye, EyeOff, Pin, Plus, Trash2 } from 'lucide-react';
 import { ExperienceItem, MAX_PINNED_EXPERIENCES } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -283,7 +283,7 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
       )}
 
       <div className="space-y-2.5">
-        {experiences.map((exp) => (
+        {experiences.map((exp, index) => (
           <div
             key={exp.id}
             className="p-3.5 rounded-xl border border-border-default bg-bg-primary flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
@@ -308,6 +308,34 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={async () => {
+                  const ids = experiences.map((item) => item.id);
+                  [ids[index], ids[index - 1]] = [ids[index - 1], ids[index]];
+                  await dataService.reorderTableItems('resume_items', ids);
+                  await onRefresh();
+                }}
+                className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary transition disabled:opacity-30"
+                title="Move up"
+              >
+                <ChevronUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={index === experiences.length - 1}
+                onClick={async () => {
+                  const ids = experiences.map((item) => item.id);
+                  [ids[index], ids[index + 1]] = [ids[index + 1], ids[index]];
+                  await dataService.reorderTableItems('resume_items', ids);
+                  await onRefresh();
+                }}
+                className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-fg-primary transition disabled:opacity-30"
+                title="Move down"
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={() => handleTogglePin(exp)}

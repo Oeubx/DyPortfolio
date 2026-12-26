@@ -1,8 +1,8 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Link, Image } from '@react-pdf/renderer';
-import { portfolioConfig } from '../../../portfolio.config';
 import {
   CertificateItem,
+  ContactSettings,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -10,6 +10,7 @@ import {
   ResumePageMode,
   SkillCategory,
 } from '../../types';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 
 const styles = StyleSheet.create({
   page: {
@@ -233,13 +234,15 @@ export const ResumePDFDocument: React.FC<{
   pageMode?: ResumePageMode;
   designTemplate?: ResumeDesignTemplate;
   avatarUrl?: string | null;
+  contactSettings?: ContactSettings | null;
 }> = ({
   data,
   pageMode = 'one-page',
   designTemplate = 'classic-bw',
   avatarUrl,
+  contactSettings,
 }) => {
-  const { personal } = portfolioConfig;
+  const personal = resolvePersonalContact(contactSettings);
   const isOnePage = pageMode === 'one-page';
   const isNavyBanner = designTemplate === 'navy-banner';
   const isSlate = designTemplate === 'slate-editorial';

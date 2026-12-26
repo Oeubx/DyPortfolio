@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { portfolioConfig } from '../../../portfolio.config';
-import { ResumeDesignTemplate, ResumePageMode } from '../../types';
+import { ContactSettings, ResumeDesignTemplate, ResumePageMode } from '../../types';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 import { ResumeDataPayload } from './ResumePDF';
 
 export interface ResumePreviewMetrics {
@@ -14,6 +14,7 @@ interface ResumePreviewProps {
   pageMode?: ResumePageMode;
   designTemplate?: ResumeDesignTemplate;
   avatarUrl?: string | null;
+  contactSettings?: ContactSettings | null;
   onMetricsChange?: (metrics: ResumePreviewMetrics) => void;
 }
 
@@ -26,9 +27,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   pageMode = 'one-page',
   designTemplate = 'classic-bw',
   avatarUrl,
+  contactSettings,
   onMetricsChange,
 }) => {
-  const { personal } = portfolioConfig;
+  const personal = resolvePersonalContact(contactSettings);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [avatarError, setAvatarError] = useState(false);
