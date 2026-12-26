@@ -1,13 +1,15 @@
 import React from 'react';
 import { ArrowRight, FileText, Sparkles, CheckCircle2 } from 'lucide-react';
 import { portfolioConfig } from '../../portfolio.config';
+import { ProfileAvatar } from '../components/common/ProfileAvatar';
 
 interface HomePageProps {
+  avatarUrl?: string | null;
   onNavigateToResume?: () => void;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ onNavigateToResume }) => {
-  const { personal } = portfolioConfig;
+export const HomePage: React.FC<HomePageProps> = ({ avatarUrl, onNavigateToResume }) => {
+  const { personal, navigation } = portfolioConfig;
 
   const highlights = [
     { title: 'Dynamic Resume Engine', desc: 'Select role presets or toggle individual skills on the fly' },
@@ -17,7 +19,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToResume }) => {
   ];
 
   return (
-    <section id="home" className="pt-24 pb-20 border-b border-border-default">
+    <section id="home" className="pt-24 pb-20 border-b border-border-default scroll-mt-20">
       <div className="max-w-5xl mx-auto px-6 text-center">
         {/* Availability Badge */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border-default text-xs font-medium text-fg-secondary mb-6 bg-bg-surface">
@@ -25,10 +27,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToResume }) => {
           <span>Dynamic Portfolio & Single-Page Resume Engine</span>
         </div>
 
-        {/* Hero Title */}
-        <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-fg-primary mb-6">
-          {personal.name}
-        </h1>
+        {/* Profile Avatar + Hero Title */}
+        <div className="flex flex-col items-center justify-center gap-4 mb-6">
+          <ProfileAvatar
+            size="lg"
+            avatarUrl={avatarUrl}
+            name={personal.name}
+            className="shadow-sm"
+          />
+          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-fg-primary">
+            {personal.name}
+          </h1>
+        </div>
 
         {/* Subtitle / Roles */}
         <div className="flex flex-wrap items-center justify-center gap-2 text-sm sm:text-base text-fg-secondary font-medium mb-8">
@@ -46,7 +56,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToResume }) => {
         </p>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
+        <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
           <button
             type="button"
             onClick={onNavigateToResume}
@@ -62,6 +72,21 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToResume }) => {
           >
             View Projects
           </a>
+        </div>
+
+        {/* One-Click Quick Links to About Me & Updated Subsections */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-fg-muted mb-16">
+          <span className="font-medium text-fg-secondary">Quick jump:</span>
+          {navigation.footerDetailLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-border-default bg-bg-surface/60 text-fg-secondary hover:text-fg-primary hover:border-border-strong transition font-medium"
+            >
+              <span>{link.name}</span>
+              <ArrowRight className="w-3 h-3" />
+            </a>
+          ))}
         </div>
 
         {/* Four Highlight Pillars */}
