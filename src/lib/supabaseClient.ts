@@ -108,6 +108,9 @@ export const dataService = {
           id: item.id,
           title: item.title,
           subtitle: item.subtitle || '',
+          description: item.app_description || undefined,
+          iconUrl: item.app_icon_url || undefined,
+          appStatus: item.app_status === 'inactive' ? ('inactive' as const) : ('active' as const),
           origin: (item.project_origin as ProjectOrigin) || 'personal',
           clientOrContext: item.client_context || undefined,
           techStack: Array.isArray(item.tech_stack) && item.tech_stack.length > 0
@@ -116,6 +119,7 @@ export const dataService = {
           bullets: item.description || [],
           githubUrl: item.github_url || undefined,
           liveUrl: item.live_url || undefined,
+          installUrl: item.install_url || undefined,
           demoVideoUrl: item.demo_video_url || undefined,
           tags: item.tags || [],
           isActive: item.is_active,

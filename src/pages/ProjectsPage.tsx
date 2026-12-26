@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Github, Layers, Play, X } from 'lucide-react';
-import { ProjectItem, ProjectOrigin } from '../types';
+import { Download, ExternalLink, Github, Globe, Layers, Play, X } from 'lucide-react';
+import { AppStatus, ProjectItem, ProjectOrigin } from '../types';
 
 interface ProjectsPageProps {
   projects: ProjectItem[];
@@ -52,6 +52,54 @@ function resolveVideoSource(rawUrl: string): ResolvedVideoSource {
   // Direct video file (.mp4, .webm, .ogg) or Supabase Storage URL
   return { kind: 'direct', src: trimmed };
 }
+
+const getAppMonogram = (title: string): string => {
+  const parts = title.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AP';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const ProjectAppIcon: React.FC<{ iconUrl?: string; name: string }> = ({ iconUrl, name }) => {
+  const [hasError, setHasError] = useState(false);
+  const src = (iconUrl || '').trim();
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (src && !hasError) {
+    return (
+      <img
+        src={src}
+        alt={`${name} icon`}
+        onError={() => setHasError(true)}
+        className="w-11 h-11 rounded-xl object-cover border border-border-default bg-bg-surface shrink-0"
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="w-11 h-11 rounded-xl border border-border-default bg-bg-surface text-fg-primary font-bold text-xs tracking-tight inline-flex items-center justify-center shrink-0 select-none"
+    >
+      {getAppMonogram(name)}
+    </span>
+  );
+};
+
+const TooltipWrap: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <span className="relative inline-flex group">
+    {children}
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-20"
+    >
+      {label}
+    </span>
+  </span>
+);
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const [selectedOrigin, setSelectedOrigin] = useState<OriginFilter>('all');
@@ -118,8 +166,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     ? resolveVideoSource(activeDemoProject.demoVideoUrl)
     : null;
 
+  const activeDemoIsInactive = activeDemoProject?.appStatus === 'inactive';
+
   return (
-    <section id="projects" className="py-20 border-b border-border-default">
+    <section id="projects" className="py-20 border-b border-border-default scroll-mt-20">
       <div className="max-w-5xl mx-auto px-6">
         {/* Section Header */}
         <div className="flex flex-col gap-6 mb-10">
@@ -196,9 +246,13 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredProjects.map((project) => {
               const origin: ProjectOrigin = project.origin ?? 'personal';
-              const hasActions = Boolean(
-                project.demoVideoUrl || project.githubUrl || project.liveUrl
-              );
+              const appStatus: AppStatus = project.appStatus ?? 'active';
+              const isInactive = appStatus === 'inactive';
+              const demoUrl = (project.demoVideoUrl || '').trim();
+              const websiteUrl = (project.liveUrl || '').trim();
+              const installUrl = (project.installUrl || '').trim();
+              const githubUrl = (project.githubUrl || '').trim();
+              const description = (project.description || project.subtitle || '').trim();
 
               return (
                 <article
@@ -206,84 +260,184 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                   className="p-6 rounded-2xl border border-border-default bg-bg-primary hover:border-border-strong transition flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-4 mb-2">
-                      <div className="space-y-1.5">
-                        <h3 className="font-bold text-lg text-fg-primary">
-                          {project.title}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
-                              origin === 'commissioned'
-                                ? 'bg-accent-bg text-accent-fg border-accent-bg'
-                                : 'bg-bg-surface text-fg-secondary border-border-default'
-                            }`}
-                          >
-                            {ORIGIN_LABELS[origin]}
-                          </span>
-                          {project.clientOrContext && (
-                            <span className="text-[11px] text-fg-muted">
-                              {project.clientOrContext}
+                    {/* Header: App Icon + Name + Status Badge */}
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <ProjectAppIcon iconUrl={project.iconUrl} name={project.title} />
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="font-bold text-lg text-fg-primary leading-tight">
+                            {project.title}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                                origin === 'commissioned'
+                                  ? 'bg-accent-bg text-accent-fg border-accent-bg'
+                                  : 'bg-bg-surface text-fg-secondary border-border-default'
+                              }`}
+                            >
+                              {ORIGIN_LABELS[origin]}
                             </span>
-                          )}
+                            {project.clientOrContext && (
+                              <span className="text-[11px] text-fg-muted truncate">
+                                {project.clientOrContext}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
+
+                      {/* App Status Pill */}
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border shrink-0 ${
+                          isInactive
+                            ? 'border-dashed border-border-default bg-bg-primary text-fg-muted'
+                            : 'border-border-strong bg-bg-surface text-fg-primary'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isInactive
+                              ? 'border border-fg-muted bg-transparent'
+                              : 'bg-fg-primary'
+                          }`}
+                        />
+                        <span>{isInactive ? 'Inactive' : 'Active'}</span>
+                      </span>
                     </div>
 
-                    <p className="text-xs text-fg-secondary font-medium mb-4">
-                      {project.subtitle}
-                    </p>
+                    {/* App Description */}
+                    {description && (
+                      <p className="text-xs text-fg-secondary leading-relaxed mb-4">
+                        {description}
+                      </p>
+                    )}
 
                     {/* Bullets */}
-                    <ul className="space-y-1.5 text-xs text-fg-secondary mb-5 list-disc list-inside">
-                      {project.bullets.map((bullet, idx) => (
-                        <li key={idx} className="leading-relaxed">
-                          {bullet}
-                        </li>
-                      ))}
-                    </ul>
+                    {project.bullets.length > 0 && (
+                      <ul className="space-y-1.5 text-xs text-fg-secondary mb-5 list-disc list-inside">
+                        {project.bullets.map((bullet, idx) => (
+                          <li key={idx} className="leading-relaxed">
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
 
                   <div className="space-y-4">
-                    {/* Project Action Bar: Demo Video, Repository, Live Preview */}
-                    {hasActions && (
+                    {/* Action Bar: Demo Video, Website, Install App + Icon Links w/ Tooltips */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        {project.demoVideoUrl && (
+                        {/* Demo Video Button (Unaffected by Inactive status) */}
+                        {demoUrl ? (
                           <button
                             type="button"
                             onClick={() => setActiveDemoProject(project)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm"
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
-                            <span>Watch Demo</span>
+                            <span>Demo Video</span>
                           </button>
+                        ) : (
+                          <TooltipWrap label="Not configured">
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                              <span>Demo Video</span>
+                            </button>
+                          </TooltipWrap>
                         )}
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
-                            title="Open GitHub Repository"
-                          >
-                            <Github className="w-3.5 h-3.5" />
-                            <span>Repository</span>
-                          </a>
+
+                        {/* Website URL Button (Disabled if not configured OR if app is inactive) */}
+                        {!websiteUrl ? (
+                          <TooltipWrap label="Not configured">
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                            >
+                              <Globe className="w-3.5 h-3.5" />
+                              <span>Website</span>
+                            </button>
+                          </TooltipWrap>
+                        ) : isInactive ? (
+                          <TooltipWrap label="Unavailable — App is inactive">
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                            >
+                              <Globe className="w-3.5 h-3.5" />
+                              <span>Website</span>
+                            </button>
+                          </TooltipWrap>
+                        ) : (
+                          <TooltipWrap label="Open Website in new window">
+                            <a
+                              href={websiteUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                            >
+                              <Globe className="w-3.5 h-3.5" />
+                              <span>Website</span>
+                            </a>
+                          </TooltipWrap>
                         )}
-                        {project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
-                            title="Open Live App"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Live</span>
-                          </a>
+
+                        {/* App Installation Link Button (Disabled only if not configured) */}
+                        {installUrl ? (
+                          <TooltipWrap label="Open Installation Link in new window">
+                            <a
+                              href={installUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Install</span>
+                            </a>
+                          </TooltipWrap>
+                        ) : (
+                          <TooltipWrap label="Not configured">
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-status-disabled opacity-55 cursor-not-allowed"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Install</span>
+                            </button>
+                          </TooltipWrap>
                         )}
                       </div>
-                    )}
+
+                      {/* Icon Links with Tooltips (e.g., GitHub -> "Go to GitHub") */}
+                      {githubUrl && (
+                        <div className="flex items-center gap-1.5">
+                          <TooltipWrap label="Go to GitHub">
+                            <a
+                              href={githubUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="Go to GitHub"
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                            >
+                              <Github className="w-4 h-4" />
+                            </a>
+                          </TooltipWrap>
+                        </div>
+                      )}
+                    </div>
 
                     {/* Tech Stack Pills */}
                     <div className="flex flex-wrap gap-1.5 pt-4 border-t border-border-default">
@@ -336,7 +490,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
               >
                 {activeDemoProject.title}
               </h3>
-              <p className="text-xs text-fg-muted mt-0.5">{activeDemoProject.subtitle}</p>
+              <p className="text-xs text-fg-muted mt-0.5">
+                {activeDemoProject.description || activeDemoProject.subtitle}
+              </p>
             </div>
 
             <div className="w-full aspect-video rounded-xl overflow-hidden border border-border-default bg-black">
@@ -362,17 +518,20 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {activeDemoProject.githubUrl && (
-                  <a
-                    href={activeDemoProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
-                  >
-                    <Github className="w-3.5 h-3.5" />
-                    <span>Repository</span>
-                  </a>
+                  <TooltipWrap label="Go to GitHub">
+                    <a
+                      href={activeDemoProject.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Go to GitHub"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
+                    >
+                      <Github className="w-3.5 h-3.5" />
+                      <span>GitHub</span>
+                    </a>
+                  </TooltipWrap>
                 )}
-                {activeDemoProject.liveUrl && (
+                {activeDemoProject.liveUrl && !activeDemoIsInactive && (
                   <a
                     href={activeDemoProject.liveUrl}
                     target="_blank"
@@ -380,7 +539,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Live Preview</span>
+                    <span>Website</span>
+                  </a>
+                )}
+                {activeDemoProject.installUrl && (
+                  <a
+                    href={activeDemoProject.installUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Install</span>
                   </a>
                 )}
               </div>
