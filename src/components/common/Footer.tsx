@@ -13,16 +13,24 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { ContactSettings } from '../../types';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 
 interface FooterProps {
+  contactSettings?: ContactSettings | null;
   onQuickDownload?: () => void;
   onOpenAdmin?: () => void;
 }
 
 const toTelHref = (phone: string): string => `tel:${phone.replace(/[^+\d]/g, '')}`;
 
-export const Footer: React.FC<FooterProps> = ({ onQuickDownload, onOpenAdmin }) => {
-  const { personal, project, navigation } = portfolioConfig;
+export const Footer: React.FC<FooterProps> = ({
+  contactSettings,
+  onQuickDownload,
+  onOpenAdmin,
+}) => {
+  const { project, navigation } = portfolioConfig;
+  const personal = resolvePersonalContact(contactSettings);
   const [isProjectOpen, setIsProjectOpen] = useState(false);
 
   return (

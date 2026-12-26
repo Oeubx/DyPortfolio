@@ -11,6 +11,7 @@ import {
 import { portfolioConfig } from '../../../portfolio.config';
 import {
   CertificateItem,
+  ContactSettings,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -30,6 +31,7 @@ interface ResumeBuilderProps {
   initialSkills: SkillCategory[];
   initialCertificates: CertificateItem[];
   initialPersonalDetails: PersonalDetailItem[];
+  contactSettings?: ContactSettings | null;
   avatarUrl?: string | null;
   includeAvatar: boolean;
   onIncludeAvatarChange: (v: boolean) => void;
@@ -72,6 +74,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   initialSkills,
   initialCertificates,
   initialPersonalDetails,
+  contactSettings,
   avatarUrl,
   includeAvatar,
   onIncludeAvatarChange,
@@ -298,7 +301,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
       if (exportFormat === 'docx') {
         const { generateResumeDocxBlob } = await import('./resumeDocx');
-        blob = await generateResumeDocxBlob(activePayload, designTemplate);
+        blob = await generateResumeDocxBlob(activePayload, designTemplate, contactSettings);
         filename = `${baseName}.docx`;
       } else {
         const doc = (
@@ -307,6 +310,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             pageMode={pageMode}
             designTemplate={designTemplate}
             avatarUrl={includeAvatar ? avatarUrl : null}
+            contactSettings={contactSettings}
           />
         );
         blob = await pdf(doc).toBlob();
