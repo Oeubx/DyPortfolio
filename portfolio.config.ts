@@ -2,6 +2,7 @@ export interface PortfolioConfig {
   personal: {
     name: string;
     profileImage?: string;
+    portfolioUrl?: string;
     titles: string[];
     bio: string;
     location: string;
@@ -35,10 +36,17 @@ export interface PortfolioConfig {
   };
 }
 
+const envValue = (key: string, fallback = ""): string => {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const raw = env?.[key];
+  return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : fallback;
+};
+
 export const portfolioConfig: PortfolioConfig = {
   personal: {
     name: "Prince Amorsolo C. Remo",
     profileImage: "",
+    portfolioUrl: envValue("VITE_PORTFOLIO_URL", ""),
     titles: [
       "Fullstack Software Engineer",
       "System Architect",
@@ -46,15 +54,15 @@ export const portfolioConfig: PortfolioConfig = {
     ],
     bio: "Passionate developer focused on building scalable, dynamic web systems, intuitive interfaces, and high-reliability software architectures.",
     location: "Philippines",
-    emailPersonal: "personal@example.com",
-    emailProfessional: "professional@example.com",
-    phonePrimary: "+63 900 000 0001",
-    phoneSecondary: "+63 900 000 0002",
+    emailPersonal: envValue("VITE_EMAIL_PERSONAL", "personal@example.com"),
+    emailProfessional: envValue("VITE_EMAIL_PROFESSIONAL", "professional@example.com"),
+    phonePrimary: envValue("VITE_PHONE_PRIMARY", "+63 900 000 0001"),
+    phoneSecondary: envValue("VITE_PHONE_SECONDARY", "+63 900 000 0002"),
     socials: {
-      linkedin: "https://linkedin.com",
-      github: "https://github.com",
-      x: "https://x.com",
-      facebook: "https://facebook.com"
+      linkedin: envValue("VITE_SOCIAL_LINKEDIN", "https://linkedin.com"),
+      github: envValue("VITE_SOCIAL_GITHUB", "https://github.com"),
+      x: envValue("VITE_SOCIAL_X", "https://x.com"),
+      facebook: envValue("VITE_SOCIAL_FACEBOOK", "https://facebook.com")
     }
   },
   project: {
@@ -78,6 +86,12 @@ export const portfolioConfig: PortfolioConfig = {
   },
   roles: {
     presets: [
+      {
+        id: "basic",
+        label: "Basic Default",
+        description: "Complete baseline CV including all active experiences, projects, skills, and credentials.",
+        defaultTags: []
+      },
       {
         id: "developer",
         label: "Software Developer",
