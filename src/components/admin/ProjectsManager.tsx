@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
-import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power, ChevronUp, ChevronDown } from 'lucide-react';
-import { AppStatus, ProjectItem, ProjectOrigin } from '../../types';
+import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power, ChevronUp, ChevronDown, Pin } from 'lucide-react';
+import {
+  AppStatus,
+  DEFAULT_PROJECT_TAGS,
+  MAX_PINNED_PROJECTS,
+  ProjectItem,
+  ProjectOrigin,
+} from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 
 interface ProjectsManagerProps {
@@ -22,7 +28,8 @@ interface ProjectFormState {
   githubUrl: string;
   techStack: string;
   bullets: string;
-  tags: string;
+  presetTags: string[];
+  customTags: string;
   isActive: boolean;
 }
 
@@ -40,7 +47,8 @@ const emptyForm: ProjectFormState = {
   githubUrl: '',
   techStack: '',
   bullets: '',
-  tags: '',
+  presetTags: [],
+  customTags: '',
   isActive: true,
 };
 
@@ -63,6 +71,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const pinnedCount = projects.filter((p) => p.isPinned).length;
+
   const openCreate = () => {
     setEditingId(null);
     setForm(emptyForm);
@@ -72,6 +82,21 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
 
   const openEdit = (p: ProjectItem) => {
     setEditingId(p.id);
+    const presetMap = new Map<string, string>(
+      DEFAULT_PROJECT_TAGS.map((tag) => [tag.toLowerCase(), tag])
+    );
+    const matchedPresets: string[] = [];
+    const remainingCustom: string[] = [];
+
+    for (const rawTag of p.tags) {
+      const canonical = presetMap.get(rawTag.trim().toLowerCase());
+      if (canonical) {
+        if (!matchedPresets.includes(canonical)) matchedPresets.push(canonical);
+      } else if (rawTag.trim()) {
+        remainingCustom.push(rawTag.trim());
+      }
+    }
+
     setForm({
       title: p.title,
       subtitle: p.subtitle,
@@ -86,11 +111,24 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       githubUrl: p.githubUrl || '',
       techStack: toCsv(p.techStack),
       bullets: p.bullets.join('\n'),
-      tags: toCsv(p.tags),
+      presetTags: matchedPresets,
+      customTags: toCsv(remainingCustom),
       isActive: p.isActive,
     });
     setError(null);
     setShowForm(true);
+  };
+
+  const togglePresetTag = (tag: string) => {
+    setForm((prev) => {
+      const exists = prev.presetTags.includes(tag);
+      return {
+        ...prev,
+        presetTags: exists
+          ? prev.presetTags.filter((t) => t !== tag)
+          : [...prev.presetTags, tag],
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -98,6 +136,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     if (!form.title.trim()) return;
     setIsSubmitting(true);
     setError(null);
+
+    const seenTags = new Set<string>();
+    const mergedTags: string[] = [];
+    for (const tag of [...form.presetTags, ...fromCsv(form.customTags)]) {
+      const key = tag.toLowerCase();
+      if (!seenTags.has(key)) {
+        seenTags.add(key);
+        mergedTags.push(tag);
+      }
+    }
 
     const payload: Omit<ProjectItem, 'id'> = {
       title: form.title.trim(),
@@ -113,7 +161,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       githubUrl: form.githubUrl.trim() || undefined,
       techStack: fromCsv(form.techStack),
       bullets: fromLines(form.bullets),
-      tags: fromCsv(form.tags),
+      tags: mergedTags,
       isActive: form.isActive,
     };
 
@@ -155,6 +203,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     }
   };
 
+  const handleTogglePin = async (p: ProjectItem) => {
+    setError(null);
+    const res = await dataService.toggleProjectPin(p.id, !p.isPinned);
+    if (!res.ok) {
+      setError(res.reason || 'Failed to update pin state.');
+      return;
+    }
+    await onRefresh();
+  };
+
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this project permanently from Supabase?')) return;
     setError(null);
@@ -172,10 +230,12 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
         <div>
           <h4 className="font-bold text-sm text-fg-primary flex items-center gap-2">
             <Layers className="w-4 h-4" />
-            <span>Projects Manager ({projects.length})</span>
+            <span>
+              Projects Manager ({projects.length}) • Pinned {pinnedCount}/{MAX_PINNED_PROJECTS}
+            </span>
           </h4>
           <p className="text-xs text-fg-muted">
-            Create, edit, toggle Active/Inactive app status, or remove portfolio projects in Supabase.
+            Create, edit, tag, pin (up to {MAX_PINNED_PROJECTS}), toggle Active/Inactive status, or remove portfolio projects in Supabase.
           </p>
         </div>
         <button
@@ -315,14 +375,40 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               />
             </div>
             <div>
-              <label className="block text-fg-secondary font-semibold mb-1">Filter Tags (comma-separated)</label>
+              <label className="block text-fg-secondary font-semibold mb-1">Custom Tags (comma-separated)</label>
               <input
                 type="text"
-                value={form.tags}
-                onChange={(e) => setForm({ ...form, tags: e.target.value })}
-                placeholder="web, developer, fullstack"
+                value={form.customTags}
+                onChange={(e) => setForm({ ...form, customTags: e.target.value })}
+                placeholder="Web, Fullstack, Backend"
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-fg-secondary font-semibold mb-1.5">
+              Default Project Tags (only selected tags are displayed publicly)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {DEFAULT_PROJECT_TAGS.map((tag) => {
+                const selected = form.presetTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => togglePresetTag(tag)}
+                    aria-pressed={selected}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                      selected
+                        ? 'border-accent-bg bg-accent-bg text-accent-fg'
+                        : 'border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:border-border-strong'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -377,6 +463,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-fg-primary">{p.title}</span>
+                  {p.isPinned && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-accent-bg text-fg-primary">
+                      Pinned
+                    </span>
+                  )}
                   <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-border-default bg-bg-surface text-fg-secondary">
                     {isInactiveApp ? 'Inactive' : 'Active'}
                   </span>
@@ -417,6 +508,18 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                   title="Move down"
                 >
                   <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTogglePin(p)}
+                  className={`p-1.5 rounded-lg border transition ${
+                    p.isPinned
+                      ? 'border-accent-bg bg-accent-bg text-accent-fg'
+                      : 'border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface'
+                  }`}
+                  title={p.isPinned ? 'Unpin project' : 'Pin project'}
+                >
+                  <Pin className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
