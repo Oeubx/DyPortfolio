@@ -37,8 +37,11 @@ export function resolvePersonalContact(
     name: personal.name,
     location: personal.location,
     portfolioUrl: personal.portfolioUrl || '',
-    titles: personal.titles,
-    bio: personal.bio,
+    titles:
+      settings?.heroTitles && settings.heroTitles.length > 0
+        ? settings.heroTitles
+        : personal.titles,
+    bio: pickValue(settings?.heroBio, personal.bio),
     emailProfessional: pickValue(settings?.emailProfessional, personal.emailProfessional),
     emailPersonal: pickValue(settings?.emailPersonal, personal.emailPersonal),
     phonePrimary: pickValue(settings?.phonePrimary, personal.phonePrimary || ''),

@@ -89,7 +89,7 @@ export const portfolioConfig: PortfolioConfig = {
       {
         id: "basic",
         label: "Basic Default",
-        description: "Complete baseline CV including all active experiences, projects, skills, and credentials.",
+        description: "Complete baseline Resume including all active experiences, projects, skills, and credentials.",
         defaultTags: []
       },
       {

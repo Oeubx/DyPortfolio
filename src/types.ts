@@ -1,4 +1,14 @@
 export const MAX_PINNED_EXPERIENCES = 3;
+export const MAX_PINNED_PROJECTS = 4;
+
+export const DEFAULT_PROJECT_TAGS = [
+  'AI-Assisted',
+  'Manually Made',
+  'FlutterFlow',
+  'Commissioned',
+  'Personally Made',
+  'Academic Project',
+] as const;
 
 export type ResumePageMode = 'one-page' | 'auto';
 
@@ -44,6 +54,7 @@ export interface ProjectItem {
   installUrl?: string;
   demoVideoUrl?: string;
   tags: string[];
+  isPinned?: boolean;
   isActive: boolean;
 }
 
@@ -122,6 +133,8 @@ export const COMMISSION_STATUS_OPTIONS: Array<{
 ];
 
 export interface ContactSettings {
+  heroTitles?: string[];
+  heroBio?: string;
   emailProfessional?: string;
   emailPersonal?: string;
   phonePrimary?: string;

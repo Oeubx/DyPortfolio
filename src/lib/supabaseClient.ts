@@ -9,6 +9,7 @@ import {
   LanguageItem,
   LookingForOption,
   MAX_PINNED_EXPERIENCES,
+  MAX_PINNED_PROJECTS,
   PersonalDetailItem,
   ProficiencyTier,
   ProjectItem,
@@ -77,6 +78,7 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
     installUrl: item.install_url ? String(item.install_url) : undefined,
     demoVideoUrl: item.demo_video_url ? String(item.demo_video_url) : undefined,
     tags,
+    isPinned: Boolean(item.is_pinned),
     isActive: Boolean(item.is_active),
   };
 }
@@ -100,7 +102,15 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
       ? rawCommissions
       : null;
 
+  const rawTitles = Array.isArray(row.hero_titles)
+    ? (row.hero_titles as unknown[])
+        .map((t) => (typeof t === 'string' ? t.trim() : ''))
+        .filter(Boolean)
+    : [];
+
   return {
+    heroTitles: rawTitles.length > 0 ? rawTitles : undefined,
+    heroBio: clean(row.hero_bio),
     emailProfessional: clean(row.email_professional),
     emailPersonal: clean(row.email_personal),
     phonePrimary: clean(row.phone_primary),
@@ -150,11 +160,17 @@ export const dataService = {
       return trimmed.length > 0 ? trimmed : null;
     };
 
+    const cleanedTitles = (settings.heroTitles || [])
+      .map((t) => t.trim())
+      .filter(Boolean);
+
     const { data, error } = await client
       .from('contact_settings')
       .upsert(
         {
           id: 'default',
+          hero_titles: cleanedTitles.length > 0 ? cleanedTitles : null,
+          hero_bio: clean(settings.heroBio),
           email_professional: clean(settings.emailProfessional),
           email_personal: clean(settings.emailPersonal),
           phone_primary: clean(settings.phonePrimary),
@@ -288,7 +304,8 @@ export const dataService = {
 
     const projects = rows
       .filter((item) => item.category === 'project')
-      .map(mapProjectRow);
+      .map(mapProjectRow)
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
     return { experiences, projects };
   },
@@ -312,7 +329,8 @@ export const dataService = {
 
     const projects = rows
       .filter((item) => item.category === 'project')
-      .map(mapProjectRow);
+      .map(mapProjectRow)
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
     return { experiences, projects };
   },
@@ -338,6 +356,7 @@ export const dataService = {
         install_url: project.installUrl || null,
         demo_video_url: project.demoVideoUrl || null,
         tags: project.tags,
+        is_pinned: Boolean(project.isPinned),
         is_active: project.isActive,
       })
       .select('*')
@@ -364,6 +383,7 @@ export const dataService = {
     if (project.installUrl !== undefined) patch.install_url = project.installUrl || null;
     if (project.demoVideoUrl !== undefined) patch.demo_video_url = project.demoVideoUrl || null;
     if (project.tags !== undefined) patch.tags = project.tags;
+    if (project.isPinned !== undefined) patch.is_pinned = project.isPinned;
     if (project.isActive !== undefined) patch.is_active = project.isActive;
 
     const { data, error } = await client
@@ -382,6 +402,46 @@ export const dataService = {
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
     return true;
+  },
+
+  async toggleProjectPin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
+    const client = requireSupabase();
+
+    try {
+      if (nextPinned) {
+        const { count, error: countError } = await client
+          .from('resume_items')
+          .select('id', { count: 'exact', head: true })
+          .eq('category', 'project')
+          .eq('is_pinned', true)
+          .neq('id', id);
+
+        if (countError) {
+          return { ok: false, reason: countError.message };
+        }
+        if ((count ?? 0) >= MAX_PINNED_PROJECTS) {
+          return {
+            ok: false,
+            reason: `Maximum of ${MAX_PINNED_PROJECTS} pinned projects reached. Unpin a project first.`,
+          };
+        }
+      }
+
+      const { error } = await client
+        .from('resume_items')
+        .update({ is_pinned: nextPinned })
+        .eq('id', id);
+
+      if (error) {
+        return { ok: false, reason: error.message };
+      }
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        reason: err instanceof Error ? err.message : 'Failed to update pinned project.',
+      };
+    }
   },
 
   // --- EXPERIENCES CRUD ---

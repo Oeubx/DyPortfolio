@@ -10,9 +10,9 @@ import {
   Layers,
   Briefcase,
   User,
-  Mail,
-  KeyRound,
-  Clock,
+  Lock,
+  Eye,
+  EyeOff,
   Contact,
 } from 'lucide-react';
 import {
@@ -59,14 +59,7 @@ type AdminTab =
   | 'avatar'
   | 'analytics';
 
-function formatRemaining(expiresAt: number | null): string {
-  if (!expiresAt) return '';
-  const diffMs = Math.max(0, expiresAt - Date.now());
-  const totalMins = Math.floor(diffMs / 60000);
-  const hours = Math.floor(totalMins / 60);
-  const mins = totalMins % 60;
-  return `${hours}h ${mins}m left`;
-}
+const DEFAULT_ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
 
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
@@ -84,10 +77,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const {
     user,
     isAdminAuthorized,
-    otpExpiresAt,
     isConfigured,
-    sendAdminOtp,
-    verifyAdminOtp,
+    signInWithPassword,
     signOut,
   } = useAuth();
 
@@ -95,13 +86,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [adminProjects, setAdminProjects] = useState<ProjectItem[]>(projects);
   const [adminExperiences, setAdminExperiences] = useState<ExperienceItem[]>(experiences);
 
-  // Email OTP Auth Gate state
-  const [emailInput, setEmailInput] = useState<string>(user?.email || '');
-  const [otpInput, setOtpInput] = useState<string>('');
-  const [otpSent, setOtpSent] = useState<boolean>(false);
+  // Supabase Email + Password Auth Gate state
+  const [emailInput, setEmailInput] = useState<string>(user?.email || DEFAULT_ADMIN_EMAIL);
+  const [passwordInput, setPasswordInput] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const loadAdminItems = useCallback(async () => {
     if (!isAdminAuthorized) return;
@@ -128,33 +118,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthLoading(true);
-    setAuthError(null);
-    setAuthNotice(null);
-    try {
-      await sendAdminOtp(emailInput);
-      setOtpSent(true);
-      setAuthNotice(`6-digit OTP sent to ${emailInput.trim()}. Valid for 12 hours once verified.`);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Failed to send OTP.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
+  const handlePasswordSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await verifyAdminOtp(emailInput, otpInput);
-      setOtpInput('');
-      setOtpSent(false);
-      setAuthNotice(null);
+      await signInWithPassword(emailInput, passwordInput);
+      setPasswordInput('');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Invalid or expired OTP code.');
+      setAuthError(err instanceof Error ? err.message : 'Invalid email or password.');
     } finally {
       setAuthLoading(false);
     }
@@ -195,15 +167,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="font-bold text-sm sm:text-base text-fg-primary flex flex-wrap items-center gap-2"
               >
                 <span>Admin Management Portal</span>
-                {isAdminAuthorized && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-bg-elevated border border-border-default text-fg-primary">
-                    <Clock className="w-3 h-3" />
-                    <span>{formatRemaining(otpExpiresAt)}</span>
-                  </span>
-                )}
               </h3>
               <p className="text-xs text-fg-muted truncate">
-                Full Supabase portfolio control protected by Email OTP (12-hour session).
+                Full Supabase portfolio control protected by Supabase Admin Authentication.
               </p>
             </div>
           </div>
@@ -218,18 +184,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           </button>
         </div>
 
-        {/* Email OTP Auth Barrier */}
+        {/* Supabase Password Auth Barrier */}
         {!isAdminAuthorized ? (
           <div className="p-6 sm:p-10 max-w-md w-full mx-auto my-auto space-y-5 overflow-y-auto">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-full border border-border-default flex items-center justify-center mx-auto text-fg-primary bg-bg-surface">
-                {otpSent ? <KeyRound className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
+                <Lock className="w-5 h-5" />
               </div>
               <h4 className="font-bold text-lg text-fg-primary">
-                Admin OTP Verification
+                Admin Sign In
               </h4>
               <p className="text-xs text-fg-muted leading-relaxed">
-                Sign in with your designated admin email to receive a 6-digit OTP code. Once verified, this session stays unlocked for 12 hours.
+                Sign in with your Supabase admin email and password to manage portfolio content.
               </p>
             </div>
 
@@ -237,8 +203,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               <div className="p-4 rounded-xl border border-status-error/40 bg-status-error/10 text-xs text-status-error text-center">
                 Supabase is not configured. Set <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code>, and <code>VITE_ADMIN_EMAIL</code> in your environment.
               </div>
-            ) : !otpSent ? (
-              <form onSubmit={handleSendOtp} className="space-y-3 text-xs">
+            ) : (
+              <form onSubmit={handlePasswordSignIn} className="space-y-3 text-xs">
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
                     Admin Email Address
@@ -254,41 +220,29 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   />
                 </div>
 
-                {authError && (
-                  <p className="text-status-error font-medium">{authError}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent-bg text-accent-fg font-bold hover:bg-accent-hover transition shadow-sm disabled:opacity-50"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>{authLoading ? 'Sending OTP...' : 'Send 6-Digit OTP'}</span>
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-3 text-xs">
-                {authNotice && (
-                  <div className="p-3 rounded-xl border border-border-default bg-bg-surface text-fg-secondary">
-                    {authNotice}
-                  </div>
-                )}
-
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    6-Digit OTP Code
+                    Password
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    value={otpInput}
-                    onChange={(e) => setOtpInput(e.target.value)}
-                    placeholder="123456"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-border-default bg-bg-surface text-fg-primary font-mono tracking-widest text-center text-base"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="Enter admin password"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute inset-y-0 right-0 px-3 inline-flex items-center text-fg-muted hover:text-fg-primary transition"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 {authError && (
@@ -300,31 +254,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   disabled={authLoading}
                   className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent-bg text-accent-fg font-bold hover:bg-accent-hover transition shadow-sm disabled:opacity-50"
                 >
-                  <KeyRound className="w-4 h-4" />
-                  <span>{authLoading ? 'Verifying...' : 'Verify & Unlock (12h)'}</span>
+                  <Lock className="w-4 h-4" />
+                  <span>{authLoading ? 'Signing in...' : 'Sign In'}</span>
                 </button>
-
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtpInput('');
-                      setAuthError(null);
-                    }}
-                    className="text-fg-muted hover:text-fg-primary transition"
-                  >
-                    Change email
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authLoading}
-                    onClick={handleSendOtp}
-                    className="text-fg-secondary hover:text-fg-primary font-semibold transition"
-                  >
-                    Resend code
-                  </button>
-                </div>
               </form>
             )}
           </div>
