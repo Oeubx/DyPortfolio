@@ -41,8 +41,8 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-[max(3.5rem,env(safe-area-inset-bottom))] space-y-10">
         {/* SECTION 1: ABOUT ME */}
         <section aria-labelledby="footer-about-me-heading" className="space-y-6">
-          {/* Header Row: Name (left) & Download Default CV (far right) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Header Row: Name (left) & Download Default Resume + Dynamic Resume callout (right) */}
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted mb-1">
                 About Me
@@ -56,36 +56,27 @@ export const Footer: React.FC<FooterProps> = ({
               </a>
             </div>
 
-            <button
-              type="button"
-              onClick={onQuickDownload}
-              title="Download default CV containing all details"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm self-start sm:self-auto"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Default CV</span>
-            </button>
-          </div>
-
-          {/* Dynamic Resume Callout */}
-          <div className="p-4 rounded-xl border border-border-default bg-bg-surface/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <p className="text-fg-secondary leading-relaxed">
-              Get only what you need — filter my portfolio and tailor a single-page CV at{' '}
-              <a
-                href="#resume"
-                className="font-semibold text-fg-primary underline underline-offset-4 hover:opacity-80 transition"
+            <div className="flex flex-col items-start sm:items-end gap-1.5">
+              <button
+                type="button"
+                onClick={onQuickDownload}
+                title="Download default Resume containing all details"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition shadow-sm"
               >
-                Dynamic Resume
-              </a>
-              .
-            </p>
-            <a
-              href="#resume"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-border-default bg-bg-primary text-fg-primary font-semibold hover:bg-bg-surface hover:border-border-strong transition shrink-0 self-start sm:self-auto"
-            >
-              <span>Dynamic Resume</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
+                <Download className="w-4 h-4" />
+                <span>Download Default Resume</span>
+              </button>
+              <p className="text-[11px] text-fg-muted sm:text-right leading-relaxed">
+                Get only what you need — tailor a single-page Resume at{' '}
+                <a
+                  href="#resume"
+                  className="font-semibold text-fg-primary underline underline-offset-4 hover:opacity-80 transition"
+                >
+                  Dynamic Resume
+                </a>
+                .
+              </p>
+            </div>
           </div>
 
           {/* Lower Grid: View Other Details & Contact */}
@@ -129,7 +120,7 @@ export const Footer: React.FC<FooterProps> = ({
                       className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
                     >
                       <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span>Pro Email</span>
+                      <span>Professional Email</span>
                     </a>
                     <a
                       href={`mailto:${personal.emailPersonal}`}
@@ -253,15 +244,15 @@ export const Footer: React.FC<FooterProps> = ({
           className="pt-8 border-t border-border-default space-y-6"
         >
           <div className="rounded-xl border border-border-default bg-bg-surface/40 overflow-hidden">
-            <button
-              id="footer-project-heading"
-              type="button"
-              onClick={() => setIsProjectOpen((prev) => !prev)}
-              aria-expanded={isProjectOpen}
-              aria-controls="footer-project-details"
-              className="w-full px-5 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-bg-surface transition"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <button
+                id="footer-project-heading"
+                type="button"
+                onClick={() => setIsProjectOpen((prev) => !prev)}
+                aria-expanded={isProjectOpen}
+                aria-controls="footer-project-details"
+                className="flex flex-wrap items-center gap-2 text-xs text-left hover:opacity-80 transition"
+              >
                 <span className="font-semibold uppercase tracking-wider text-fg-muted">
                   About This Project
                 </span>
@@ -271,32 +262,45 @@ export const Footer: React.FC<FooterProps> = ({
                 <span className="font-bold text-fg-primary">
                   {project.name}
                 </span>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 text-fg-secondary shrink-0 transition-transform duration-200 ${
-                  isProjectOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
+              </button>
 
-            {isProjectOpen && (
-              <div
-                id="footer-project-details"
-                className="px-5 pb-5 pt-3 border-t border-border-default space-y-3 text-xs"
-              >
-                <p className="text-fg-secondary leading-relaxed max-w-3xl">
-                  {project.description}
-                </p>
+              <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={project.repositoryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary font-semibold hover:bg-bg-surface hover:border-border-strong transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-bg-primary text-fg-primary text-xs font-semibold hover:bg-bg-surface hover:border-border-strong transition"
                 >
                   <Github className="w-3.5 h-3.5" />
                   <span>View Repository</span>
                   <ExternalLink className="w-3 h-3 text-fg-muted" />
                 </a>
+
+                <button
+                  type="button"
+                  onClick={() => setIsProjectOpen((prev) => !prev)}
+                  aria-expanded={isProjectOpen}
+                  aria-controls="footer-project-details"
+                  aria-label={isProjectOpen ? 'Minimize project details' : 'Expand project details'}
+                  className="inline-flex items-center justify-center p-1.5 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                      isProjectOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {isProjectOpen && (
+              <div
+                id="footer-project-details"
+                className="px-5 pb-5 pt-3 border-t border-border-default text-xs"
+              >
+                <p className="text-fg-secondary leading-relaxed max-w-3xl">
+                  {project.description}
+                </p>
               </div>
             )}
           </div>
