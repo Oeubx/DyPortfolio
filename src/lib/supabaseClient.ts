@@ -102,7 +102,15 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
       ? rawCommissions
       : null;
 
+  const rawTitles = Array.isArray(row.hero_titles)
+    ? (row.hero_titles as unknown[])
+        .map((t) => (typeof t === 'string' ? t.trim() : ''))
+        .filter(Boolean)
+    : [];
+
   return {
+    heroTitles: rawTitles.length > 0 ? rawTitles : undefined,
+    heroBio: clean(row.hero_bio),
     emailProfessional: clean(row.email_professional),
     emailPersonal: clean(row.email_personal),
     phonePrimary: clean(row.phone_primary),
@@ -152,11 +160,17 @@ export const dataService = {
       return trimmed.length > 0 ? trimmed : null;
     };
 
+    const cleanedTitles = (settings.heroTitles || [])
+      .map((t) => t.trim())
+      .filter(Boolean);
+
     const { data, error } = await client
       .from('contact_settings')
       .upsert(
         {
           id: 'default',
+          hero_titles: cleanedTitles.length > 0 ? cleanedTitles : null,
+          hero_bio: clean(settings.heroBio),
           email_professional: clean(settings.emailProfessional),
           email_personal: clean(settings.emailPersonal),
           phone_primary: clean(settings.phonePrimary),

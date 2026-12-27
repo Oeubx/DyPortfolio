@@ -19,6 +19,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   contactSettings,
   onRefresh,
 }) => {
+  // Home Profile (Titles & Bio)
+  const [heroTitlesText, setHeroTitlesText] = useState(
+    (contactSettings?.heroTitles || []).join('\n')
+  );
+  const [heroBio, setHeroBio] = useState(contactSettings?.heroBio || '');
+
   // Home Banner 1: Looking For (OJT / INTERNSHIP / WORK)
   const [lookingForEnabled, setLookingForEnabled] = useState(
     Boolean(contactSettings?.lookingForEnabled)
@@ -60,6 +66,9 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setHeroTitlesText((contactSettings?.heroTitles || []).join('\n'));
+    setHeroBio(contactSettings?.heroBio || '');
+
     setLookingForEnabled(Boolean(contactSettings?.lookingForEnabled));
     setLookingForStatus(contactSettings?.lookingForStatus ?? null);
     setLookingForNote(contactSettings?.lookingForNote || '');
@@ -87,7 +96,14 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setError(null);
 
     try {
+      const parsedHeroTitles = heroTitlesText
+        .split('\n')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
       await dataService.upsertContactSettings({
+        heroTitles: parsedHeroTitles,
+        heroBio,
         emailProfessional,
         emailPersonal,
         phonePrimary,
@@ -133,6 +149,42 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
       </div>
 
       <form onSubmit={handleSave} className="space-y-6 text-xs">
+        {/* SECTION 0: HOME PROFILE (TITLES & BIO) */}
+        <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
+          <div>
+            <h5 className="font-bold text-fg-primary">Home Profile (Titles & Bio)</h5>
+            <p className="text-[11px] text-fg-muted mt-0.5">
+              Customize the roles/titles and bio displayed on the Home hero. Leave blank to fall back to defaults in <code>portfolio.config.ts</code>.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-fg-secondary mb-1">
+                Titles / Roles (one per line)
+              </label>
+              <textarea
+                rows={3}
+                value={heroTitlesText}
+                onChange={(e) => setHeroTitlesText(e.target.value)}
+                placeholder={defaults.titles.join('\n')}
+                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-fg-secondary mb-1">
+                Bio Narrative
+              </label>
+              <textarea
+                rows={3}
+                value={heroBio}
+                onChange={(e) => setHeroBio(e.target.value)}
+                placeholder={defaults.bio}
+                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* SECTION A: DUAL HOME STATUS BANNERS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Banner 1: LOOKING FOR */}

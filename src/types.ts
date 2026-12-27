@@ -133,6 +133,8 @@ export const COMMISSION_STATUS_OPTIONS: Array<{
 ];
 
 export interface ContactSettings {
+  heroTitles?: string[];
+  heroBio?: string;
   emailProfessional?: string;
   emailPersonal?: string;
   phonePrimary?: string;
