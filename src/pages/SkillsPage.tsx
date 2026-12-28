@@ -9,25 +9,34 @@ interface SkillsPageProps {
 
 type TierFilter = 'all' | ProficiencyTier;
 
-const SkillTierMeter: React.FC<{ tier: ProficiencyTier }> = ({ tier }) => {
-  const { level, label } = PROFICIENCY_TIER_META[tier];
+const SkillTierMeter: React.FC<{ tier: ProficiencyTier; experienceDuration?: string }> = ({
+  tier,
+  experienceDuration,
+}) => {
+  const { level, label, experienceLabel } = PROFICIENCY_TIER_META[tier];
+  const durationText = (experienceDuration || '').trim() || experienceLabel;
 
   return (
-    <div className="flex items-center gap-2 shrink-0">
-      <div className="flex items-center gap-1" aria-label={`Proficiency level: ${label}`}>
-        {[1, 2, 3].map((step) => (
-          <span
-            key={step}
-            className={`w-2.5 h-2.5 rounded-sm border ${
-              step <= level
-                ? 'bg-accent-bg border-accent-bg'
-                : 'bg-transparent border-border-strong'
-            }`}
-          />
-        ))}
+    <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1" aria-label={`Proficiency level: ${label}`}>
+          {[1, 2, 3].map((step) => (
+            <span
+              key={step}
+              className={`w-2.5 h-2.5 rounded-sm border ${
+                step <= level
+                  ? 'bg-accent-bg border-accent-bg'
+                  : 'bg-transparent border-border-strong'
+              }`}
+            />
+          ))}
+        </div>
+        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-default text-fg-secondary bg-bg-surface">
+          {label}
+        </span>
       </div>
-      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-default text-fg-secondary bg-bg-surface">
-        {label}
+      <span className="text-[10px] font-medium text-fg-muted">
+        {durationText}
       </span>
     </div>
   );
@@ -75,11 +84,26 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
     }));
   }, [filteredSkills]);
 
-  const filterOptions: Array<{ id: TierFilter; label: string; count: number }> = [
+  const filterOptions: Array<{ id: TierFilter; label: string; hint?: string; count: number }> = [
     { id: 'all', label: 'All Tiers', count: tierCounts.all },
-    { id: 'proficient', label: 'Proficient', count: tierCounts.proficient },
-    { id: 'sufficient', label: 'Sufficient', count: tierCounts.sufficient },
-    { id: 'introductory', label: 'Introductory', count: tierCounts.introductory },
+    {
+      id: 'proficient',
+      label: 'Proficient',
+      hint: PROFICIENCY_TIER_META.proficient.experienceLabel,
+      count: tierCounts.proficient,
+    },
+    {
+      id: 'sufficient',
+      label: 'Sufficient',
+      hint: PROFICIENCY_TIER_META.sufficient.experienceLabel,
+      count: tierCounts.sufficient,
+    },
+    {
+      id: 'introductory',
+      label: 'Introductory',
+      hint: PROFICIENCY_TIER_META.introductory.experienceLabel,
+      count: tierCounts.introductory,
+    },
   ];
 
   const innerContent = (
@@ -107,6 +131,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
               <button
                 key={option.id}
                 type="button"
+                title={option.hint ? `${option.label} — ${option.hint}` : option.label}
                 onClick={() => setSelectedTier(option.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5 ${
                   selectedTier === option.id
@@ -115,6 +140,11 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
                 }`}
               >
                 <span>{option.label}</span>
+                {option.hint && (
+                  <span className="hidden sm:inline text-[10px] opacity-75">
+                    • {option.hint}
+                  </span>
+                )}
                 <span className="text-[10px] font-mono opacity-75">({option.count})</span>
               </button>
             ))}
@@ -153,7 +183,10 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
                           </div>
                         )}
                       </div>
-                      <SkillTierMeter tier={item.tier} />
+                      <SkillTierMeter
+                        tier={item.tier}
+                        experienceDuration={item.experienceDuration}
+                      />
                     </div>
                   ))}
                 </div>
