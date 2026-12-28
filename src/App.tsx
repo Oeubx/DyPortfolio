@@ -52,22 +52,23 @@ export default function App() {
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   const footerWrapperRef = useRef<HTMLDivElement | null>(null);
 
-  const loadPortfolioData = useCallback(async () => {
+  const loadPortfolioData = useCallback(async (forceRefresh = false) => {
     setLoadError(null);
     try {
-      const [resumeData, loadedLanguages, loadedSkills, certs, details, loadedContacts, avatarUrl] =
-        await Promise.all([
-          dataService.getResumeItems(),
-          dataService.getLanguages(),
-          dataService.getSkillItems(),
-          dataService.getCertificates(),
-          dataService.getPersonalDetails(),
-          dataService.getContactSettings(),
-          dataService.getProfileAvatarUrl(),
-        ]);
+      const snapshot = await dataService.getPortfolioSnapshot({ forceRefresh });
+      const {
+        experiences: loadedExperiences,
+        projects: loadedProjects,
+        languages: loadedLanguages,
+        skillItems: loadedSkills,
+        certificates: certs,
+        personalDetails: details,
+        contactSettings: loadedContacts,
+        avatarUrl,
+      } = snapshot;
 
-      setExperiences(resumeData.experiences);
-      setProjects(resumeData.projects);
+      setExperiences(loadedExperiences);
+      setProjects(loadedProjects);
       setLanguages(loadedLanguages);
       setSkillItems(loadedSkills);
       setCertificates(certs);
@@ -321,7 +322,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       setIsLoading(true);
-                      loadPortfolioData();
+                      loadPortfolioData(true);
                     }}
                     className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
                   >
@@ -403,7 +404,7 @@ export default function App() {
             personalDetails={personalDetails}
             contactSettings={contactSettings}
             avatarUrl={profileAvatarUrl}
-            onRefreshData={loadPortfolioData}
+            onRefreshData={() => loadPortfolioData(true)}
           />
         </div>
       </AuthProvider>

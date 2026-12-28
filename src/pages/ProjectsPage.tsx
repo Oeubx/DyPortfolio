@@ -11,6 +11,7 @@ type OriginFilter = 'all' | ProjectOrigin;
 const ORIGIN_LABELS: Record<ProjectOrigin, string> = {
   commissioned: 'Commissioned',
   personal: 'Personally Made',
+  co_developer: 'Co-developer',
 };
 
 type ResolvedVideoSource =

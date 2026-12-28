@@ -2,9 +2,11 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
   AppStatus,
   CertificateItem,
+  CommissionPricingTier,
   CommissionStatusOption,
   ContactSettings,
   DownloadLogEntry,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   LookingForOption,
@@ -16,6 +18,81 @@ import {
   ProjectOrigin,
   SkillItem,
 } from '../types';
+
+export interface PortfolioSnapshot {
+  experiences: ExperienceItem[];
+  projects: ProjectItem[];
+  education: EducationItem[];
+  languages: LanguageItem[];
+  skillItems: SkillItem[];
+  certificates: CertificateItem[];
+  personalDetails: PersonalDetailItem[];
+  contactSettings: ContactSettings | null;
+  avatarUrl: string | null;
+}
+
+const PORTFOLIO_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const PORTFOLIO_CACHE_VERSION = 'v1';
+
+interface CachedPortfolioEnvelope {
+  fetchedAt: number;
+  snapshot: PortfolioSnapshot;
+}
+
+let memorySnapshotCache: CachedPortfolioEnvelope | null = null;
+
+function getCacheStorageKey(): string {
+  return `dyportfolio_snapshot_${PORTFOLIO_CACHE_VERSION}:${supabaseUrl || 'default'}`;
+}
+
+function readCachedSnapshot(): PortfolioSnapshot | null {
+  const now = Date.now();
+  if (memorySnapshotCache && now - memorySnapshotCache.fetchedAt < PORTFOLIO_CACHE_TTL_MS) {
+    return memorySnapshotCache.snapshot;
+  }
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(getCacheStorageKey());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedPortfolioEnvelope;
+    if (
+      parsed &&
+      typeof parsed.fetchedAt === 'number' &&
+      parsed.snapshot &&
+      now - parsed.fetchedAt < PORTFOLIO_CACHE_TTL_MS
+    ) {
+      memorySnapshotCache = parsed;
+      return parsed.snapshot;
+    }
+  } catch {
+    // Ignore storage read / parse failures (e.g. private browsing)
+  }
+  return null;
+}
+
+function writeCachedSnapshot(snapshot: PortfolioSnapshot): void {
+  const envelope: CachedPortfolioEnvelope = {
+    fetchedAt: Date.now(),
+    snapshot,
+  };
+  memorySnapshotCache = envelope;
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(getCacheStorageKey(), JSON.stringify(envelope));
+  } catch {
+    // Ignore quota or storage unavailability
+  }
+}
+
+function clearCachedSnapshot(): void {
+  memorySnapshotCache = null;
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(getCacheStorageKey());
+  } catch {
+    // Ignore storage unavailability
+  }
+}
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -46,10 +123,25 @@ function mapExperienceRow(item: Record<string, unknown>): ExperienceItem {
     title: String(item.title || ''),
     company: String(item.subtitle || ''),
     location: String(item.location || ''),
+    employmentType: item.employment_type ? String(item.employment_type) : undefined,
     startDate: String(item.start_date || ''),
     endDate: String(item.end_date || ''),
     isCurrent: Boolean(item.is_current),
     isPinned: Boolean(item.is_pinned),
+    bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
+    tags: Array.isArray(item.tags) ? (item.tags as string[]) : [],
+    isActive: Boolean(item.is_active),
+  };
+}
+
+function mapEducationRow(item: Record<string, unknown>): EducationItem {
+  return {
+    id: String(item.id),
+    degree: String(item.title || ''),
+    institution: String(item.subtitle || ''),
+    location: item.location ? String(item.location) : undefined,
+    startDate: item.start_date ? String(item.start_date) : undefined,
+    endDate: item.end_date ? String(item.end_date) : undefined,
     bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
     tags: Array.isArray(item.tags) ? (item.tags as string[]) : [],
     isActive: Boolean(item.is_active),
@@ -61,6 +153,9 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
   const techStack = Array.isArray(item.tech_stack) && item.tech_stack.length > 0
     ? (item.tech_stack as string[])
     : tags;
+  const rawOrigin = String(item.project_origin || 'personal');
+  const origin: ProjectOrigin =
+    rawOrigin === 'commissioned' || rawOrigin === 'co_developer' ? rawOrigin : 'personal';
 
   return {
     id: String(item.id),
@@ -69,7 +164,8 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
     description: item.app_description ? String(item.app_description) : undefined,
     iconUrl: item.app_icon_url ? String(item.app_icon_url) : undefined,
     appStatus: item.app_status === 'inactive' ? ('inactive' as AppStatus) : ('active' as AppStatus),
-    origin: (item.project_origin as ProjectOrigin) || 'personal',
+    origin,
+    role: item.project_role ? String(item.project_role) : undefined,
     clientOrContext: item.client_context ? String(item.client_context) : undefined,
     techStack,
     bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
@@ -108,6 +204,24 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
         .filter(Boolean)
     : [];
 
+  const rawPricingTiers: CommissionPricingTier[] = Array.isArray(row.commission_pricing_tiers)
+    ? (row.commission_pricing_tiers as unknown[])
+        .map((entry, idx) => {
+          if (!entry || typeof entry !== 'object') return null;
+          const obj = entry as Record<string, unknown>;
+          const label = clean(obj.label);
+          const price = clean(obj.price);
+          if (!label || !price) return null;
+          return {
+            id: clean(obj.id) || `tier-${idx + 1}`,
+            label,
+            price,
+            description: clean(obj.description),
+          } as CommissionPricingTier;
+        })
+        .filter((t): t is CommissionPricingTier => t !== null)
+    : [];
+
   return {
     heroTitles: rawTitles.length > 0 ? rawTitles : undefined,
     heroBio: clean(row.hero_bio),
@@ -129,10 +243,53 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
     commissionsStatus,
     commissionsNote: clean(row.commissions_note),
     commissionsContactUrl: clean(row.commissions_contact_url),
+    commissionPricingEnabled: Boolean(row.commission_pricing_enabled),
+    commissionPricingTitle: clean(row.commission_pricing_title),
+    commissionPricingNote: clean(row.commission_pricing_note),
+    commissionPricingContactUrl: clean(row.commission_pricing_contact_url),
+    commissionPricingTiers: rawPricingTiers.length > 0 ? rawPricingTiers : undefined,
   };
 }
 
 export const dataService = {
+  invalidatePortfolioCache(): void {
+    clearCachedSnapshot();
+  },
+
+  async getPortfolioSnapshot(options?: { forceRefresh?: boolean }): Promise<PortfolioSnapshot> {
+    if (!options?.forceRefresh) {
+      const cached = readCachedSnapshot();
+      if (cached) {
+        return cached;
+      }
+    }
+
+    const [resumeData, languages, skillItems, certificates, personalDetails, contactSettings, avatarUrl] =
+      await Promise.all([
+        this.getResumeItems(),
+        this.getLanguages(),
+        this.getSkillItems(),
+        this.getCertificates(),
+        this.getPersonalDetails(),
+        this.getContactSettings(),
+        this.getProfileAvatarUrl(),
+      ]);
+
+    const snapshot: PortfolioSnapshot = {
+      experiences: resumeData.experiences,
+      projects: resumeData.projects,
+      education: resumeData.education,
+      languages,
+      skillItems,
+      certificates,
+      personalDetails,
+      contactSettings,
+      avatarUrl,
+    };
+
+    writeCachedSnapshot(snapshot);
+    return snapshot;
+  },
   async getContactSettings(): Promise<ContactSettings | null> {
     if (!supabase) return null;
 
@@ -164,6 +321,15 @@ export const dataService = {
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const cleanedTiers = (settings.commissionPricingTiers || [])
+      .map((tier, idx) => ({
+        id: (tier.id || `tier-${idx + 1}`).trim(),
+        label: tier.label.trim(),
+        price: tier.price.trim(),
+        description: clean(tier.description) || undefined,
+      }))
+      .filter((t) => t.label.length > 0 && t.price.length > 0);
+
     const { data, error } = await client
       .from('contact_settings')
       .upsert(
@@ -187,6 +353,11 @@ export const dataService = {
           commissions_status: settings.commissionsStatus || null,
           commissions_note: clean(settings.commissionsNote),
           commissions_contact_url: clean(settings.commissionsContactUrl),
+          commission_pricing_enabled: Boolean(settings.commissionPricingEnabled),
+          commission_pricing_title: clean(settings.commissionPricingTitle),
+          commission_pricing_note: clean(settings.commissionPricingNote),
+          commission_pricing_contact_url: clean(settings.commissionPricingContactUrl),
+          commission_pricing_tiers: cleanedTiers.length > 0 ? cleanedTiers : null,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }
@@ -198,6 +369,7 @@ export const dataService = {
       throw new Error(`Failed to save contact settings: ${error.message}`);
     }
 
+    clearCachedSnapshot();
     return mapContactSettingsRow(data as Record<string, unknown>);
   },
 
@@ -249,6 +421,7 @@ export const dataService = {
       throw new Error(`Failed to save avatar URL to profile: ${updateErr.message}`);
     }
 
+    clearCachedSnapshot();
     return avatarUrl;
   },
 
@@ -267,6 +440,8 @@ export const dataService = {
     if (updateErr) {
       throw new Error(`Failed to reset avatar URL: ${updateErr.message}`);
     }
+
+    clearCachedSnapshot();
   },
 
   async reorderTableItems(
@@ -282,9 +457,14 @@ export const dataService = {
           .eq('id', id)
       )
     );
+    clearCachedSnapshot();
   },
 
-  async getResumeItems(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
+  async getResumeItems(): Promise<{
+    experiences: ExperienceItem[];
+    projects: ProjectItem[];
+    education: EducationItem[];
+  }> {
     const client = requireSupabase();
     const { data, error } = await client
       .from('resume_items')
@@ -307,7 +487,11 @@ export const dataService = {
       .map(mapProjectRow)
       .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
-    return { experiences, projects };
+    const education = rows
+      .filter((item) => item.category === 'education')
+      .map(mapEducationRow);
+
+    return { experiences, projects, education };
   },
 
   async getAllResumeItemsAdmin(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
@@ -348,6 +532,7 @@ export const dataService = {
         app_icon_url: project.iconUrl || null,
         app_status: project.appStatus || 'active',
         project_origin: project.origin || 'personal',
+        project_role: project.role || null,
         client_context: project.clientOrContext || null,
         tech_stack: project.techStack,
         description: project.bullets,
@@ -363,6 +548,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
     return mapProjectRow(data as Record<string, unknown>);
   },
 
@@ -375,6 +561,7 @@ export const dataService = {
     if (project.iconUrl !== undefined) patch.app_icon_url = project.iconUrl || null;
     if (project.appStatus !== undefined) patch.app_status = project.appStatus;
     if (project.origin !== undefined) patch.project_origin = project.origin;
+    if (project.role !== undefined) patch.project_role = project.role || null;
     if (project.clientOrContext !== undefined) patch.client_context = project.clientOrContext || null;
     if (project.techStack !== undefined) patch.tech_stack = project.techStack;
     if (project.bullets !== undefined) patch.description = project.bullets;
@@ -394,6 +581,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
     return mapProjectRow(data as Record<string, unknown>);
   },
 
@@ -401,6 +589,7 @@ export const dataService = {
     const client = requireSupabase();
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
@@ -435,6 +624,7 @@ export const dataService = {
       if (error) {
         return { ok: false, reason: error.message };
       }
+      clearCachedSnapshot();
       return { ok: true };
     } catch (err) {
       return {
@@ -454,6 +644,7 @@ export const dataService = {
         title: exp.title,
         subtitle: exp.company || null,
         location: exp.location || null,
+        employment_type: exp.employmentType || null,
         start_date: exp.startDate || null,
         end_date: exp.endDate || null,
         is_current: exp.isCurrent,
@@ -466,6 +657,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
     return mapExperienceRow(data as Record<string, unknown>);
   },
 
@@ -475,6 +667,7 @@ export const dataService = {
     if (exp.title !== undefined) patch.title = exp.title;
     if (exp.company !== undefined) patch.subtitle = exp.company || null;
     if (exp.location !== undefined) patch.location = exp.location || null;
+    if (exp.employmentType !== undefined) patch.employment_type = exp.employmentType || null;
     if (exp.startDate !== undefined) patch.start_date = exp.startDate || null;
     if (exp.endDate !== undefined) patch.end_date = exp.endDate || null;
     if (exp.isCurrent !== undefined) patch.is_current = exp.isCurrent;
@@ -491,6 +684,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
     return mapExperienceRow(data as Record<string, unknown>);
   },
 
@@ -498,6 +692,7 @@ export const dataService = {
     const client = requireSupabase();
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
@@ -532,6 +727,7 @@ export const dataService = {
       if (error) {
         return { ok: false, reason: error.message };
       }
+      clearCachedSnapshot();
       return { ok: true };
     } catch (err) {
       return {
@@ -558,6 +754,7 @@ export const dataService = {
       track: item.track,
       name: item.name,
       tier: item.tier as ProficiencyTier,
+      experienceDuration: item.experience_duration || undefined,
       note: item.note || undefined,
       tags: item.tags || [],
       isVisible: item.is_visible,
@@ -572,6 +769,7 @@ export const dataService = {
         track: lang.track,
         name: lang.name,
         tier: lang.tier,
+        experience_duration: lang.experienceDuration || null,
         note: lang.note || null,
         tags: lang.tags,
         is_visible: lang.isVisible,
@@ -580,12 +778,14 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
 
     return {
       id: data.id,
       track: data.track,
       name: data.name,
       tier: data.tier as ProficiencyTier,
+      experienceDuration: data.experience_duration || undefined,
       note: data.note || undefined,
       tags: data.tags || [],
       isVisible: data.is_visible,
@@ -598,30 +798,35 @@ export const dataService = {
     if (lang.track !== undefined) patch.track = lang.track;
     if (lang.name !== undefined) patch.name = lang.name;
     if (lang.tier !== undefined) patch.tier = lang.tier;
+    if (lang.experienceDuration !== undefined) patch.experience_duration = lang.experienceDuration || null;
     if (lang.note !== undefined) patch.note = lang.note || null;
     if (lang.tags !== undefined) patch.tags = lang.tags;
     if (lang.isVisible !== undefined) patch.is_visible = lang.isVisible;
 
     const { error } = await client.from('languages').update(patch).eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
   async updateLanguageTier(id: string, tier: ProficiencyTier): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('languages').update({ tier }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async toggleLanguageVisibility(id: string, isVisible: boolean): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('languages').update({ is_visible: isVisible }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deleteLanguage(id: string): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('languages').delete().eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
@@ -642,6 +847,7 @@ export const dataService = {
       name: item.name,
       category: item.category,
       tier: item.tier as ProficiencyTier,
+      experienceDuration: item.experience_duration || undefined,
       note: item.note || undefined,
       tags: item.tags || [],
       isVisible: item.is_visible,
@@ -656,6 +862,7 @@ export const dataService = {
         name: skill.name,
         category: skill.category,
         tier: skill.tier,
+        experience_duration: skill.experienceDuration || null,
         note: skill.note || null,
         tags: skill.tags,
         is_visible: skill.isVisible,
@@ -664,12 +871,14 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
 
     return {
       id: data.id,
       name: data.name,
       category: data.category,
       tier: data.tier as ProficiencyTier,
+      experienceDuration: data.experience_duration || undefined,
       note: data.note || undefined,
       tags: data.tags || [],
       isVisible: data.is_visible,
@@ -682,30 +891,35 @@ export const dataService = {
     if (skill.name !== undefined) patch.name = skill.name;
     if (skill.category !== undefined) patch.category = skill.category;
     if (skill.tier !== undefined) patch.tier = skill.tier;
+    if (skill.experienceDuration !== undefined) patch.experience_duration = skill.experienceDuration || null;
     if (skill.note !== undefined) patch.note = skill.note || null;
     if (skill.tags !== undefined) patch.tags = skill.tags;
     if (skill.isVisible !== undefined) patch.is_visible = skill.isVisible;
 
     const { error } = await client.from('skills').update(patch).eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
   async updateSkillItemTier(id: string, tier: ProficiencyTier): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('skills').update({ tier }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async toggleSkillItemVisibility(id: string, isVisible: boolean): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('skills').update({ is_visible: isVisible }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deleteSkillItem(id: string): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('skills').delete().eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
@@ -769,6 +983,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
 
     return {
       id: data.id,
@@ -816,12 +1031,14 @@ export const dataService = {
 
     const { error } = await client.from('certificates').update(patch).eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
   async toggleCertificateVisibility(id: string, isVisible: boolean): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('certificates').update({ is_visible: isVisible }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
@@ -849,6 +1066,7 @@ export const dataService = {
       }
     }
 
+    clearCachedSnapshot();
     return true;
   },
 
@@ -887,6 +1105,7 @@ export const dataService = {
       .single();
 
     if (error) throw error;
+    clearCachedSnapshot();
 
     return {
       id: data.id,
@@ -907,18 +1126,21 @@ export const dataService = {
 
     const { error } = await client.from('personal_details').update(patch).eq('id', id);
     if (error) throw error;
+    clearCachedSnapshot();
     return true;
   },
 
   async togglePersonalDetailVisibility(id: string, isVisible: boolean): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('personal_details').update({ is_visible: isVisible }).eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deletePersonalDetail(id: string): Promise<boolean> {
     const client = requireSupabase();
     const { error } = await client.from('personal_details').delete().eq('id', id);
+    if (!error) clearCachedSnapshot();
     return !error;
   },
 
