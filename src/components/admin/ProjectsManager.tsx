@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
-import { Plus, Edit3, Trash2, Eye, EyeOff, Layers, Power, ChevronUp, ChevronDown, Pin } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  Plus,
+  Edit3,
+  Trash2,
+  Eye,
+  EyeOff,
+  Layers,
+  Power,
+  ChevronUp,
+  ChevronDown,
+  Pin,
+} from 'lucide-react';
 import {
   AppStatus,
   DEFAULT_PROJECT_TAGS,
@@ -8,6 +19,14 @@ import {
   ProjectOrigin,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { TagInputWithNLP } from './TagInputWithNLP';
+import {
+  normalizeTags,
+  validateOptionalUrl,
+  validateRequiredText,
+} from '../../lib/adminValidation';
+import { suggestTagsFromText } from '../../lib/tagSuggester';
 
 interface ProjectsManagerProps {
   projects: ProjectItem[];
@@ -21,6 +40,7 @@ interface ProjectFormState {
   iconUrl: string;
   appStatus: AppStatus;
   origin: ProjectOrigin;
+  role: string;
   clientOrContext: string;
   liveUrl: string;
   installUrl: string;
@@ -29,7 +49,7 @@ interface ProjectFormState {
   techStack: string;
   bullets: string;
   presetTags: string[];
-  customTags: string;
+  nlpTags: string[];
   isActive: boolean;
 }
 
@@ -40,6 +60,7 @@ const emptyForm: ProjectFormState = {
   iconUrl: '',
   appStatus: 'active',
   origin: 'personal',
+  role: '',
   clientOrContext: '',
   liveUrl: '',
   installUrl: '',
@@ -48,7 +69,7 @@ const emptyForm: ProjectFormState = {
   techStack: '',
   bullets: '',
   presetTags: [],
-  customTags: '',
+  nlpTags: [],
   isActive: true,
 };
 
@@ -64,19 +85,51 @@ const fromLines = (str: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+type ConfirmAction =
+  | { type: 'delete'; project: ProjectItem }
+  | { type: 'pin'; project: ProjectItem; nextPinned: boolean };
+
 export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRefresh }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectFormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const pinnedCount = projects.filter((p) => p.isPinned).length;
+
+  const nlpSourceText = useMemo(
+    () =>
+      [
+        form.title,
+        form.subtitle,
+        form.description,
+        form.role,
+        form.clientOrContext,
+        form.techStack,
+        form.bullets,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    [
+      form.title,
+      form.subtitle,
+      form.description,
+      form.role,
+      form.clientOrContext,
+      form.techStack,
+      form.bullets,
+    ]
+  );
 
   const openCreate = () => {
     setEditingId(null);
     setForm(emptyForm);
     setError(null);
+    setStatusMessage(null);
     setShowForm(true);
   };
 
@@ -86,14 +139,14 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       DEFAULT_PROJECT_TAGS.map((tag) => [tag.toLowerCase(), tag])
     );
     const matchedPresets: string[] = [];
-    const remainingCustom: string[] = [];
+    const remainingTags: string[] = [];
 
     for (const rawTag of p.tags) {
       const canonical = presetMap.get(rawTag.trim().toLowerCase());
       if (canonical) {
         if (!matchedPresets.includes(canonical)) matchedPresets.push(canonical);
       } else if (rawTag.trim()) {
-        remainingCustom.push(rawTag.trim());
+        remainingTags.push(rawTag.trim());
       }
     }
 
@@ -104,6 +157,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       iconUrl: p.iconUrl || '',
       appStatus: p.appStatus ?? 'active',
       origin: p.origin ?? 'personal',
+      role: p.role || '',
       clientOrContext: p.clientOrContext || '',
       liveUrl: p.liveUrl || '',
       installUrl: p.installUrl || '',
@@ -112,10 +166,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       techStack: toCsv(p.techStack),
       bullets: p.bullets.join('\n'),
       presetTags: matchedPresets,
-      customTags: toCsv(remainingCustom),
+      nlpTags: remainingTags,
       isActive: p.isActive,
     });
     setError(null);
+    setStatusMessage(null);
     setShowForm(true);
   };
 
@@ -131,20 +186,32 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     });
   };
 
+  const validateForm = (): string | null => {
+    return (
+      validateRequiredText(form.title, 'App Name') ||
+      validateOptionalUrl(form.iconUrl, 'App Icon URL') ||
+      validateOptionalUrl(form.liveUrl, 'Website URL') ||
+      validateOptionalUrl(form.installUrl, 'Installation Link URL') ||
+      validateOptionalUrl(form.demoVideoUrl, 'Demo Video URL') ||
+      validateOptionalUrl(form.githubUrl, 'GitHub URL')
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
+    setStatusMessage(null);
 
-    const seenTags = new Set<string>();
-    const mergedTags: string[] = [];
-    for (const tag of [...form.presetTags, ...fromCsv(form.customTags)]) {
-      const key = tag.toLowerCase();
-      if (!seenTags.has(key)) {
-        seenTags.add(key);
-        mergedTags.push(tag);
-      }
+    let mergedTags = normalizeTags([...form.presetTags, ...form.nlpTags]);
+    if (mergedTags.length === 0) {
+      mergedTags = suggestTagsFromText({ text: nlpSourceText, context: 'project' });
     }
 
     const payload: Omit<ProjectItem, 'id'> = {
@@ -154,6 +221,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       iconUrl: form.iconUrl.trim() || undefined,
       appStatus: form.appStatus,
       origin: form.origin,
+      role: form.role.trim() || undefined,
       clientOrContext: form.clientOrContext.trim() || undefined,
       liveUrl: form.liveUrl.trim() || undefined,
       installUrl: form.installUrl.trim() || undefined,
@@ -168,8 +236,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     try {
       if (editingId) {
         await dataService.updateProject(editingId, payload);
+        setStatusMessage(`Updated project "${payload.title}".`);
       } else {
         await dataService.addProject(payload);
+        setStatusMessage(`Created project "${payload.title}".`);
       }
       setShowForm(false);
       setEditingId(null);
@@ -184,8 +254,12 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
 
   const handleToggleVisible = async (p: ProjectItem) => {
     setError(null);
+    setStatusMessage(null);
     try {
       await dataService.updateProject(p.id, { isActive: !p.isActive });
+      setStatusMessage(
+        `"${p.title}" is now ${!p.isActive ? 'visible on' : 'hidden from'} the portfolio.`
+      );
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update visibility.');
@@ -194,33 +268,64 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
 
   const handleToggleAppStatus = async (p: ProjectItem) => {
     setError(null);
+    setStatusMessage(null);
     const nextStatus: AppStatus = (p.appStatus ?? 'active') === 'active' ? 'inactive' : 'active';
     try {
       await dataService.updateProject(p.id, { appStatus: nextStatus });
+      setStatusMessage(`"${p.title}" marked as ${nextStatus}.`);
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update app status.');
     }
   };
 
-  const handleTogglePin = async (p: ProjectItem) => {
+  const requestTogglePin = (p: ProjectItem) => {
     setError(null);
-    const res = await dataService.toggleProjectPin(p.id, !p.isPinned);
-    if (!res.ok) {
-      setError(res.reason || 'Failed to update pin state.');
+    const nextPinned = !p.isPinned;
+    if (nextPinned && pinnedCount >= MAX_PINNED_PROJECTS) {
+      setError(
+        `Maximum of ${MAX_PINNED_PROJECTS} pinned projects reached. Unpin another project first.`
+      );
       return;
     }
-    await onRefresh();
+    setPendingConfirm({ type: 'pin', project: p, nextPinned });
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this project permanently from Supabase?')) return;
+  const executeConfirmedAction = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
     setError(null);
+    setStatusMessage(null);
+
     try {
-      await dataService.deleteProject(id);
-      await onRefresh();
+      if (pendingConfirm.type === 'delete') {
+        await dataService.deleteProject(pendingConfirm.project.id);
+        if (editingId === pendingConfirm.project.id) {
+          setShowForm(false);
+          setEditingId(null);
+          setForm(emptyForm);
+        }
+        setStatusMessage(`Deleted project "${pendingConfirm.project.title}".`);
+        await onRefresh();
+      } else {
+        const res = await dataService.toggleProjectPin(
+          pendingConfirm.project.id,
+          pendingConfirm.nextPinned
+        );
+        if (!res.ok) {
+          setError(res.reason || 'Failed to update pin state.');
+        } else {
+          setStatusMessage(
+            `${pendingConfirm.nextPinned ? 'Pinned' : 'Unpinned'} "${pendingConfirm.project.title}".`
+          );
+          await onRefresh();
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete project.');
+      setError(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setConfirmBusy(false);
+      setPendingConfirm(null);
     }
   };
 
@@ -235,7 +340,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
             </span>
           </h4>
           <p className="text-xs text-fg-muted">
-            Create, edit, tag, pin (up to {MAX_PINNED_PROJECTS}), toggle Active/Inactive status, or remove portfolio projects in Supabase.
+            Create, edit, tag with NLP, pin (up to {MAX_PINNED_PROJECTS}), toggle Active/Inactive status, or remove portfolio projects in Supabase.
           </p>
         </div>
         <button
@@ -253,10 +358,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
           {error}
         </div>
       )}
+      {statusMessage && (
+        <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary font-medium">
+          {statusMessage}
+        </div>
+      )}
 
       {showForm && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3 text-xs"
         >
           <div className="font-bold uppercase tracking-wider text-fg-primary">
@@ -298,12 +409,35 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               <label className="block text-fg-secondary font-semibold mb-1">Origin</label>
               <select
                 value={form.origin}
-                onChange={(e) => setForm({ ...form, origin: e.target.value as ProjectOrigin })}
+                onChange={(e) => {
+                  const nextOrigin = e.target.value as ProjectOrigin;
+                  setForm((prev) => ({
+                    ...prev,
+                    origin: nextOrigin,
+                    role:
+                      nextOrigin === 'co_developer' && !prev.role.trim()
+                        ? 'Co-developer'
+                        : prev.role,
+                  }));
+                }}
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               >
                 <option value="personal">Personally Made</option>
                 <option value="commissioned">Commissioned</option>
+                <option value="co_developer">Co-developer</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-fg-secondary font-semibold mb-1">
+                Role / Enlistment (Optional)
+              </label>
+              <input
+                type="text"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                placeholder="e.g. Co-developer, Frontend Lead, Backend Architect"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+              />
             </div>
             <div>
               <label className="block text-fg-secondary font-semibold mb-1">Client / Context</label>
@@ -374,21 +508,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               />
             </div>
-            <div>
-              <label className="block text-fg-secondary font-semibold mb-1">Custom Tags (comma-separated)</label>
-              <input
-                type="text"
-                value={form.customTags}
-                onChange={(e) => setForm({ ...form, customTags: e.target.value })}
-                placeholder="Web, Fullstack, Backend"
-                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
-              />
-            </div>
           </div>
 
           <div>
             <label className="block text-fg-secondary font-semibold mb-1.5">
-              Default Project Tags (only selected tags are displayed publicly)
+              Project Deliverable Categories (displayed as filter pills)
             </label>
             <div className="flex flex-wrap gap-2">
               {DEFAULT_PROJECT_TAGS.map((tag) => {
@@ -411,6 +535,15 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               })}
             </div>
           </div>
+
+          <TagInputWithNLP
+            label="Additional Tags (NLP Auto-Suggested — Editable)"
+            tags={form.nlpTags}
+            onChange={(next) => setForm((prev) => ({ ...prev, nlpTags: next }))}
+            sourceText={nlpSourceText}
+            context="project"
+            autoPopulate={!editingId}
+          />
 
           <div>
             <label className="block text-fg-secondary font-semibold mb-1">App Description</label>
@@ -463,6 +596,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-fg-primary">{p.title}</span>
+                  {p.role && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold border border-border-default bg-bg-surface text-fg-secondary">
+                      {p.role}
+                    </span>
+                  )}
                   {p.isPinned && (
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-accent-bg text-fg-primary">
                       Pinned
@@ -511,7 +649,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleTogglePin(p)}
+                  onClick={() => requestTogglePin(p)}
                   className={`p-1.5 rounded-lg border transition ${
                     p.isPinned
                       ? 'border-accent-bg bg-accent-bg text-accent-fg'
@@ -547,7 +685,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(p.id)}
+                  onClick={() => setPendingConfirm({ type: 'delete', project: p })}
                   className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
                   title="Delete project"
                 >
@@ -558,6 +696,35 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
           );
         })}
       </div>
+
+      <ConfirmModal
+        isOpen={pendingConfirm !== null}
+        title={
+          pendingConfirm?.type === 'delete'
+            ? `Delete "${pendingConfirm.project.title}"?`
+            : pendingConfirm?.nextPinned
+            ? `Pin "${pendingConfirm.project.title}"?`
+            : `Unpin "${pendingConfirm?.project.title}"?`
+        }
+        description={
+          pendingConfirm?.type === 'delete'
+            ? 'This will permanently delete the project from Supabase. This action cannot be undone.'
+            : pendingConfirm?.nextPinned
+            ? 'Pinned projects are highlighted at the top of the Featured Projects section.'
+            : 'This project will return to standard ordering in Featured Projects.'
+        }
+        confirmLabel={
+          pendingConfirm?.type === 'delete'
+            ? 'Delete Permanently'
+            : pendingConfirm?.nextPinned
+            ? 'Pin Project'
+            : 'Unpin Project'
+        }
+        variant={pendingConfirm?.type === 'delete' ? 'danger' : 'default'}
+        isLoading={confirmBusy}
+        onConfirm={executeConfirmedAction}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 };

@@ -1,7 +1,25 @@
-import React, { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronUp, Edit3, Eye, EyeOff, Pin, Plus, Trash2 } from 'lucide-react';
-import { ExperienceItem, MAX_PINNED_EXPERIENCES } from '../../types';
+import React, { useMemo, useState } from 'react';
+import {
+  Briefcase,
+  ChevronDown,
+  ChevronUp,
+  Edit3,
+  Eye,
+  EyeOff,
+  Pin,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import {
+  EMPLOYMENT_TYPE_OPTIONS,
+  ExperienceItem,
+  MAX_PINNED_EXPERIENCES,
+} from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { TagInputWithNLP } from './TagInputWithNLP';
+import { normalizeTags, validateRequiredText } from '../../lib/adminValidation';
+import { suggestTagsFromText } from '../../lib/tagSuggester';
 
 interface ExperiencesManagerProps {
   experiences: ExperienceItem[];
@@ -12,11 +30,12 @@ interface ExperienceFormState {
   title: string;
   company: string;
   location: string;
+  employmentType: string;
   startDate: string;
   endDate: string;
   isCurrent: boolean;
   bullets: string;
-  tags: string;
+  tags: string[];
   isActive: boolean;
 }
 
@@ -24,13 +43,18 @@ const emptyForm: ExperienceFormState = {
   title: '',
   company: '',
   location: '',
+  employmentType: '',
   startDate: '',
   endDate: '',
   isCurrent: false,
   bullets: '',
-  tags: '',
+  tags: [],
   isActive: true,
 };
+
+type ConfirmAction =
+  | { type: 'delete'; exp: ExperienceItem }
+  | { type: 'pin'; exp: ExperienceItem; nextPinned: boolean };
 
 export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
   experiences,
@@ -41,13 +65,25 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
   const [form, setForm] = useState<ExperienceFormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const pinnedCount = experiences.filter((e) => e.isPinned).length;
+
+  const nlpSourceText = useMemo(
+    () =>
+      [form.title, form.company, form.location, form.employmentType, form.bullets]
+        .filter(Boolean)
+        .join(' '),
+    [form.title, form.company, form.location, form.employmentType, form.bullets]
+  );
 
   const openCreate = () => {
     setEditingId(null);
     setForm(emptyForm);
     setError(null);
+    setStatusMessage(null);
     setShowForm(true);
   };
 
@@ -57,27 +93,41 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
       title: exp.title,
       company: exp.company,
       location: exp.location,
+      employmentType: exp.employmentType || '',
       startDate: exp.startDate,
       endDate: exp.endDate,
       isCurrent: exp.isCurrent,
       bullets: exp.bullets.join('\n'),
-      tags: exp.tags.join(', '),
+      tags: exp.tags || [],
       isActive: exp.isActive,
     });
     setError(null);
+    setStatusMessage(null);
     setShowForm(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
+    const titleError = validateRequiredText(form.title, 'Role / Title');
+    if (titleError) {
+      setError(titleError);
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
+    setStatusMessage(null);
+
+    let finalTags = normalizeTags(form.tags);
+    if (finalTags.length === 0) {
+      finalTags = suggestTagsFromText({ text: nlpSourceText, context: 'experience' });
+    }
 
     const payload: Omit<ExperienceItem, 'id'> = {
       title: form.title.trim(),
       company: form.company.trim(),
       location: form.location.trim(),
+      employmentType: form.employmentType.trim() || undefined,
       startDate: form.startDate.trim(),
       endDate: form.isCurrent ? 'Present' : form.endDate.trim(),
       isCurrent: form.isCurrent,
@@ -85,18 +135,17 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
-      tags: form.tags
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      tags: finalTags,
       isActive: form.isActive,
     };
 
     try {
       if (editingId) {
         await dataService.updateExperience(editingId, payload);
+        setStatusMessage(`Updated experience "${payload.title}".`);
       } else {
         await dataService.addExperience(payload);
+        setStatusMessage(`Created experience "${payload.title}".`);
       }
       setShowForm(false);
       setEditingId(null);
@@ -109,34 +158,67 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
     }
   };
 
-  const handleTogglePin = async (exp: ExperienceItem) => {
+  const requestTogglePin = (exp: ExperienceItem) => {
     setError(null);
-    const res = await dataService.toggleExperiencePin(exp.id, !exp.isPinned);
-    if (!res.ok) {
-      setError(res.reason || 'Failed to update pin state.');
+    const nextPinned = !exp.isPinned;
+    if (nextPinned && pinnedCount >= MAX_PINNED_EXPERIENCES) {
+      setError(
+        `Maximum of ${MAX_PINNED_EXPERIENCES} pinned experiences reached. Unpin another item first.`
+      );
       return;
     }
-    await onRefresh();
+    setPendingConfirm({ type: 'pin', exp, nextPinned });
   };
 
   const handleToggleVisible = async (exp: ExperienceItem) => {
     setError(null);
+    setStatusMessage(null);
     try {
       await dataService.updateExperience(exp.id, { isActive: !exp.isActive });
+      setStatusMessage(
+        `"${exp.title}" is now ${!exp.isActive ? 'visible on' : 'hidden from'} the portfolio.`
+      );
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to toggle visibility.');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this experience entry permanently?')) return;
+  const executeConfirmedAction = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
     setError(null);
+    setStatusMessage(null);
+
     try {
-      await dataService.deleteExperience(id);
-      await onRefresh();
+      if (pendingConfirm.type === 'delete') {
+        await dataService.deleteExperience(pendingConfirm.exp.id);
+        if (editingId === pendingConfirm.exp.id) {
+          setShowForm(false);
+          setEditingId(null);
+          setForm(emptyForm);
+        }
+        setStatusMessage(`Deleted experience "${pendingConfirm.exp.title}".`);
+        await onRefresh();
+      } else {
+        const res = await dataService.toggleExperiencePin(
+          pendingConfirm.exp.id,
+          pendingConfirm.nextPinned
+        );
+        if (!res.ok) {
+          setError(res.reason || 'Failed to update pin state.');
+        } else {
+          setStatusMessage(
+            `${pendingConfirm.nextPinned ? 'Pinned' : 'Unpinned'} "${pendingConfirm.exp.title}".`
+          );
+          await onRefresh();
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete experience.');
+      setError(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setConfirmBusy(false);
+      setPendingConfirm(null);
     }
   };
 
@@ -151,7 +233,7 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
             </span>
           </h4>
           <p className="text-xs text-fg-muted">
-            Add, edit, pin (up to 3), hide, or remove career experiences in Supabase.
+            Add, edit, set employment type, pin (up to {MAX_PINNED_EXPERIENCES}), hide, or remove career experiences in Supabase.
           </p>
         </div>
         <button
@@ -169,10 +251,16 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
           {error}
         </div>
       )}
+      {statusMessage && (
+        <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary font-medium">
+          {statusMessage}
+        </div>
+      )}
 
       {showForm && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3 text-xs"
         >
           <div className="font-bold uppercase tracking-wider text-fg-primary">
@@ -200,21 +288,26 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
               />
             </div>
             <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Employment Type</label>
+              <select
+                value={form.employmentType}
+                onChange={(e) => setForm({ ...form, employmentType: e.target.value })}
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              >
+                <option value="">Not specified</option>
+                {EMPLOYMENT_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-fg-secondary font-semibold mb-1">Location</label>
               <input
                 type="text"
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
-              />
-            </div>
-            <div>
-              <label className="block text-fg-secondary font-semibold mb-1">Tags (comma-separated)</label>
-              <input
-                type="text"
-                value={form.tags}
-                onChange={(e) => setForm({ ...form, tags: e.target.value })}
-                placeholder="developer, frontend, backend"
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               />
             </div>
@@ -240,6 +333,14 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
               />
             </div>
           </div>
+
+          <TagInputWithNLP
+            tags={form.tags}
+            onChange={(next) => setForm((prev) => ({ ...prev, tags: next }))}
+            sourceText={nlpSourceText}
+            context="experience"
+            autoPopulate={!editingId}
+          />
 
           <div>
             <label className="block text-fg-secondary font-semibold mb-1">Achievement Bullets (one per line)</label>
@@ -291,6 +392,11 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-fg-primary">{exp.title}</span>
+                {exp.employmentType && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-border-default bg-bg-surface text-fg-secondary">
+                    {exp.employmentType}
+                  </span>
+                )}
                 {exp.isPinned && (
                   <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border border-accent-bg text-fg-primary">
                     Pinned
@@ -338,7 +444,7 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => handleTogglePin(exp)}
+                onClick={() => requestTogglePin(exp)}
                 className={`p-1.5 rounded-lg border transition ${
                   exp.isPinned
                     ? 'border-accent-bg bg-accent-bg text-accent-fg'
@@ -366,7 +472,7 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => handleDelete(exp.id)}
+                onClick={() => setPendingConfirm({ type: 'delete', exp })}
                 className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
                 title="Delete experience"
               >
@@ -376,6 +482,35 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
           </div>
         ))}
       </div>
+
+      <ConfirmModal
+        isOpen={pendingConfirm !== null}
+        title={
+          pendingConfirm?.type === 'delete'
+            ? `Delete "${pendingConfirm.exp.title}"?`
+            : pendingConfirm?.nextPinned
+            ? `Pin "${pendingConfirm.exp.title}"?`
+            : `Unpin "${pendingConfirm?.exp.title}"?`
+        }
+        description={
+          pendingConfirm?.type === 'delete'
+            ? 'This will permanently remove this experience entry from Supabase. This cannot be undone.'
+            : pendingConfirm?.nextPinned
+            ? 'Pinned roles are spotlighted at the top of the Experiences section.'
+            : 'This role will move back to the standard career timeline.'
+        }
+        confirmLabel={
+          pendingConfirm?.type === 'delete'
+            ? 'Delete Permanently'
+            : pendingConfirm?.nextPinned
+            ? 'Pin Experience'
+            : 'Unpin Experience'
+        }
+        variant={pendingConfirm?.type === 'delete' ? 'danger' : 'default'}
+        isLoading={confirmBusy}
+        onConfirm={executeConfirmedAction}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 };
