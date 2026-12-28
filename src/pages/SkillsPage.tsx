@@ -13,30 +13,16 @@ const SkillTierMeter: React.FC<{ tier: ProficiencyTier; experienceDuration?: str
   tier,
   experienceDuration,
 }) => {
-  const { level, label, experienceLabel } = PROFICIENCY_TIER_META[tier];
+  const { label, experienceLabel } = PROFICIENCY_TIER_META[tier];
   const durationText = (experienceDuration || '').trim() || experienceLabel;
 
   return (
-    <div className="flex flex-col items-end gap-1 shrink-0">
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1" aria-label={`Proficiency level: ${label}`}>
-          {[1, 2, 3].map((step) => (
-            <span
-              key={step}
-              className={`w-2.5 h-2.5 rounded-sm border ${
-                step <= level
-                  ? 'bg-accent-bg border-accent-bg'
-                  : 'bg-transparent border-border-strong'
-              }`}
-            />
-          ))}
-        </div>
-        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-default text-fg-secondary bg-bg-surface">
-          {label}
-        </span>
-      </div>
-      <span className="text-[10px] font-medium text-fg-muted">
+    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+      <span className="text-[11px] font-medium text-fg-muted whitespace-nowrap">
         {durationText}
+      </span>
+      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-border-default text-fg-secondary bg-bg-surface whitespace-nowrap">
+        {label}
       </span>
     </div>
   );
