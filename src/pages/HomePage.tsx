@@ -6,7 +6,11 @@ import {
   Mail,
 } from 'lucide-react';
 import { portfolioConfig } from '../../portfolio.config';
-import { COMMISSION_STATUS_OPTIONS, ContactSettings } from '../types';
+import {
+  COMMISSION_STATUS_OPTIONS,
+  ContactSettings,
+  DEFAULT_COMMISSION_PRICING_TIERS,
+} from '../types';
 import { resolvePersonalContact } from '../lib/contactSettings';
 import { ProfileAvatar } from '../components/common/ProfileAvatar';
 
@@ -35,6 +39,19 @@ export const HomePage: React.FC<HomePageProps> = ({
     contactSettings?.commissionsEnabled && contactSettings?.commissionsStatus
   );
   const hasActiveBanner = showLookingFor || showCommissions;
+
+  const showCommissionPricing = Boolean(contactSettings?.commissionPricingEnabled);
+  const commissionPricingTiers =
+    contactSettings?.commissionPricingTiers && contactSettings.commissionPricingTiers.length > 0
+      ? contactSettings.commissionPricingTiers
+      : DEFAULT_COMMISSION_PRICING_TIERS;
+  const commissionPricingTitle =
+    contactSettings?.commissionPricingTitle || 'Minimum System Commission Pricing';
+  const commissionPricingNote =
+    contactSettings?.commissionPricingNote ||
+    'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.';
+  const commissionPricingContactUrl =
+    contactSettings?.commissionPricingContactUrl || contactSettings?.commissionsContactUrl;
 
   const commissionMeta = COMMISSION_STATUS_OPTIONS.find(
     (opt) => opt.value === contactSettings?.commissionsStatus
@@ -170,6 +187,56 @@ export const HomePage: React.FC<HomePageProps> = ({
           <p className="text-base sm:text-lg text-fg-secondary max-w-2xl mx-auto mb-8 leading-relaxed">
             {personal.bio}
           </p>
+        )}
+
+        {/* 3.5. Configurable Commission Pricing / Rates (before Quick Jump) */}
+        {showCommissionPricing && commissionPricingTiers.length > 0 && (
+          <div className="max-w-3xl mx-auto mb-8 p-5 sm:p-6 rounded-2xl border border-border-default bg-bg-surface/50 text-left space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-1">
+                  Commission Rates
+                </p>
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-fg-primary">
+                  {commissionPricingTitle}
+                </h2>
+              </div>
+              {renderBannerContactLink(commissionPricingContactUrl, 'Contact Me')}
+            </div>
+
+            <div
+              className={`grid grid-cols-1 gap-3 ${
+                commissionPricingTiers.length === 1 ? '' : 'sm:grid-cols-2'
+              }`}
+            >
+              {commissionPricingTiers.map((tier) => (
+                <div
+                  key={tier.id}
+                  className="p-4 rounded-xl border border-border-default bg-bg-primary flex flex-col justify-between gap-1.5"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">
+                      {tier.label}
+                    </span>
+                    <span className="text-base sm:text-lg font-extrabold tracking-tight text-fg-primary shrink-0">
+                      {tier.price}
+                    </span>
+                  </div>
+                  {tier.description && (
+                    <p className="text-xs text-fg-secondary leading-relaxed">
+                      {tier.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {commissionPricingNote && (
+              <p className="text-xs text-fg-muted leading-relaxed">
+                {commissionPricingNote}
+              </p>
+            )}
+          </div>
         )}
 
         {/* 4. Quick Jump Options */}
