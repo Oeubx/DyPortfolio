@@ -357,7 +357,7 @@ export default function App() {
                   onDownloadTriggered={handleDownloadTriggered}
                 />
                 {/* Bottommost sentinel: auto-reveals footer when reached */}
-                <div ref={bottomSentinelRef} aria-hidden="true" className="h-2 w-full" />
+                <div ref={bottomSentinelRef} aria-hidden="true" className="h-px -mt-px w-full" />
               </main>
             )}
           </div>
@@ -365,6 +365,7 @@ export default function App() {
           {isFooterRevealed && (
             <div ref={footerWrapperRef}>
               <Footer
+                avatarUrl={profileAvatarUrl}
                 contactSettings={contactSettings}
                 onQuickDownload={handleQuickDownload}
                 onOpenAdmin={() => setIsAdminModalOpen(true)}

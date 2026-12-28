@@ -15,8 +15,10 @@ import {
 import { portfolioConfig } from '../../../portfolio.config';
 import { ContactSettings } from '../../types';
 import { resolvePersonalContact } from '../../lib/contactSettings';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface FooterProps {
+  avatarUrl?: string | null;
   contactSettings?: ContactSettings | null;
   onQuickDownload?: () => void;
   onOpenAdmin?: () => void;
@@ -25,6 +27,7 @@ interface FooterProps {
 const toTelHref = (phone: string): string => `tel:${phone.replace(/[^+\d]/g, '')}`;
 
 export const Footer: React.FC<FooterProps> = ({
+  avatarUrl,
   contactSettings,
   onQuickDownload,
   onOpenAdmin,
@@ -36,24 +39,31 @@ export const Footer: React.FC<FooterProps> = ({
   return (
     <footer
       id="footer"
-      className="border-t border-border-default bg-bg-primary transition-colors duration-200 scroll-mt-20"
+      className="border-t border-border-default bg-bg-primary transition-colors duration-200 scroll-mt-16"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-[max(3.5rem,env(safe-area-inset-bottom))] space-y-10">
         {/* SECTION 1: ABOUT ME */}
         <section aria-labelledby="footer-about-me-heading" className="space-y-6">
-          {/* Header Row: Name (left) & Download Default Resume + Dynamic Resume callout (right) */}
+          {/* Header Row: Avatar + Name (left) & Download Default Resume + Dynamic Resume callout (right) */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted mb-1">
-                About Me
-              </p>
-              <a
-                id="footer-about-me-heading"
-                href="#about"
-                className="text-xl font-bold tracking-tight text-fg-primary hover:opacity-80 transition"
-              >
-                {personal.name}
-              </a>
+            <div className="flex items-center gap-3.5">
+              <ProfileAvatar
+                size="md"
+                avatarUrl={avatarUrl}
+                name={personal.name}
+              />
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted mb-0.5">
+                  About Me
+                </p>
+                <a
+                  id="footer-about-me-heading"
+                  href="#about"
+                  className="text-xl font-bold tracking-tight text-fg-primary hover:opacity-80 transition"
+                >
+                  {personal.name}
+                </a>
+              </div>
             </div>
 
             <div className="flex flex-col items-start sm:items-end gap-1.5">
@@ -296,9 +306,9 @@ export const Footer: React.FC<FooterProps> = ({
             {isProjectOpen && (
               <div
                 id="footer-project-details"
-                className="px-5 pb-5 pt-3 border-t border-border-default text-xs"
+                className="px-5 py-4 border-t border-border-default text-xs sm:text-[13px]"
               >
-                <p className="text-fg-secondary leading-relaxed max-w-3xl">
+                <p className="text-fg-secondary leading-relaxed">
                   {project.description}
                 </p>
               </div>
