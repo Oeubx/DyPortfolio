@@ -1,8 +1,12 @@
 import React from 'react';
-import { Sun, Moon } from 'lucide-react';
+import { MoonStar, Sun } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-export const ThemeToggle: React.FC = () => {
+interface ThemeToggleProps {
+  className?: string;
+}
+
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const label = `Switch to ${isDark ? 'light' : 'dark'} mode`;
@@ -10,13 +14,43 @@ export const ThemeToggle: React.FC = () => {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
-      className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition shrink-0"
+      role="switch"
+      aria-checked={isDark}
       aria-label={label}
-      aria-pressed={isDark}
       title={label}
+      onClick={toggleTheme}
+      className={`group inline-flex items-center gap-2.5 p-1 rounded-full text-fg-secondary hover:text-fg-primary transition shrink-0 ${className}`}
     >
-      {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      <Sun
+        aria-hidden="true"
+        className={`w-4 h-4 transition-colors duration-200 ${
+          isDark ? 'text-fg-muted' : 'text-fg-primary'
+        }`}
+      />
+
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-6 w-11 items-center rounded-full border shadow-inner transition-colors duration-200 ${
+          isDark
+            ? 'border-zinc-700 bg-zinc-800'
+            : 'border-zinc-300 bg-zinc-200/90'
+        }`}
+      >
+        <span
+          className={`inline-block h-4 w-4 rounded-full border shadow-sm transition-all duration-200 ${
+            isDark
+              ? 'translate-x-[23px] border-zinc-400/50 bg-zinc-400'
+              : 'translate-x-[3px] border-zinc-200 bg-white'
+          }`}
+        />
+      </span>
+
+      <MoonStar
+        aria-hidden="true"
+        className={`w-4 h-4 transition-colors duration-200 ${
+          isDark ? 'text-fg-primary' : 'text-fg-muted'
+        }`}
+      />
     </button>
   );
 };
