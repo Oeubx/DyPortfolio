@@ -52,6 +52,11 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                         <Pin className="w-2.5 h-2.5" />
                         Pinned
                       </span>
+                      {exp.employmentType && (
+                        <span className="px-2 py-0.5 rounded-full border border-border-default bg-bg-primary text-fg-secondary text-[10px] font-semibold uppercase tracking-wider">
+                          {exp.employmentType}
+                        </span>
+                      )}
                       {exp.isCurrent && (
                         <span className="px-2 py-0.5 rounded-full bg-accent-bg text-accent-fg text-[10px] font-semibold uppercase tracking-wider">
                           Current
@@ -109,9 +114,16 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                 <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-3 h-3 rounded-full border-2 border-bg-primary bg-accent-bg" />
 
                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-2">
-                  <h3 className="font-bold text-lg text-fg-primary tracking-tight">
-                    {exp.title}
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-bold text-lg text-fg-primary tracking-tight">
+                      {exp.title}
+                    </h3>
+                    {exp.employmentType && (
+                      <span className="px-2 py-0.5 rounded-full border border-border-default bg-bg-surface text-fg-secondary text-[10px] font-semibold uppercase tracking-wider">
+                        {exp.employmentType}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 text-xs text-fg-muted font-medium">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>
