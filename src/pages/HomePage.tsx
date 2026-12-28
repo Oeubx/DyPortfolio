@@ -74,7 +74,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <section id="home" className="pt-20 pb-20 border-b border-border-default scroll-mt-20">
+    <section id="home" className="pt-20 pb-20 border-b border-border-default scroll-mt-16">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
         {/* Dual Configurable Availability Banners (hidden completely when unset/disabled) */}
         {hasActiveBanner && (

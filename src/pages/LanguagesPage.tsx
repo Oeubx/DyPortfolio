@@ -185,14 +185,14 @@ export const LanguagesPage: React.FC<LanguagesPageProps> = ({
 
   if (embedded) {
     return (
-      <div id="languages" className="pt-12 mt-12 border-t border-border-default scroll-mt-20">
+      <div id="languages" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
         {innerContent}
       </div>
     );
   }
 
   return (
-    <section id="languages" className="py-20 border-b border-border-default scroll-mt-20">
+    <section id="languages" className="py-20 border-b border-border-default scroll-mt-16">
       <div className="max-w-5xl mx-auto px-6">{innerContent}</div>
     </section>
   );

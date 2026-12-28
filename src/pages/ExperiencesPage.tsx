@@ -14,7 +14,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
   const timelineExperiences = experiences.filter((exp) => !pinnedIds.has(exp.id));
 
   return (
-    <section id="experiences" className="py-20 border-b border-border-default scroll-mt-20">
+    <section id="experiences" className="py-20 border-b border-border-default scroll-mt-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="mb-12">

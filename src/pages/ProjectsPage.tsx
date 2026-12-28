@@ -183,7 +183,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const activeDemoIsInactive = activeDemoProject?.appStatus === 'inactive';
 
   return (
-    <section id="projects" className="py-20 border-b border-border-default scroll-mt-20">
+    <section id="projects" className="py-20 border-b border-border-default scroll-mt-16">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="flex flex-col gap-6 mb-10">
