@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Award,
   ChevronDown,
@@ -13,17 +13,19 @@ import {
 } from 'lucide-react';
 import { CertificateItem } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { TagInputWithNLP } from './TagInputWithNLP';
+import {
+  normalizeTags,
+  validateOptionalUrl,
+  validateRequiredText,
+} from '../../lib/adminValidation';
+import { suggestTagsFromText } from '../../lib/tagSuggester';
 
 interface CertManagerProps {
   certificates: CertificateItem[];
   onRefresh: () => Promise<void>;
 }
-
-const fromCsv = (str: string): string[] =>
-  str
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
 
 export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefresh }) => {
   const [showForm, setShowForm] = useState(false);
@@ -32,9 +34,18 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
   const [issuer, setIssuer] = useState('');
   const [issueDate, setIssueDate] = useState('');
   const [credentialUrl, setCredentialUrl] = useState('');
-  const [tagsInput, setTagsInput] = useState('verified');
+  const [tags, setTags] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CertificateItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const nlpSourceText = useMemo(
+    () => [title, issuer, 'certificate credential'].filter(Boolean).join(' '),
+    [title, issuer]
+  );
 
   const resetForm = () => {
     setEditingId(null);
@@ -42,33 +53,31 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
     setIssuer('');
     setIssueDate('');
     setCredentialUrl('');
-    setTagsInput('verified');
+    setTags([]);
     setSelectedFile(null);
     setShowForm(false);
   };
 
   const openCreate = () => {
+    setError(null);
+    setStatusMessage(null);
     if (showForm && !editingId) {
       resetForm();
       return;
     }
-    setEditingId(null);
-    setTitle('');
-    setIssuer('');
-    setIssueDate('');
-    setCredentialUrl('');
-    setTagsInput('verified');
-    setSelectedFile(null);
+    resetForm();
     setShowForm(true);
   };
 
   const openEdit = (cert: CertificateItem) => {
+    setError(null);
+    setStatusMessage(null);
     setEditingId(cert.id);
     setTitle(cert.title);
     setIssuer(cert.issuer);
     setIssueDate(cert.issueDate || '');
     setCredentialUrl(cert.credentialUrl || '');
-    setTagsInput((cert.tags || []).join(', '));
+    setTags(cert.tags || []);
     setSelectedFile(null);
     setShowForm(true);
   };
@@ -78,11 +87,21 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
     await onRefresh();
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Delete this certificate record?')) {
-      await dataService.deleteCertificate(id);
-      if (editingId === id) resetForm();
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleteBusy(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await dataService.deleteCertificate(pendingDelete.id);
+      if (editingId === pendingDelete.id) resetForm();
+      setStatusMessage(`Deleted certificate "${pendingDelete.title}".`);
       await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete certificate.');
+    } finally {
+      setDeleteBusy(false);
+      setPendingDelete(null);
     }
   };
 
@@ -97,10 +116,25 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !issuer.trim()) return;
+    setError(null);
+    setStatusMessage(null);
 
-    const tags = fromCsv(tagsInput);
-    const normalizedTags = tags.length > 0 ? tags : ['verified'];
+    const validationErr =
+      validateRequiredText(title, 'Certificate Title') ||
+      validateRequiredText(issuer, 'Issuing Organization') ||
+      validateOptionalUrl(credentialUrl, 'Online Verification URL');
+    if (validationErr) {
+      setError(validationErr);
+      return;
+    }
+
+    let normalizedTags = normalizeTags(tags);
+    if (normalizedTags.length === 0) {
+      normalizedTags = suggestTagsFromText({ text: nlpSourceText, context: 'certificate' });
+    }
+    if (normalizedTags.length === 0) {
+      normalizedTags = ['verified'];
+    }
 
     setIsSubmitting(true);
     try {
@@ -116,6 +150,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
           },
           selectedFile || undefined
         );
+        setStatusMessage(`Updated certificate "${title.trim()}".`);
       } else {
         await dataService.addCertificate(
           {
@@ -128,13 +163,13 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
           },
           selectedFile || undefined
         );
+        setStatusMessage(`Saved certificate "${title.trim()}".`);
       }
 
       resetForm();
       await onRefresh();
     } catch (err) {
-      console.error('Failed to save certificate:', err);
-      alert('Could not save certificate.');
+      setError(err instanceof Error ? err.message : 'Could not save certificate.');
     } finally {
       setIsSubmitting(false);
     }
@@ -160,10 +195,22 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
         </button>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-lg border border-status-error/40 bg-status-error/10 text-xs text-status-error">
+          {error}
+        </div>
+      )}
+      {statusMessage && (
+        <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary font-medium">
+          {statusMessage}
+        </div>
+      )}
+
       {/* Add / Edit Certificate Form */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3"
         >
           <div className="flex items-center justify-between mb-1">
@@ -234,39 +281,32 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-fg-secondary font-semibold mb-1">
-                Tags (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="verified, cloud, developer"
-                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
+          <TagInputWithNLP
+            tags={tags}
+            onChange={setTags}
+            sourceText={nlpSourceText}
+            context="certificate"
+            autoPopulate={!editingId}
+          />
 
-            <div>
-              <label className="block text-fg-secondary font-semibold mb-1">
-                {editingId ? 'Replace Image / PDF (Optional)' : 'Certificate Image / PDF (Optional)'}
+          <div className="text-xs">
+            <label className="block text-fg-secondary font-semibold mb-1">
+              {editingId ? 'Replace Image / PDF (Optional)' : 'Certificate Image / PDF (Optional)'}
+            </label>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border-default cursor-pointer hover:bg-bg-primary transition text-fg-secondary hover:text-fg-primary shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Choose File</span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                />
               </label>
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border-default cursor-pointer hover:bg-bg-primary transition text-fg-secondary hover:text-fg-primary shrink-0">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Choose File</span>
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    className="hidden"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  />
-                </label>
-                <span className="text-fg-muted text-[11px] truncate">
-                  {selectedFile ? selectedFile.name : 'No file chosen'}
-                </span>
-              </div>
+              <span className="text-fg-muted text-[11px] truncate">
+                {selectedFile ? selectedFile.name : 'No file chosen'}
+              </span>
             </div>
           </div>
 
@@ -377,7 +417,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
 
               <button
                 type="button"
-                onClick={() => handleDelete(cert.id)}
+                onClick={() => setPendingDelete(cert)}
                 className="p-1.5 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
                 title="Delete Certificate"
               >
@@ -387,6 +427,17 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
           </div>
         ))}
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        title={pendingDelete ? `Delete "${pendingDelete.title}"?` : 'Delete certificate?'}
+        description="This will permanently delete the certificate record and any uploaded file from Supabase."
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        isLoading={deleteBusy}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 };

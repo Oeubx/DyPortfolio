@@ -2,10 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { BarChart3, RefreshCw, Calendar, User, Mail, Tag, Trash2, Download } from 'lucide-react';
 import { DownloadLogEntry } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+
+type TelemetryConfirm =
+  | { type: 'delete-one'; id: string }
+  | { type: 'clear-all'; count: number };
 
 export const AnalyticsViewer: React.FC = () => {
   const [logs, setLogs] = useState<DownloadLogEntry[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [pendingConfirm, setPendingConfirm] = useState<TelemetryConfirm | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const fetchLogs = async () => {
     setIsLoading(true);
@@ -19,23 +26,24 @@ export const AnalyticsViewer: React.FC = () => {
     }
   };
 
-  const handleDeleteLog = async (id?: string) => {
-    if (!id) return;
-    if (!window.confirm('Delete this download log entry?')) return;
-    const ok = await dataService.deleteDownloadLog(id);
-    if (ok) {
-      setLogs((prev) => prev.filter((item) => item.id !== id));
-    }
-  };
-
-  const handleClearAll = async () => {
-    if (logs.length === 0) return;
-    if (!window.confirm(`Clear all ${logs.length} download log entries? This cannot be undone.`)) {
-      return;
-    }
-    const ok = await dataService.clearDownloadLogs();
-    if (ok) {
-      setLogs([]);
+  const executeConfirm = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
+    try {
+      if (pendingConfirm.type === 'delete-one') {
+        const ok = await dataService.deleteDownloadLog(pendingConfirm.id);
+        if (ok) {
+          setLogs((prev) => prev.filter((item) => item.id !== pendingConfirm.id));
+        }
+      } else {
+        const ok = await dataService.clearDownloadLogs();
+        if (ok) {
+          setLogs([]);
+        }
+      }
+    } finally {
+      setConfirmBusy(false);
+      setPendingConfirm(null);
     }
   };
 
@@ -95,7 +103,7 @@ export const AnalyticsViewer: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={handleClearAll}
+            onClick={() => setPendingConfirm({ type: 'clear-all', count: logs.length })}
             disabled={logs.length === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-status-error hover:border-status-error/50 transition disabled:opacity-40"
           >
@@ -194,7 +202,7 @@ export const AnalyticsViewer: React.FC = () => {
                     {log.id && (
                       <button
                         type="button"
-                        onClick={() => handleDeleteLog(log.id)}
+                        onClick={() => setPendingConfirm({ type: 'delete-one', id: log.id! })}
                         className="p-1 rounded text-fg-muted hover:text-status-error transition"
                         title="Delete log entry"
                         aria-label="Delete log entry"
@@ -209,6 +217,25 @@ export const AnalyticsViewer: React.FC = () => {
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={pendingConfirm !== null}
+        title={
+          pendingConfirm?.type === 'clear-all'
+            ? `Clear all ${pendingConfirm.count} download logs?`
+            : 'Delete download log entry?'
+        }
+        description={
+          pendingConfirm?.type === 'clear-all'
+            ? 'All recorded download telemetry and lead feedback entries will be permanently deleted from Supabase. This cannot be undone.'
+            : 'This download log entry will be permanently removed from Supabase.'
+        }
+        confirmLabel={pendingConfirm?.type === 'clear-all' ? 'Clear All Logs' : 'Delete Entry'}
+        variant="danger"
+        isLoading={confirmBusy}
+        onConfirm={executeConfirm}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 };

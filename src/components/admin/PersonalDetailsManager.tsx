@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { PersonalDetailItem } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { hasDuplicateName, validateRequiredText } from '../../lib/adminValidation';
 
 interface PersonalDetailsManagerProps {
   details: PersonalDetailItem[];
@@ -27,6 +29,10 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
   const [label, setLabel] = useState('');
   const [proficiency, setProficiency] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PersonalDetailItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const hobbies = details.filter((d) => d.category !== 'language');
 
@@ -39,6 +45,8 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
   };
 
   const openEdit = (item: PersonalDetailItem) => {
+    setError(null);
+    setStatusMessage(null);
     setEditingId(item.id);
     setCategory(
       item.category === 'interest' || item.category === 'custom' ? item.category : 'hobby'
@@ -53,11 +61,21 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
     await onRefresh();
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Delete this item?')) {
-      await dataService.deletePersonalDetail(id);
-      if (editingId === id) resetForm();
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleteBusy(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await dataService.deletePersonalDetail(pendingDelete.id);
+      if (editingId === pendingDelete.id) resetForm();
+      setStatusMessage(`Deleted "${pendingDelete.label}".`);
       await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete item.');
+    } finally {
+      setDeleteBusy(false);
+      setPendingDelete(null);
     }
   };
 
@@ -72,7 +90,26 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!label.trim()) return;
+    setError(null);
+    setStatusMessage(null);
+
+    const labelErr = validateRequiredText(label, 'Label / Name');
+    if (labelErr) {
+      setError(labelErr);
+      return;
+    }
+
+    const currentEditing = hobbies.find((h) => h.id === editingId);
+    if (
+      hasDuplicateName(
+        label,
+        hobbies.map((h) => h.label),
+        currentEditing?.label
+      )
+    ) {
+      setError(`"${label.trim()}" already exists in your personal details.`);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -82,6 +119,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
           label: label.trim(),
           proficiency: proficiency.trim() || undefined,
         });
+        setStatusMessage(`Updated "${label.trim()}".`);
       } else {
         await dataService.addPersonalDetail({
           category,
@@ -89,13 +127,13 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
           proficiency: proficiency.trim() || undefined,
           isVisible: true,
         });
+        setStatusMessage(`Added "${label.trim()}".`);
       }
 
       resetForm();
       await onRefresh();
     } catch (err) {
-      console.error('Failed to save personal detail:', err);
-      alert('Could not save item.');
+      setError(err instanceof Error ? err.message : 'Could not save item.');
     } finally {
       setIsSubmitting(false);
     }
@@ -110,12 +148,14 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
             Hobbies & Personal Highlights
           </h4>
           <p className="text-xs text-fg-muted">
-            Add, edit, reorder, or hide hobbies, interests, and personal highlights. (Spoken languages are managed under Languages & Skills.)
+            Add, edit, reorder, or hide hobbies, interests, and personal highlights. (Spoken languages are managed under Profile → Languages & Skills.)
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
+            setError(null);
+            setStatusMessage(null);
             if (showForm && !editingId) {
               resetForm();
             } else {
@@ -130,10 +170,22 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
         </button>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-lg border border-status-error/40 bg-status-error/10 text-xs text-status-error">
+          {error}
+        </div>
+      )}
+      {statusMessage && (
+        <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary font-medium">
+          {statusMessage}
+        </div>
+      )}
+
       {/* Add / Edit Form */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3"
         >
           <div className="flex items-center justify-between mb-1">
@@ -264,7 +316,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => setPendingDelete(item)}
                   className="p-1 rounded text-fg-muted hover:text-status-error transition"
                   title="Delete"
                 >
@@ -275,6 +327,17 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
           ))}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        title={pendingDelete ? `Delete "${pendingDelete.label}"?` : 'Delete item?'}
+        description="This personal detail will be permanently removed from Supabase."
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        isLoading={deleteBusy}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 };
