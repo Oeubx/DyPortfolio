@@ -129,10 +129,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const originCounts = useMemo(() => {
     const commissioned = projects.filter((p) => (p.origin ?? 'personal') === 'commissioned').length;
     const personal = projects.filter((p) => (p.origin ?? 'personal') === 'personal').length;
+    const coDeveloper = projects.filter((p) => (p.origin ?? 'personal') === 'co_developer').length;
     return {
       all: projects.length,
       commissioned,
       personal,
+      coDeveloper,
     };
   }, [projects]);
 
@@ -174,6 +176,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     { id: 'all', label: 'All', count: originCounts.all },
     { id: 'commissioned', label: 'Commissioned', count: originCounts.commissioned },
     { id: 'personal', label: 'Personally Made', count: originCounts.personal },
+    { id: 'co_developer', label: 'Co-developer', count: originCounts.coDeveloper },
   ];
 
   const resolvedDemo = activeDemoProject?.demoVideoUrl
@@ -302,11 +305,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                               className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
                                 origin === 'commissioned'
                                   ? 'bg-accent-bg text-accent-fg border-accent-bg'
+                                  : origin === 'co_developer'
+                                  ? 'bg-bg-surface text-fg-primary border-border-strong'
                                   : 'bg-bg-surface text-fg-secondary border-border-default'
                               }`}
                             >
                               {ORIGIN_LABELS[origin]}
                             </span>
+                            {project.role && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border border-border-default bg-bg-primary text-fg-secondary">
+                                {project.role}
+                              </span>
+                            )}
                             {project.clientOrContext && (
                               <span className="text-[11px] text-fg-muted truncate">
                                 {project.clientOrContext}
