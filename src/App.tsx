@@ -15,6 +15,7 @@ import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -30,6 +31,7 @@ import { portfolioConfig } from '../portfolio.config';
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [education, setEducation] = useState<EducationItem[]>([]);
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
   const [skills, setSkills] = useState<SkillCategory[]>([]);
@@ -59,6 +61,7 @@ export default function App() {
       const {
         experiences: loadedExperiences,
         projects: loadedProjects,
+        education: loadedEducation,
         languages: loadedLanguages,
         skillItems: loadedSkills,
         certificates: certs,
@@ -69,6 +72,7 @@ export default function App() {
 
       setExperiences(loadedExperiences);
       setProjects(loadedProjects);
+      setEducation(loadedEducation);
       setLanguages(loadedLanguages);
       setSkillItems(loadedSkills);
       setCertificates(certs);
@@ -185,7 +189,7 @@ export default function App() {
     });
   }, []);
 
-  // Combine visible spoken languages (from public.languages) + visible personal details (hobbies/highlights) for the resume
+  // Combine visible spoken languages (from public.languages) + all visible personal details (deduplicated by label)
   const resumePersonalDetails = useMemo<PersonalDetailItem[]>(() => {
     const spokenEntries: PersonalDetailItem[] = languages
       .filter((l) => l.isVisible && l.track === 'spoken')
@@ -193,13 +197,20 @@ export default function App() {
         id: `spoken-${l.id}`,
         category: 'language',
         label: l.name,
-        proficiency: l.note || PROFICIENCY_TIER_META[l.tier].label,
+        proficiency: l.note || l.experienceDuration || PROFICIENCY_TIER_META[l.tier].label,
         isVisible: true,
       }));
-    const hobbyEntries = personalDetails.filter(
-      (d) => d.isVisible && d.category !== 'language'
-    );
-    return [...spokenEntries, ...hobbyEntries];
+    const seenLabels = new Set(spokenEntries.map((entry) => entry.label.trim().toLowerCase()));
+    const detailEntries = personalDetails.filter((d) => {
+      if (!d.isVisible) return false;
+      const key = d.label.trim().toLowerCase();
+      if (d.category === 'language' && seenLabels.has(key)) {
+        return false;
+      }
+      seenLabels.add(key);
+      return true;
+    });
+    return [...spokenEntries, ...detailEntries];
   }, [languages, personalDetails]);
 
   const visibleCertificates = useMemo(
@@ -233,7 +244,9 @@ export default function App() {
         experiences.length +
         projects.length +
         skills.length +
-        visibleCertificates.length;
+        visibleCertificates.length +
+        resumePersonalDetails.length +
+        education.length;
 
       const logId = await dataService.logDownload({
         presetName: 'Quick Download',
@@ -248,6 +261,7 @@ export default function App() {
         skills,
         certificates: visibleCertificates,
         personalDetails: resumePersonalDetails,
+        education,
       };
 
       const doc = (

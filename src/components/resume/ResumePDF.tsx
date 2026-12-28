@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet, Link, Image } from '@react-pdf/
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -209,6 +210,28 @@ const styles = StyleSheet.create({
     color: '#4B5563',
     fontSize: 8,
   },
+  entrySubMeta: {
+    fontSize: 7.8,
+    color: '#4B5563',
+    marginBottom: 2,
+  },
+  summaryText: {
+    fontSize: 8.4,
+    color: '#374151',
+    lineHeight: 1.3,
+  },
+  projectDesc: {
+    fontSize: 8.2,
+    color: '#374151',
+    marginTop: 1,
+    marginBottom: 2,
+    lineHeight: 1.24,
+  },
+  inlineLink: {
+    fontSize: 7.8,
+    color: '#111827',
+    textDecoration: 'underline',
+  },
   pageNumber: {
     position: 'absolute',
     fontSize: 7.5,
@@ -224,6 +247,7 @@ export interface ResumeDataPayload {
   skills: SkillCategory[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
+  education?: EducationItem[];
 }
 
 const formatDisplayUrl = (url: string): string =>
@@ -263,6 +287,10 @@ export const ResumePDFDocument: React.FC<{
     borderBottomColor: isTeal ? '#99F6E4' : isSlate || isNavyBanner ? '#CBD5E1' : '#9CA3AF',
   };
 
+  const hasDistinctPersonalEmail =
+    Boolean(personal.emailPersonal) &&
+    personal.emailPersonal.toLowerCase() !== personal.emailProfessional.toLowerCase();
+
   const renderContactBar = (onDark = false) => (
     <View style={{ ...styles.contactBar, color: onDark ? '#CBD5E1' : '#4B5563' }}>
       <Text>{personal.location}</Text>
@@ -273,6 +301,29 @@ export const ResumePDFDocument: React.FC<{
       >
         {personal.emailProfessional}
       </Link>
+      {hasDistinctPersonalEmail && (
+        <>
+          <Text>•</Text>
+          <Link
+            src={`mailto:${personal.emailPersonal}`}
+            style={{ ...styles.contactItem, color: onDark ? '#E2E8F0' : '#111827' }}
+          >
+            {personal.emailPersonal}
+          </Link>
+        </>
+      )}
+      {personal.phonePrimary && (
+        <>
+          <Text>•</Text>
+          <Text style={{ color: onDark ? '#E2E8F0' : '#111827' }}>{personal.phonePrimary}</Text>
+        </>
+      )}
+      {personal.phoneSecondary && (
+        <>
+          <Text>•</Text>
+          <Text style={{ color: onDark ? '#E2E8F0' : '#111827' }}>{personal.phoneSecondary}</Text>
+        </>
+      )}
       {personal.portfolioUrl && (
         <>
           <Text>•</Text>
@@ -306,6 +357,28 @@ export const ResumePDFDocument: React.FC<{
           </Link>
         </>
       )}
+      {personal.socials.x && (
+        <>
+          <Text>•</Text>
+          <Link
+            src={personal.socials.x}
+            style={{ ...styles.contactItem, color: onDark ? '#E2E8F0' : '#111827' }}
+          >
+            X
+          </Link>
+        </>
+      )}
+      {personal.socials.facebook && (
+        <>
+          <Text>•</Text>
+          <Link
+            src={personal.socials.facebook}
+            style={{ ...styles.contactItem, color: onDark ? '#E2E8F0' : '#111827' }}
+          >
+            Facebook
+          </Link>
+        </>
+      )}
     </View>
   );
 
@@ -313,29 +386,35 @@ export const ResumePDFDocument: React.FC<{
     data.experiences.length > 0 && (
       <View style={styles.section}>
         <Text style={sectionTitleStyle}>Experience</Text>
-        {data.experiences.map((exp) => (
-          <View key={exp.id} wrap={false} style={{ marginBottom: 4 }}>
-            <View style={styles.entryHeader}>
-              <Text>
-                <Text style={styles.entryTitle}>{exp.title}</Text>
-                <Text style={styles.entryCompany}> — {exp.company}</Text>
-              </Text>
-              <Text style={styles.entryDate}>
-                {exp.startDate} – {exp.endDate}
-              </Text>
-            </View>
-            {exp.bullets.length > 0 && (
-              <View style={styles.bulletList}>
-                {exp.bullets.map((bullet, idx) => (
-                  <View key={idx} style={styles.bulletItem}>
-                    <Text style={styles.bulletDot}>•</Text>
-                    <Text style={styles.bulletText}>{bullet}</Text>
-                  </View>
-                ))}
+        {data.experiences.map((exp) => {
+          const metaParts = [exp.employmentType, exp.location].filter(Boolean);
+          return (
+            <View key={exp.id} wrap={false} style={{ marginBottom: 4 }}>
+              <View style={styles.entryHeader}>
+                <Text>
+                  <Text style={styles.entryTitle}>{exp.title}</Text>
+                  {exp.company ? <Text style={styles.entryCompany}> — {exp.company}</Text> : null}
+                </Text>
+                <Text style={styles.entryDate}>
+                  {exp.startDate} – {exp.endDate}
+                </Text>
               </View>
-            )}
-          </View>
-        ))}
+              {metaParts.length > 0 && (
+                <Text style={styles.entrySubMeta}>{metaParts.join(' • ')}</Text>
+              )}
+              {exp.bullets.length > 0 && (
+                <View style={styles.bulletList}>
+                  {exp.bullets.map((bullet, idx) => (
+                    <View key={idx} style={styles.bulletItem}>
+                      <Text style={styles.bulletDot}>•</Text>
+                      <Text style={styles.bulletText}>{bullet}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        })}
       </View>
     );
 
@@ -343,15 +422,74 @@ export const ResumePDFDocument: React.FC<{
     data.projects.length > 0 && (
       <View style={styles.section}>
         <Text style={sectionTitleStyle}>Featured Projects</Text>
-        {data.projects.map((proj) => (
-          <View key={proj.id} wrap={false} style={{ marginBottom: 3 }}>
-            <View style={styles.entryHeader}>
-              <Text style={styles.entryTitle}>{proj.title}</Text>
-              <Text style={styles.entryDate}>{proj.techStack.join(', ')}</Text>
+        {data.projects.map((proj) => {
+          const summary = (proj.description || proj.subtitle || '').trim();
+          const metaParts = [proj.role, proj.clientOrContext].filter(Boolean);
+          const hasLinks = Boolean(proj.liveUrl || proj.githubUrl);
+          return (
+            <View key={proj.id} wrap={false} style={{ marginBottom: 4 }}>
+              <View style={styles.entryHeader}>
+                <Text style={styles.entryTitle}>{proj.title}</Text>
+                <Text style={styles.entryDate}>{proj.techStack.join(', ')}</Text>
+              </View>
+              {(metaParts.length > 0 || hasLinks) && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 1.5 }}>
+                  {metaParts.length > 0 && (
+                    <Text style={styles.entrySubMeta}>{metaParts.join(' • ')}</Text>
+                  )}
+                  {proj.liveUrl && (
+                    <Link src={proj.liveUrl} style={styles.inlineLink}>
+                      Website
+                    </Link>
+                  )}
+                  {proj.githubUrl && (
+                    <Link src={proj.githubUrl} style={styles.inlineLink}>
+                      GitHub
+                    </Link>
+                  )}
+                </View>
+              )}
+              {summary ? <Text style={styles.projectDesc}>{summary}</Text> : null}
+              {proj.bullets.length > 0 && (
+                <View style={styles.bulletList}>
+                  {proj.bullets.map((bullet, idx) => (
+                    <View key={idx} style={styles.bulletItem}>
+                      <Text style={styles.bulletDot}>•</Text>
+                      <Text style={styles.bulletText}>{bullet}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
-            {proj.bullets.length > 0 && (
+          );
+        })}
+      </View>
+    );
+
+  const renderEducation = () =>
+    data.education &&
+    data.education.length > 0 && (
+      <View style={styles.section}>
+        <Text style={sectionTitleStyle}>Education</Text>
+        {data.education.map((edu) => (
+          <View key={edu.id} wrap={false} style={{ marginBottom: 4 }}>
+            <View style={styles.entryHeader}>
+              <Text>
+                <Text style={styles.entryTitle}>{edu.degree}</Text>
+                {edu.institution ? (
+                  <Text style={styles.entryCompany}> — {edu.institution}</Text>
+                ) : null}
+              </Text>
+              {(edu.startDate || edu.endDate) && (
+                <Text style={styles.entryDate}>
+                  {[edu.startDate, edu.endDate].filter(Boolean).join(' – ')}
+                </Text>
+              )}
+            </View>
+            {edu.location && <Text style={styles.entrySubMeta}>{edu.location}</Text>}
+            {edu.bullets.length > 0 && (
               <View style={styles.bulletList}>
-                {proj.bullets.map((bullet, idx) => (
+                {edu.bullets.map((bullet, idx) => (
                   <View key={idx} style={styles.bulletItem}>
                     <Text style={styles.bulletDot}>•</Text>
                     <Text style={styles.bulletText}>{bullet}</Text>
@@ -437,6 +575,7 @@ export const ResumePDFDocument: React.FC<{
             <View style={styles.navyMain}>
               {renderExperiences()}
               {renderProjects()}
+              {renderEducation()}
             </View>
           </View>
 
@@ -473,6 +612,14 @@ export const ResumePDFDocument: React.FC<{
             {!isTeal && cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
           </View>
 
+          {/* Professional Summary */}
+          {personal.bio ? (
+            <View style={styles.section}>
+              <Text style={sectionTitleStyle}>Professional Summary</Text>
+              <Text style={styles.summaryText}>{personal.bio}</Text>
+            </View>
+          ) : null}
+
           {/* Technical Skills */}
           {data.skills.length > 0 && (
             <View style={styles.section}>
@@ -488,6 +635,7 @@ export const ResumePDFDocument: React.FC<{
 
           {renderExperiences()}
           {renderProjects()}
+          {renderEducation()}
 
           {/* Certifications */}
           {data.certificates.length > 0 && (
@@ -496,7 +644,13 @@ export const ResumePDFDocument: React.FC<{
               {data.certificates.map((cert) => (
                 <View key={cert.id} style={styles.certRow}>
                   <Text style={styles.certTitle}>
-                    {cert.title}{' '}
+                    {cert.credentialUrl ? (
+                      <Link src={cert.credentialUrl} style={{ color: '#111827', textDecoration: 'none' }}>
+                        {cert.title}
+                      </Link>
+                    ) : (
+                      cert.title
+                    )}{' '}
                     <Text style={{ fontFamily: 'Helvetica', fontSize: 8 }}>({cert.issuer})</Text>
                   </Text>
                   <Text style={styles.certMeta}>{cert.issueDate}</Text>
