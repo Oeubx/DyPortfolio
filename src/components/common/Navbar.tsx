@@ -8,13 +8,10 @@ import {
   Layers,
   Mail,
   Menu,
-  Moon,
-  Sun,
   User,
   X,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
-import { useTheme } from '../../context/ThemeContext';
 import { ThemeToggle } from './ThemeToggle';
 import { ProfileAvatar } from './ProfileAvatar';
 
@@ -29,9 +26,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onQuickDownload,
   onJumpToFooter,
 }) => {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
-
   const [menuOpen, setMenuOpen] = useState(false);
   const [resumeMenuOpen, setResumeMenuOpen] = useState(false);
   const resumeMenuRef = useRef<HTMLDivElement | null>(null);
@@ -80,13 +74,28 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 border-b border-border-default bg-bg-primary/85 backdrop-blur-md transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-4">
-        {/* Desktop / Laptop Horizontal Navbar (exact order: Home, Projects, Experiences, About Me, My Resume, Contact, Theme Toggle, Profile Pic) */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* Desktop / Laptop Horizontal Navbar: Profile Pic (left), Links (centered), Theme Toggle (right) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center justify-between w-full gap-6"
+          className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] items-center w-full gap-4"
         >
-          <div className="flex items-center gap-1 xl:gap-2">
+          <div className="justify-self-start flex items-center">
+            <a
+              href="#home"
+              aria-label={portfolioConfig.personal.name}
+              title={portfolioConfig.personal.name}
+              className="inline-flex items-center rounded-full hover:opacity-85 transition shrink-0"
+            >
+              <ProfileAvatar
+                size="sm"
+                avatarUrl={avatarUrl}
+                name={portfolioConfig.personal.name}
+              />
+            </a>
+          </div>
+
+          <div className="justify-self-center flex items-center justify-center gap-2 xl:gap-4">
             {primaryLinks.map((link) => (
               <a
                 key={link.href}
@@ -164,20 +173,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="justify-self-end flex items-center shrink-0">
             <ThemeToggle />
-            <a
-              href="#home"
-              aria-label={portfolioConfig.personal.name}
-              title={portfolioConfig.personal.name}
-              className="inline-flex items-center rounded-full hover:opacity-85 transition shrink-0"
-            >
-              <ProfileAvatar
-                size="sm"
-                avatarUrl={avatarUrl}
-                name={portfolioConfig.personal.name}
-              />
-            </a>
           </div>
         </nav>
 
@@ -225,20 +222,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="Mobile navigation"
             className="relative sm:absolute sm:right-6 sm:top-full sm:mt-2 sm:w-72 z-50 border-b sm:border border-border-default sm:rounded-2xl bg-bg-primary shadow-xl px-4 sm:px-5 py-4 space-y-1.5 max-h-[calc(100dvh-5rem)] overflow-y-auto"
           >
-            {/* Drawer Header: Profile Pic + Name (replaces NAVIGATION) */}
-            <div className="flex items-center gap-3 pb-3 mb-2 border-b border-border-default">
-              <ProfileAvatar
-                size="sm"
-                avatarUrl={avatarUrl}
-                name={portfolioConfig.personal.name}
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-fg-primary truncate">
-                  {portfolioConfig.personal.name}
-                </p>
-              </div>
-            </div>
-
             {primaryLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -285,25 +268,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            <div className="pt-2 mt-2 border-t border-border-default">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-pressed={isDark}
-                className="w-full flex items-center justify-between min-h-11 px-3 py-2 rounded-lg text-sm font-medium text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition text-left"
-              >
-                <span className="flex items-center gap-3">
-                  {isDark ? (
-                    <Sun className="w-4 h-4 shrink-0 text-fg-muted" />
-                  ) : (
-                    <Moon className="w-4 h-4 shrink-0 text-fg-muted" />
-                  )}
-                  <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
-                </span>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-                  Toggle
-                </span>
-              </button>
+            <div className="pt-3 mt-2 border-t border-border-default flex items-center justify-center">
+              <ThemeToggle />
             </div>
           </nav>
         </div>

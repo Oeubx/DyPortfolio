@@ -65,7 +65,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   }, [experiences, projects, skills, certificates, personalDetails]);
 
   return (
-    <section id="resume" className="py-20 border-b border-border-default bg-bg-surface/30 scroll-mt-20">
+    <section id="resume" className="py-20 bg-bg-surface/30 scroll-mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="max-w-2xl mb-10">

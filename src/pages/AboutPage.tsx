@@ -32,7 +32,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   ];
 
   return (
-    <section id="about" className="py-20 border-b border-border-default scroll-mt-20">
+    <section id="about" className="py-20 border-b border-border-default scroll-mt-16">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="mb-8">
@@ -88,7 +88,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         <SkillsPage skills={skills} embedded />
 
         {/* Others Subsection (Hobbies & Additional Highlights) */}
-        <div id="others" className="pt-12 mt-12 border-t border-border-default scroll-mt-20">
+        <div id="others" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
           <div className="mb-8">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
               <Sparkles className="w-4 h-4" />

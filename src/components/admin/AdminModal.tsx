@@ -14,6 +14,8 @@ import {
   Eye,
   EyeOff,
   Contact,
+  Home,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   CertificateItem,
@@ -32,6 +34,7 @@ import { ProjectsManager } from './ProjectsManager';
 import { ExperiencesManager } from './ExperiencesManager';
 import { ProfileAvatarManager } from './ProfileAvatarManager';
 import { ContactSettingsManager } from './ContactSettingsManager';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { useAuth } from '../../context/AuthContext';
 import { dataService } from '../../lib/supabaseClient';
 
@@ -49,15 +52,9 @@ interface AdminModalProps {
   onRefreshData: () => Promise<void>;
 }
 
-type AdminTab =
-  | 'projects'
-  | 'experiences'
-  | 'certs'
-  | 'langskills'
-  | 'details'
-  | 'contacts'
-  | 'avatar'
-  | 'analytics';
+type AdminTab = 'profile' | 'projects' | 'experiences' | 'certs' | 'others';
+type ProfileSubTab = 'account' | 'home' | 'langskills' | 'contacts';
+type OthersSubTab = 'hobbies' | 'telemetry';
 
 const DEFAULT_ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
 
@@ -82,9 +79,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     signOut,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('projects');
+  const [activeTab, setActiveTab] = useState<AdminTab>('profile');
+  const [profileSubTab, setProfileSubTab] = useState<ProfileSubTab>('account');
+  const [othersSubTab, setOthersSubTab] = useState<OthersSubTab>('hobbies');
   const [adminProjects, setAdminProjects] = useState<ProjectItem[]>(projects);
   const [adminExperiences, setAdminExperiences] = useState<ExperienceItem[]>(experiences);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // Supabase Email + Password Auth Gate state
   const [emailInput, setEmailInput] = useState<string>(user?.email || DEFAULT_ADMIN_EMAIL);
@@ -132,19 +132,26 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   };
 
+  const hobbiesCount = personalDetails.filter((d) => d.category !== 'language').length;
+
   const tabs: Array<{ id: AdminTab; label: string; icon: React.ReactNode }> = [
+    { id: 'profile', label: 'Profile', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'projects', label: `Projects (${adminProjects.length})`, icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'experiences', label: `Experiences (${adminExperiences.length})`, icon: <Briefcase className="w-3.5 h-3.5" /> },
     { id: 'certs', label: `Certificates (${certificates.length})`, icon: <Award className="w-3.5 h-3.5" /> },
+    { id: 'others', label: 'Others', icon: <SlidersHorizontal className="w-3.5 h-3.5" /> },
+  ];
+
+  const profileSubTabs: Array<{ id: ProfileSubTab; label: string; icon: React.ReactNode }> = [
+    { id: 'account', label: 'Account & Avatar', icon: <User className="w-3.5 h-3.5" /> },
+    { id: 'home', label: 'Details on Home', icon: <Home className="w-3.5 h-3.5" /> },
     { id: 'langskills', label: 'Languages & Skills', icon: <Wrench className="w-3.5 h-3.5" /> },
-    {
-      id: 'details',
-      label: `Hobbies (${personalDetails.filter((d) => d.category !== 'language').length})`,
-      icon: <Heart className="w-3.5 h-3.5" />,
-    },
-    { id: 'contacts', label: 'Contacts & Status', icon: <Contact className="w-3.5 h-3.5" /> },
-    { id: 'avatar', label: 'Avatar', icon: <User className="w-3.5 h-3.5" /> },
-    { id: 'analytics', label: 'Telemetry', icon: <BarChart3 className="w-3.5 h-3.5" /> },
+    { id: 'contacts', label: 'Contacts', icon: <Contact className="w-3.5 h-3.5" /> },
+  ];
+
+  const othersSubTabs: Array<{ id: OthersSubTab; label: string; icon: React.ReactNode }> = [
+    { id: 'hobbies', label: `Hobbies (${hobbiesCount})`, icon: <Heart className="w-3.5 h-3.5" /> },
+    { id: 'telemetry', label: 'Telemetry', icon: <BarChart3 className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -262,9 +269,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           </div>
         ) : (
           <>
-            {/* Top Navigation Tabs */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-6 pt-3 border-b border-border-default">
-              <div className="flex items-center gap-4 overflow-x-auto pb-0.5">
+            {/* Top-Level 5 Grouped Tabs (No header Lock button) */}
+            <div className="px-4 sm:px-6 pt-3 border-b border-border-default">
+              <div className="flex items-center gap-5 overflow-x-auto">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
@@ -281,57 +288,138 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Sign Out / Lock */}
-              <div className="flex items-center justify-end gap-3 pb-2.5 text-xs shrink-0">
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="inline-flex items-center gap-1.5 text-fg-muted hover:text-status-error text-[11px] font-semibold transition"
-                  title="Lock Admin Portal & Sign Out"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Lock ({user?.email})</span>
-                </button>
-              </div>
             </div>
 
             {/* Tab Contents */}
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
+              {activeTab === 'profile' && (
+                <div className="space-y-6">
+                  {/* Profile Sub-Navigation */}
+                  <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-border-default">
+                    {profileSubTabs.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setProfileSubTab(sub.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          profileSubTab === sub.id
+                            ? 'bg-accent-bg text-accent-fg shadow-sm'
+                            : 'border border-border-default bg-bg-surface/40 text-fg-secondary hover:text-fg-primary hover:bg-bg-surface'
+                        }`}
+                      >
+                        {sub.icon}
+                        <span>{sub.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {profileSubTab === 'account' && (
+                    <div className="space-y-6">
+                      <ProfileAvatarManager avatarUrl={avatarUrl} onRefresh={handleRefreshAll} />
+
+                      {/* Admin Account Session & Sign Out */}
+                      <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-0.5 text-xs min-w-0">
+                          <div className="font-bold text-fg-primary">Admin Session</div>
+                          <p className="text-fg-muted truncate">
+                            Signed in as <span className="font-semibold text-fg-primary">{user?.email}</span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmSignOut(true)}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-status-error hover:border-status-error/50 transition shrink-0"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {profileSubTab === 'home' && (
+                    <ContactSettingsManager
+                      section="home"
+                      contactSettings={contactSettings}
+                      onRefresh={handleRefreshAll}
+                    />
+                  )}
+
+                  {profileSubTab === 'langskills' && (
+                    <LanguagesSkillsManager
+                      languages={languages}
+                      skillItems={skillItems}
+                      onRefresh={handleRefreshAll}
+                    />
+                  )}
+
+                  {profileSubTab === 'contacts' && (
+                    <ContactSettingsManager
+                      section="contacts"
+                      contactSettings={contactSettings}
+                      onRefresh={handleRefreshAll}
+                    />
+                  )}
+                </div>
+              )}
+
               {activeTab === 'projects' && (
                 <ProjectsManager projects={adminProjects} onRefresh={handleRefreshAll} />
               )}
+
               {activeTab === 'experiences' && (
                 <ExperiencesManager experiences={adminExperiences} onRefresh={handleRefreshAll} />
               )}
+
               {activeTab === 'certs' && (
                 <CertManager certificates={certificates} onRefresh={handleRefreshAll} />
               )}
-              {activeTab === 'langskills' && (
-                <LanguagesSkillsManager
-                  experiences={adminExperiences}
-                  languages={languages}
-                  skillItems={skillItems}
-                  onRefresh={handleRefreshAll}
-                />
+
+              {activeTab === 'others' && (
+                <div className="space-y-6">
+                  {/* Others Sub-Navigation */}
+                  <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-border-default">
+                    {othersSubTabs.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setOthersSubTab(sub.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          othersSubTab === sub.id
+                            ? 'bg-accent-bg text-accent-fg shadow-sm'
+                            : 'border border-border-default bg-bg-surface/40 text-fg-secondary hover:text-fg-primary hover:bg-bg-surface'
+                        }`}
+                      >
+                        {sub.icon}
+                        <span>{sub.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {othersSubTab === 'hobbies' && (
+                    <PersonalDetailsManager details={personalDetails} onRefresh={handleRefreshAll} />
+                  )}
+
+                  {othersSubTab === 'telemetry' && <AnalyticsViewer />}
+                </div>
               )}
-              {activeTab === 'details' && (
-                <PersonalDetailsManager details={personalDetails} onRefresh={handleRefreshAll} />
-              )}
-              {activeTab === 'contacts' && (
-                <ContactSettingsManager
-                  contactSettings={contactSettings}
-                  onRefresh={handleRefreshAll}
-                />
-              )}
-              {activeTab === 'avatar' && (
-                <ProfileAvatarManager avatarUrl={avatarUrl} onRefresh={handleRefreshAll} />
-              )}
-              {activeTab === 'analytics' && <AnalyticsViewer />}
             </div>
           </>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={confirmSignOut}
+        title="Sign out of Admin Portal?"
+        description="You will be signed out of your Supabase admin session and returned to the sign-in screen."
+        confirmLabel="Sign Out"
+        variant="danger"
+        onConfirm={async () => {
+          setConfirmSignOut(false);
+          await signOut();
+        }}
+        onCancel={() => setConfirmSignOut(false)}
+      />
     </div>
   );
 };

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { RotateCcw, Upload, User } from 'lucide-react';
 import { ProfileAvatar } from '../common/ProfileAvatar';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { dataService } from '../../lib/supabaseClient';
 import { portfolioConfig } from '../../../portfolio.config';
+import { validateAvatarFile } from '../../lib/adminValidation';
 
 interface ProfileAvatarManagerProps {
   avatarUrl: string | null;
@@ -17,15 +19,20 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedFile) return;
-
-    setIsUploading(true);
     setMessage(null);
     setError(null);
 
+    const fileError = validateAvatarFile(selectedFile);
+    if (fileError || !selectedFile) {
+      setError(fileError || 'Please select a valid image file.');
+      return;
+    }
+
+    setIsUploading(true);
     try {
       await dataService.uploadProfileAvatar(selectedFile);
       setSelectedFile(null);
@@ -38,8 +45,7 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
     }
   };
 
-  const handleResetAvatar = async () => {
-    if (!window.confirm('Remove your profile avatar and revert to initials?')) return;
+  const handleConfirmResetAvatar = async () => {
     setIsUploading(true);
     setMessage(null);
     setError(null);
@@ -52,6 +58,7 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
       setError(err instanceof Error ? err.message : 'Could not reset avatar.');
     } finally {
       setIsUploading(false);
+      setConfirmRemove(false);
     }
   };
 
@@ -63,7 +70,7 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
           <span>Profile Avatar</span>
         </h4>
         <p className="text-xs text-fg-muted">
-          Upload a PNG, JPEG, or WebP photo (max 2 MB) to the Supabase <code>avatars</code> bucket. Updates Navbar and Home immediately.
+          Upload a PNG, JPEG, or WebP photo (max 2 MB) to the Supabase <code>avatars</code> bucket. Updates Navbar, Home, and Footer immediately.
         </p>
       </div>
 
@@ -82,7 +89,10 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                setError(null);
+                setSelectedFile(e.target.files?.[0] || null);
+              }}
               className="block w-full text-xs text-fg-secondary file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border file:border-border-default file:bg-bg-primary file:text-fg-primary file:font-semibold hover:file:bg-bg-surface"
             />
           </div>
@@ -108,7 +118,7 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
               <button
                 type="button"
                 disabled={isUploading}
-                onClick={handleResetAvatar}
+                onClick={() => setConfirmRemove(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-fg-secondary hover:text-status-error hover:border-status-error/50 font-semibold transition disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -118,6 +128,17 @@ export const ProfileAvatarManager: React.FC<ProfileAvatarManagerProps> = ({
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmRemove}
+        title="Remove profile avatar?"
+        description="Your profile photo will be unlinked and the portfolio will revert to displaying your initials."
+        confirmLabel="Remove Avatar"
+        variant="danger"
+        isLoading={isUploading}
+        onConfirm={handleConfirmResetAvatar}
+        onCancel={() => setConfirmRemove(false)}
+      />
     </div>
   );
 };

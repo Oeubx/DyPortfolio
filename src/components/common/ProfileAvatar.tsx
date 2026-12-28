@@ -4,7 +4,7 @@ import { portfolioConfig } from '../../../portfolio.config';
 interface ProfileAvatarProps {
   avatarUrl?: string | null;
   name?: string;
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
 
@@ -31,6 +31,8 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
   const sizeClasses =
     size === 'lg'
       ? 'w-20 h-20 sm:w-24 sm:h-24 text-xl sm:text-2xl'
+      : size === 'md'
+      ? 'w-11 h-11 text-sm'
       : 'w-9 h-9 text-xs';
 
   if (resolvedUrl && !hasError) {

@@ -2,13 +2,28 @@ export const MAX_PINNED_EXPERIENCES = 3;
 export const MAX_PINNED_PROJECTS = 4;
 
 export const DEFAULT_PROJECT_TAGS = [
-  'AI-Assisted',
-  'Manually Made',
-  'FlutterFlow',
-  'Commissioned',
-  'Personally Made',
-  'Academic Project',
+  'Web App',
+  'Desktop App',
+  'Website',
+  'Mobile App',
+  'Agent Skills',
+  'Skills',
+  'API / Backend',
+  'CLI / Tool',
 ] as const;
+
+export const EMPLOYMENT_TYPE_OPTIONS = [
+  'Full-time',
+  'Part-time',
+  'Contractual',
+  'On-call',
+  'Freelance',
+  'Internship',
+  'OJT',
+  'Volunteer',
+] as const;
+
+export type EmploymentType = (typeof EMPLOYMENT_TYPE_OPTIONS)[number];
 
 export type ResumePageMode = 'one-page' | 'auto';
 
@@ -25,6 +40,7 @@ export interface ExperienceItem {
   title: string;
   company: string;
   location: string;
+  employmentType?: string;
   startDate: string;
   endDate: string;
   isCurrent: boolean;
@@ -34,7 +50,19 @@ export interface ExperienceItem {
   isActive: boolean;
 }
 
-export type ProjectOrigin = 'commissioned' | 'personal';
+export interface EducationItem {
+  id: string;
+  institution: string;
+  degree: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  bullets: string[];
+  tags: string[];
+  isActive: boolean;
+}
+
+export type ProjectOrigin = 'commissioned' | 'personal' | 'co_developer';
 
 export type AppStatus = 'active' | 'inactive';
 
@@ -46,6 +74,7 @@ export interface ProjectItem {
   iconUrl?: string;
   appStatus?: AppStatus;
   origin: ProjectOrigin;
+  role?: string;
   clientOrContext?: string;
   techStack: string[];
   bullets: string[];
@@ -64,11 +93,26 @@ export type LanguageTrack = 'spoken' | 'tech';
 
 export const PROFICIENCY_TIER_META: Record<
   ProficiencyTier,
-  { label: string; level: 1 | 2 | 3; order: number }
+  { label: string; experienceLabel: string; level: 1 | 2 | 3; order: number }
 > = {
-  proficient: { label: 'Proficient', level: 3, order: 1 },
-  sufficient: { label: 'Sufficient', level: 2, order: 2 },
-  introductory: { label: 'Introductory', level: 1, order: 3 },
+  proficient: {
+    label: 'Proficient',
+    experienceLabel: 'At least 3+ years',
+    level: 3,
+    order: 1,
+  },
+  sufficient: {
+    label: 'Sufficient',
+    experienceLabel: 'More than one year',
+    level: 2,
+    order: 2,
+  },
+  introductory: {
+    label: 'Introductory',
+    experienceLabel: 'Almost a year',
+    level: 1,
+    order: 3,
+  },
 };
 
 export interface LanguageItem {
@@ -76,6 +120,7 @@ export interface LanguageItem {
   track: LanguageTrack;
   name: string;
   tier: ProficiencyTier;
+  experienceDuration?: string;
   note?: string;
   tags: string[];
   isVisible: boolean;
@@ -86,6 +131,7 @@ export interface SkillItem {
   name: string;
   category: string;
   tier: ProficiencyTier;
+  experienceDuration?: string;
   note?: string;
   tags: string[];
   isVisible: boolean;
@@ -132,6 +178,28 @@ export const COMMISSION_STATUS_OPTIONS: Array<{
   { value: 'WAITLIST', label: 'Waitlist', headline: 'COMMISSIONS: WAITLIST OPEN' },
 ];
 
+export interface CommissionPricingTier {
+  id: string;
+  label: string;
+  price: string;
+  description?: string;
+}
+
+export const DEFAULT_COMMISSION_PRICING_TIERS: CommissionPricingTier[] = [
+  {
+    id: 'academic',
+    label: 'Academic Level',
+    price: '₱2,500+ (2.5k PHP)',
+    description: 'Capstone prototypes, thesis systems, and academic software projects.',
+  },
+  {
+    id: 'business',
+    label: 'Business Level',
+    price: '₱25,000+ (25k PHP)',
+    description: 'Production business systems, dashboards, and scalable fullstack builds.',
+  },
+];
+
 export interface ContactSettings {
   heroTitles?: string[];
   heroBio?: string;
@@ -153,6 +221,11 @@ export interface ContactSettings {
   commissionsStatus?: CommissionStatusOption | null;
   commissionsNote?: string;
   commissionsContactUrl?: string;
+  commissionPricingEnabled?: boolean;
+  commissionPricingTitle?: string;
+  commissionPricingNote?: string;
+  commissionPricingContactUrl?: string;
+  commissionPricingTiers?: CommissionPricingTier[];
 }
 
 export interface DownloadLogEntry {

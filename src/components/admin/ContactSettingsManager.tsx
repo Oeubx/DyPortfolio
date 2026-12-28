@@ -1,24 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import { Briefcase, Contact, Megaphone, Save } from 'lucide-react';
+import { Briefcase, Contact, DollarSign, Home, Megaphone, Plus, Save, Trash2 } from 'lucide-react';
 import {
   COMMISSION_STATUS_OPTIONS,
+  CommissionPricingTier,
   CommissionStatusOption,
   ContactSettings,
+  DEFAULT_COMMISSION_PRICING_TIERS,
   LOOKING_FOR_OPTIONS,
   LookingForOption,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 import { portfolioConfig } from '../../../portfolio.config';
+import {
+  validateOptionalEmail,
+  validateOptionalUrl,
+} from '../../lib/adminValidation';
 
 interface ContactSettingsManagerProps {
   contactSettings: ContactSettings | null;
+  section?: 'home' | 'contacts' | 'all';
   onRefresh: () => Promise<void>;
 }
 
+const cloneDefaultTiers = (): CommissionPricingTier[] =>
+  DEFAULT_COMMISSION_PRICING_TIERS.map((t) => ({ ...t }));
+
 export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   contactSettings,
+  section = 'all',
   onRefresh,
 }) => {
+  const showHome = section === 'home' || section === 'all';
+  const showContacts = section === 'contacts' || section === 'all';
+
   // Home Profile (Titles & Bio)
   const [heroTitlesText, setHeroTitlesText] = useState(
     (contactSettings?.heroTitles || []).join('\n')
@@ -47,6 +61,26 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [commissionsNote, setCommissionsNote] = useState(contactSettings?.commissionsNote || '');
   const [commissionsContactUrl, setCommissionsContactUrl] = useState(
     contactSettings?.commissionsContactUrl || ''
+  );
+
+  // Home Section 3: Commission Pricing & Rates
+  const [commissionPricingEnabled, setCommissionPricingEnabled] = useState(
+    Boolean(contactSettings?.commissionPricingEnabled)
+  );
+  const [commissionPricingTitle, setCommissionPricingTitle] = useState(
+    contactSettings?.commissionPricingTitle || 'Minimum System Commission Pricing'
+  );
+  const [commissionPricingNote, setCommissionPricingNote] = useState(
+    contactSettings?.commissionPricingNote ||
+      'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.'
+  );
+  const [commissionPricingContactUrl, setCommissionPricingContactUrl] = useState(
+    contactSettings?.commissionPricingContactUrl || ''
+  );
+  const [commissionPricingTiers, setCommissionPricingTiers] = useState<CommissionPricingTier[]>(
+    contactSettings?.commissionPricingTiers && contactSettings.commissionPricingTiers.length > 0
+      ? contactSettings.commissionPricingTiers
+      : cloneDefaultTiers()
   );
 
   // Contact & Social Links
@@ -79,6 +113,21 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setCommissionsNote(contactSettings?.commissionsNote || '');
     setCommissionsContactUrl(contactSettings?.commissionsContactUrl || '');
 
+    setCommissionPricingEnabled(Boolean(contactSettings?.commissionPricingEnabled));
+    setCommissionPricingTitle(
+      contactSettings?.commissionPricingTitle || 'Minimum System Commission Pricing'
+    );
+    setCommissionPricingNote(
+      contactSettings?.commissionPricingNote ||
+        'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.'
+    );
+    setCommissionPricingContactUrl(contactSettings?.commissionPricingContactUrl || '');
+    setCommissionPricingTiers(
+      contactSettings?.commissionPricingTiers && contactSettings.commissionPricingTiers.length > 0
+        ? contactSettings.commissionPricingTiers
+        : cloneDefaultTiers()
+    );
+
     setEmailProfessional(contactSettings?.emailProfessional || '');
     setEmailPersonal(contactSettings?.emailPersonal || '');
     setPhonePrimary(contactSettings?.phonePrimary || '');
@@ -89,17 +138,103 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setFacebook(contactSettings?.socials.facebook || '');
   }, [contactSettings]);
 
+  const handleAddPricingTier = () => {
+    setCommissionPricingTiers((prev) => [
+      ...prev,
+      {
+        id: `tier-${Date.now()}`,
+        label: '',
+        price: '',
+        description: '',
+      },
+    ]);
+  };
+
+  const handleUpdateTier = (
+    id: string,
+    field: keyof CommissionPricingTier,
+    value: string
+  ) => {
+    setCommissionPricingTiers((prev) =>
+      prev.map((tier) => (tier.id === id ? { ...tier, [field]: value } : tier))
+    );
+  };
+
+  const handleRemoveTier = (id: string) => {
+    setCommissionPricingTiers((prev) => prev.filter((tier) => tier.id !== id));
+  };
+
+  const validateAll = (): string | null => {
+    if (showHome) {
+      const homeErr =
+        validateOptionalUrl(lookingForContactUrl, 'Looking For Contact URL', {
+          allowMailtoOrAnchor: true,
+        }) ||
+        validateOptionalUrl(commissionsContactUrl, 'Commissions Contact URL', {
+          allowMailtoOrAnchor: true,
+        }) ||
+        validateOptionalUrl(commissionPricingContactUrl, 'Commission Pricing Contact URL', {
+          allowMailtoOrAnchor: true,
+        });
+      if (homeErr) return homeErr;
+
+      if (commissionPricingEnabled) {
+        const validTiers = commissionPricingTiers.filter(
+          (t) => t.label.trim() && t.price.trim()
+        );
+        if (validTiers.length === 0) {
+          return 'Add at least one pricing tier with both a label and price while Commission Pricing is visible.';
+        }
+        const incompleteTier = commissionPricingTiers.find(
+          (t) => (t.label.trim() && !t.price.trim()) || (!t.label.trim() && t.price.trim())
+        );
+        if (incompleteTier) {
+          return 'Every pricing tier must have both a tier label and a price.';
+        }
+      }
+    }
+
+    if (showContacts) {
+      const contactErr =
+        validateOptionalEmail(emailProfessional, 'Professional Email') ||
+        validateOptionalEmail(emailPersonal, 'Personal Email') ||
+        validateOptionalUrl(linkedin, 'LinkedIn URL') ||
+        validateOptionalUrl(github, 'GitHub URL') ||
+        validateOptionalUrl(xUrl, 'X (Twitter) URL') ||
+        validateOptionalUrl(facebook, 'Facebook URL');
+      if (contactErr) return contactErr;
+    }
+
+    return null;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
     setMessage(null);
     setError(null);
+
+    const validationErr = validateAll();
+    if (validationErr) {
+      setError(validationErr);
+      return;
+    }
+
+    setIsSaving(true);
 
     try {
       const parsedHeroTitles = heroTitlesText
         .split('\n')
         .map((t) => t.trim())
         .filter(Boolean);
+
+      const cleanedTiers = commissionPricingTiers
+        .map((t, idx) => ({
+          id: t.id || `tier-${idx + 1}`,
+          label: t.label.trim(),
+          price: t.price.trim(),
+          description: (t.description || '').trim() || undefined,
+        }))
+        .filter((t) => t.label && t.price);
 
       await dataService.upsertContactSettings({
         heroTitles: parsedHeroTitles,
@@ -122,12 +257,23 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         commissionsStatus,
         commissionsNote,
         commissionsContactUrl,
+        commissionPricingEnabled,
+        commissionPricingTitle,
+        commissionPricingNote,
+        commissionPricingContactUrl,
+        commissionPricingTiers: cleanedTiers,
       });
-      setMessage('Availability banners, contact details, and social links saved to Supabase.');
+      setMessage(
+        section === 'home'
+          ? 'Home details, availability banners, and commission pricing saved to Supabase.'
+          : section === 'contacts'
+          ? 'Contact details and social links saved to Supabase.'
+          : 'Availability banners, commission pricing, contact details, and social links saved to Supabase.'
+      );
       await onRefresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Could not save contact and status settings.'
+        err instanceof Error ? err.message : 'Could not save settings.'
       );
     } finally {
       setIsSaving(false);
@@ -140,317 +286,444 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     <div className="space-y-6">
       <div className="pb-3 border-b border-border-default">
         <h4 className="font-bold text-sm text-fg-primary flex items-center gap-2">
-          <Contact className="w-4 h-4" />
-          <span>Home Status Banners, Contacts & Social Links</span>
+          {section === 'home' ? <Home className="w-4 h-4" /> : <Contact className="w-4 h-4" />}
+          <span>
+            {section === 'home'
+              ? 'Details on Home & Commission Pricing'
+              : section === 'contacts'
+              ? 'Contacts & Social Links'
+              : 'Home Status Banners, Contacts & Social Links'}
+          </span>
         </h4>
         <p className="text-xs text-fg-muted">
-          Stored in Supabase (<code>public.contact_settings</code>). Disabled or unset banners stay hidden on Home; blank contact fields fall back to generalized defaults in <code>portfolio.config.ts</code>.
+          Stored in Supabase (<code>public.contact_settings</code>). Disabled banners and pricing stay hidden on Home; blank contact fields fall back to defaults in <code>portfolio.config.ts</code>.
         </p>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6 text-xs">
-        {/* SECTION 0: HOME PROFILE (TITLES & BIO) */}
-        <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
-          <div>
-            <h5 className="font-bold text-fg-primary">Home Profile (Titles & Bio)</h5>
-            <p className="text-[11px] text-fg-muted mt-0.5">
-              Customize the roles/titles and bio displayed on the Home hero. Leave blank to fall back to defaults in <code>portfolio.config.ts</code>.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Titles / Roles (one per line)
-              </label>
-              <textarea
-                rows={3}
-                value={heroTitlesText}
-                onChange={(e) => setHeroTitlesText(e.target.value)}
-                placeholder={defaults.titles.join('\n')}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Bio Narrative
-              </label>
-              <textarea
-                rows={3}
-                value={heroBio}
-                onChange={(e) => setHeroBio(e.target.value)}
-                placeholder={defaults.bio}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION A: DUAL HOME STATUS BANNERS */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Banner 1: LOOKING FOR */}
-          <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-bold text-fg-primary">
-                <Megaphone className="w-4 h-4" />
-                <span>LOOKING FOR Banner</span>
+      <form onSubmit={handleSave} noValidate className="space-y-6 text-xs">
+        {showHome && (
+          <>
+            {/* SECTION 0: HOME PROFILE (TITLES & BIO) */}
+            <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
+              <div>
+                <h5 className="font-bold text-fg-primary">Home Profile (Titles & Bio)</h5>
+                <p className="text-[11px] text-fg-muted mt-0.5">
+                  Customize the roles/titles and bio displayed on the Home hero. Leave blank to fall back to defaults in <code>portfolio.config.ts</code>.
+                </p>
               </div>
-              <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Titles / Roles (one per line)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={heroTitlesText}
+                    onChange={(e) => setHeroTitlesText(e.target.value)}
+                    placeholder={defaults.titles.join('\n')}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Bio Narrative
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={heroBio}
+                    onChange={(e) => setHeroBio(e.target.value)}
+                    placeholder={defaults.bio}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION A: DUAL HOME STATUS BANNERS */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Banner 1: LOOKING FOR */}
+              <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold text-fg-primary">
+                    <Megaphone className="w-4 h-4" />
+                    <span>LOOKING FOR Banner</span>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={lookingForEnabled}
+                      onChange={(e) => setLookingForEnabled(e.target.checked)}
+                    />
+                    <span>{lookingForEnabled ? 'Visible' : 'Hidden'}</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1.5">
+                    Select Status (one at a time)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {LOOKING_FOR_OPTIONS.map((option) => {
+                      const active = lookingForStatus === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setLookingForStatus(active ? null : option)}
+                          className={`px-2.5 py-2 rounded-lg border font-bold tracking-wide transition ${
+                            active
+                              ? 'border-accent-bg bg-accent-bg text-accent-fg'
+                              : 'border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Short Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={lookingForNote}
+                    onChange={(e) => setLookingForNote(e.target.value)}
+                    placeholder="e.g. Open to remote or hybrid opportunities"
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Contact Hyperlink URL (Optional — defaults to Contact Footer)
+                  </label>
+                  <input
+                    type="text"
+                    value={lookingForContactUrl}
+                    onChange={(e) => setLookingForContactUrl(e.target.value)}
+                    placeholder="https://linkedin.com/in/... or mailto:..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+              </div>
+
+              {/* Banner 2: COMMISSIONS */}
+              <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold text-fg-primary">
+                    <Briefcase className="w-4 h-4" />
+                    <span>Commissions Status Banner</span>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={commissionsEnabled}
+                      onChange={(e) => setCommissionsEnabled(e.target.checked)}
+                    />
+                    <span>{commissionsEnabled ? 'Visible' : 'Hidden'}</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1.5">
+                    Select Status (one at a time)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {COMMISSION_STATUS_OPTIONS.map((option) => {
+                      const active = commissionsStatus === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setCommissionsStatus(active ? null : option.value)}
+                          className={`px-2.5 py-2 rounded-lg border font-bold tracking-wide transition ${
+                            active
+                              ? 'border-accent-bg bg-accent-bg text-accent-fg'
+                              : 'border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Short Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={commissionsNote}
+                    onChange={(e) => setCommissionsNote(e.target.value)}
+                    placeholder="e.g. Web apps, landing pages, and fullstack builds"
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Commissions Contact URL (Optional — defaults to Contact Footer)
+                  </label>
+                  <input
+                    type="text"
+                    value={commissionsContactUrl}
+                    onChange={(e) => setCommissionsContactUrl(e.target.value)}
+                    placeholder="https://facebook.com/... or mailto:..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION A2: CONFIGURABLE HOME COMMISSION PRICING */}
+            <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-fg-primary">
+                  <DollarSign className="w-4 h-4" />
+                  <span>Home Commission Pricing / Rates (before Quick Jump)</span>
+                </div>
+                <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={commissionPricingEnabled}
+                    onChange={(e) => setCommissionPricingEnabled(e.target.checked)}
+                  />
+                  <span>{commissionPricingEnabled ? 'Visible on Home' : 'Hidden'}</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Section Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={commissionPricingTitle}
+                    onChange={(e) => setCommissionPricingTitle(e.target.value)}
+                    placeholder="Minimum System Commission Pricing"
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Contact / Inquire URL (Optional — defaults to Footer)
+                  </label>
+                  <input
+                    type="text"
+                    value={commissionPricingContactUrl}
+                    onChange={(e) => setCommissionPricingContactUrl(e.target.value)}
+                    placeholder="https://... or mailto:..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-fg-secondary mb-1">
+                  Scope / Disclaimer Note
+                </label>
                 <input
-                  type="checkbox"
-                  checked={lookingForEnabled}
-                  onChange={(e) => setLookingForEnabled(e.target.checked)}
+                  type="text"
+                  value={commissionPricingNote}
+                  onChange={(e) => setCommissionPricingNote(e.target.value)}
+                  placeholder="System scope may add a few more digits. Contact me for an exact quote."
+                  className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
                 />
-                <span>{lookingForEnabled ? 'Visible' : 'Hidden'}</span>
-              </label>
-            </div>
+              </div>
 
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1.5">
-                Select Status (one at a time)
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {LOOKING_FOR_OPTIONS.map((option) => {
-                  const active = lookingForStatus === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() =>
-                        setLookingForStatus(active ? null : option)
-                      }
-                      className={`px-2.5 py-2 rounded-lg border font-bold tracking-wide transition ${
-                        active
-                          ? 'border-accent-bg bg-accent-bg text-accent-fg'
-                          : 'border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary'
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  );
-                })}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-fg-secondary">
+                    Pricing Tiers ({commissionPricingTiers.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddPricingTier}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-default bg-bg-primary text-fg-primary font-semibold hover:bg-bg-surface transition"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Tier</span>
+                  </button>
+                </div>
+
+                {commissionPricingTiers.map((tier) => (
+                  <div
+                    key={tier.id}
+                    className="p-3 rounded-lg border border-border-default bg-bg-primary grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                  >
+                    <input
+                      type="text"
+                      value={tier.label}
+                      onChange={(e) => handleUpdateTier(tier.id, 'label', e.target.value)}
+                      placeholder="Tier Label (e.g. Academic Level)"
+                      className="sm:col-span-3 px-2.5 py-1.5 rounded border border-border-default bg-bg-surface/40 text-fg-primary placeholder:text-fg-muted"
+                    />
+                    <input
+                      type="text"
+                      value={tier.price}
+                      onChange={(e) => handleUpdateTier(tier.id, 'price', e.target.value)}
+                      placeholder="Price (e.g. ₱2,500+)"
+                      className="sm:col-span-3 px-2.5 py-1.5 rounded border border-border-default bg-bg-surface/40 text-fg-primary placeholder:text-fg-muted"
+                    />
+                    <input
+                      type="text"
+                      value={tier.description || ''}
+                      onChange={(e) => handleUpdateTier(tier.id, 'description', e.target.value)}
+                      placeholder="Short description (optional)"
+                      className="sm:col-span-5 px-2.5 py-1.5 rounded border border-border-default bg-bg-surface/40 text-fg-primary placeholder:text-fg-muted"
+                    />
+                    <div className="sm:col-span-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTier(tier.id)}
+                        className="p-1.5 rounded text-fg-muted hover:text-status-error transition"
+                        title="Remove tier"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {showContacts && (
+          <>
+            {/* SECTION B: EMAILS & PHONES */}
+            <div className="space-y-3">
+              <h5 className="font-semibold text-fg-primary">Contact Details</h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Professional Email
+                  </label>
+                  <input
+                    type="email"
+                    value={emailProfessional}
+                    onChange={(e) => setEmailProfessional(e.target.value)}
+                    placeholder={defaults.emailProfessional}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Personal Email
+                  </label>
+                  <input
+                    type="email"
+                    value={emailPersonal}
+                    onChange={(e) => setEmailPersonal(e.target.value)}
+                    placeholder={defaults.emailPersonal}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Primary Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={phonePrimary}
+                    onChange={(e) => setPhonePrimary(e.target.value)}
+                    placeholder={defaults.phonePrimary}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Secondary Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={phoneSecondary}
+                    onChange={(e) => setPhoneSecondary(e.target.value)}
+                    placeholder={defaults.phoneSecondary}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
               </div>
             </div>
 
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Short Note (Optional)
-              </label>
-              <input
-                type="text"
-                value={lookingForNote}
-                onChange={(e) => setLookingForNote(e.target.value)}
-                placeholder="e.g. Open to remote or hybrid opportunities"
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
+            {/* SECTION C: SOCIAL MEDIA LINKS */}
+            <div className="pt-3 border-t border-border-default space-y-3">
+              <h5 className="font-semibold text-fg-primary">Social Media Links</h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    LinkedIn URL
+                  </label>
+                  <input
+                    type="url"
+                    value={linkedin}
+                    onChange={(e) => setLinkedin(e.target.value)}
+                    placeholder={defaults.socials.linkedin}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
 
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Contact Hyperlink URL (Optional — defaults to Contact Footer)
-              </label>
-              <input
-                type="text"
-                value={lookingForContactUrl}
-                onChange={(e) => setLookingForContactUrl(e.target.value)}
-                placeholder="https://linkedin.com/in/... or mailto:..."
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-          </div>
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    GitHub URL
+                  </label>
+                  <input
+                    type="url"
+                    value={github}
+                    onChange={(e) => setGithub(e.target.value)}
+                    placeholder={defaults.socials.github}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
 
-          {/* Banner 2: COMMISSIONS */}
-          <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-bold text-fg-primary">
-                <Briefcase className="w-4 h-4" />
-                <span>Commissions Status Banner</span>
-              </div>
-              <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={commissionsEnabled}
-                  onChange={(e) => setCommissionsEnabled(e.target.checked)}
-                />
-                <span>{commissionsEnabled ? 'Visible' : 'Hidden'}</span>
-              </label>
-            </div>
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    X (Twitter) URL
+                  </label>
+                  <input
+                    type="url"
+                    value={xUrl}
+                    onChange={(e) => setXUrl(e.target.value)}
+                    placeholder={defaults.socials.x}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
 
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1.5">
-                Select Status (one at a time)
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {COMMISSION_STATUS_OPTIONS.map((option) => {
-                  const active = commissionsStatus === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() =>
-                        setCommissionsStatus(active ? null : option.value)
-                      }
-                      className={`px-2.5 py-2 rounded-lg border font-bold tracking-wide transition ${
-                        active
-                          ? 'border-accent-bg bg-accent-bg text-accent-fg'
-                          : 'border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    Facebook URL
+                  </label>
+                  <input
+                    type="url"
+                    value={facebook}
+                    onChange={(e) => setFacebook(e.target.value)}
+                    placeholder={defaults.socials.facebook}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
               </div>
             </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Short Note (Optional)
-              </label>
-              <input
-                type="text"
-                value={commissionsNote}
-                onChange={(e) => setCommissionsNote(e.target.value)}
-                placeholder="e.g. Web apps, landing pages, and fullstack builds"
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Commissions Contact URL (Optional — defaults to Contact Footer)
-              </label>
-              <input
-                type="text"
-                value={commissionsContactUrl}
-                onChange={(e) => setCommissionsContactUrl(e.target.value)}
-                placeholder="https://facebook.com/... or mailto:..."
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION B: EMAILS & PHONES */}
-        <div className="pt-3 border-t border-border-default space-y-3">
-          <h5 className="font-semibold text-fg-primary">Contact Details</h5>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Professional Email
-              </label>
-              <input
-                type="email"
-                value={emailProfessional}
-                onChange={(e) => setEmailProfessional(e.target.value)}
-                placeholder={defaults.emailProfessional}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Personal Email
-              </label>
-              <input
-                type="email"
-                value={emailPersonal}
-                onChange={(e) => setEmailPersonal(e.target.value)}
-                placeholder={defaults.emailPersonal}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Primary Phone
-              </label>
-              <input
-                type="text"
-                value={phonePrimary}
-                onChange={(e) => setPhonePrimary(e.target.value)}
-                placeholder={defaults.phonePrimary}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Secondary Phone
-              </label>
-              <input
-                type="text"
-                value={phoneSecondary}
-                onChange={(e) => setPhoneSecondary(e.target.value)}
-                placeholder={defaults.phoneSecondary}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION C: SOCIAL MEDIA LINKS */}
-        <div className="pt-3 border-t border-border-default space-y-3">
-          <h5 className="font-semibold text-fg-primary">Social Media Links</h5>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                LinkedIn URL
-              </label>
-              <input
-                type="url"
-                value={linkedin}
-                onChange={(e) => setLinkedin(e.target.value)}
-                placeholder={defaults.socials.linkedin}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                GitHub URL
-              </label>
-              <input
-                type="url"
-                value={github}
-                onChange={(e) => setGithub(e.target.value)}
-                placeholder={defaults.socials.github}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                X (Twitter) URL
-              </label>
-              <input
-                type="url"
-                value={xUrl}
-                onChange={(e) => setXUrl(e.target.value)}
-                placeholder={defaults.socials.x}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-fg-secondary mb-1">
-                Facebook URL
-              </label>
-              <input
-                type="url"
-                value={facebook}
-                onChange={(e) => setFacebook(e.target.value)}
-                placeholder={defaults.socials.facebook}
-                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
-              />
-            </div>
-          </div>
-        </div>
+          </>
+        )}
 
         {message && (
-          <p className="text-xs font-medium text-fg-primary">{message}</p>
+          <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs font-medium text-fg-primary">
+            {message}
+          </div>
         )}
         {error && (
-          <p className="text-xs font-medium text-status-error">{error}</p>
+          <div className="p-3 rounded-lg border border-status-error/40 bg-status-error/10 text-xs font-medium text-status-error">
+            {error}
+          </div>
         )}
 
         <button
@@ -459,7 +732,15 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
         >
           <Save className="w-3.5 h-3.5" />
-          <span>{isSaving ? 'Saving...' : 'Save Status & Contact Settings'}</span>
+          <span>
+            {isSaving
+              ? 'Saving...'
+              : section === 'home'
+              ? 'Save Home Details'
+              : section === 'contacts'
+              ? 'Save Contact Settings'
+              : 'Save Status & Contact Settings'}
+          </span>
         </button>
       </form>
     </div>

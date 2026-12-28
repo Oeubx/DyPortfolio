@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -7,24 +7,28 @@ import {
   Eye,
   EyeOff,
   Languages,
-  Pin,
   Plus,
   Trash2,
   Wrench,
 } from 'lucide-react';
 import {
-  ExperienceItem,
   LanguageItem,
   LanguageTrack,
-  MAX_PINNED_EXPERIENCES,
   PROFICIENCY_TIER_META,
   ProficiencyTier,
   SkillItem,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { TagInputWithNLP } from './TagInputWithNLP';
+import {
+  hasDuplicateName,
+  normalizeTags,
+  validateRequiredText,
+} from '../../lib/adminValidation';
+import { suggestTagsFromText } from '../../lib/tagSuggester';
 
 interface LanguagesSkillsManagerProps {
-  experiences: ExperienceItem[];
   languages: LanguageItem[];
   skillItems: SkillItem[];
   onRefresh: () => Promise<void>;
@@ -32,19 +36,19 @@ interface LanguagesSkillsManagerProps {
 
 const TIER_OPTIONS: ProficiencyTier[] = ['proficient', 'sufficient', 'introductory'];
 
-const fromCsv = (str: string): string[] =>
-  str
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+type DeleteTarget =
+  | { kind: 'language'; item: LanguageItem }
+  | { kind: 'skill'; item: SkillItem };
 
 export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
-  experiences,
   languages,
   skillItems,
   onRefresh,
 }) => {
-  const [pinError, setPinError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DeleteTarget | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   // Add / Edit Language form state
   const [showLangForm, setShowLangForm] = useState(false);
@@ -52,8 +56,9 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
   const [langTrack, setLangTrack] = useState<LanguageTrack>('tech');
   const [langName, setLangName] = useState('');
   const [langTier, setLangTier] = useState<ProficiencyTier>('sufficient');
+  const [langDuration, setLangDuration] = useState('');
   const [langNote, setLangNote] = useState('');
-  const [langTags, setLangTags] = useState('');
+  const [langTags, setLangTags] = useState<string[]>([]);
 
   // Add / Edit Skill form state
   const [showSkillForm, setShowSkillForm] = useState(false);
@@ -61,28 +66,28 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
   const [skillName, setSkillName] = useState('');
   const [skillCategory, setSkillCategory] = useState('Operations & Productivity');
   const [skillTier, setSkillTier] = useState<ProficiencyTier>('sufficient');
+  const [skillDuration, setSkillDuration] = useState('');
   const [skillNote, setSkillNote] = useState('');
-  const [skillTags, setSkillTags] = useState('');
+  const [skillTags, setSkillTags] = useState<string[]>([]);
 
-  const pinnedCount = experiences.filter((e) => e.isPinned).length;
+  const langSourceText = useMemo(
+    () => [langName, langTrack === 'spoken' ? 'spoken communication' : 'programming developer', langNote].filter(Boolean).join(' '),
+    [langName, langTrack, langNote]
+  );
 
-  const handleTogglePin = async (exp: ExperienceItem) => {
-    setPinError(null);
-    const result = await dataService.toggleExperiencePin(exp.id, !exp.isPinned);
-    if (!result.ok) {
-      setPinError(result.reason || 'Could not update pin state.');
-      return;
-    }
-    await onRefresh();
-  };
+  const skillSourceText = useMemo(
+    () => [skillName, skillCategory, skillNote].filter(Boolean).join(' '),
+    [skillName, skillCategory, skillNote]
+  );
 
   const resetLangForm = () => {
     setEditingLangId(null);
     setLangTrack('tech');
     setLangName('');
     setLangTier('sufficient');
+    setLangDuration('');
     setLangNote('');
-    setLangTags('');
+    setLangTags([]);
     setShowLangForm(false);
   };
 
@@ -91,42 +96,70 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
     setLangTrack(lang.track);
     setLangName(lang.name);
     setLangTier(lang.tier);
+    setLangDuration(lang.experienceDuration || '');
     setLangNote(lang.note || '');
-    setLangTags((lang.tags || []).join(', '));
+    setLangTags(lang.tags || []);
+    setError(null);
+    setStatusMessage(null);
     setShowLangForm(true);
   };
 
   const handleSaveLanguage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!langName.trim()) return;
-    const parsedTags = fromCsv(langTags);
-    const finalTags =
-      parsedTags.length > 0
-        ? parsedTags
-        : langTrack === 'spoken'
-        ? ['spoken', 'communication']
-        : ['developer'];
+    setError(null);
+    setStatusMessage(null);
 
-    if (editingLangId) {
-      await dataService.updateLanguage(editingLangId, {
-        track: langTrack,
-        name: langName.trim(),
-        tier: langTier,
-        note: langNote.trim() || undefined,
-        tags: finalTags,
-      });
-    } else {
-      await dataService.addLanguage({
-        track: langTrack,
-        name: langName.trim(),
-        tier: langTier,
-        note: langNote.trim() || undefined,
-        tags: finalTags,
-        isVisible: true,
-      });
+    const nameErr = validateRequiredText(langName, 'Language name');
+    if (nameErr) {
+      setError(nameErr);
+      return;
     }
-    resetLangForm();
-    await onRefresh();
+
+    const currentEditing = languages.find((l) => l.id === editingLangId);
+    const sameTrackNames = languages
+      .filter((l) => l.track === langTrack)
+      .map((l) => l.name);
+    if (hasDuplicateName(langName, sameTrackNames, currentEditing?.name)) {
+      setError(`"${langName.trim()}" already exists in this language track.`);
+      return;
+    }
+
+    let finalTags = normalizeTags(langTags);
+    if (finalTags.length === 0) {
+      finalTags = suggestTagsFromText({ text: langSourceText, context: 'language' });
+    }
+    if (finalTags.length === 0) {
+      finalTags = langTrack === 'spoken' ? ['spoken', 'communication'] : ['developer'];
+    }
+
+    try {
+      if (editingLangId) {
+        await dataService.updateLanguage(editingLangId, {
+          track: langTrack,
+          name: langName.trim(),
+          tier: langTier,
+          experienceDuration: langDuration.trim() || undefined,
+          note: langNote.trim() || undefined,
+          tags: finalTags,
+        });
+        setStatusMessage(`Updated language "${langName.trim()}".`);
+      } else {
+        await dataService.addLanguage({
+          track: langTrack,
+          name: langName.trim(),
+          tier: langTier,
+          experienceDuration: langDuration.trim() || undefined,
+          note: langNote.trim() || undefined,
+          tags: finalTags,
+          isVisible: true,
+        });
+        setStatusMessage(`Added language "${langName.trim()}".`);
+      }
+      resetLangForm();
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save language.');
+    }
   };
 
   const handleMoveLanguage = async (index: number, direction: -1 | 1) => {
@@ -143,8 +176,9 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
     setSkillName('');
     setSkillCategory('Operations & Productivity');
     setSkillTier('sufficient');
+    setSkillDuration('');
     setSkillNote('');
-    setSkillTags('');
+    setSkillTags([]);
     setShowSkillForm(false);
   };
 
@@ -153,36 +187,69 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
     setSkillName(skill.name);
     setSkillCategory(skill.category);
     setSkillTier(skill.tier);
+    setSkillDuration(skill.experienceDuration || '');
     setSkillNote(skill.note || '');
-    setSkillTags((skill.tags || []).join(', '));
+    setSkillTags(skill.tags || []);
+    setError(null);
+    setStatusMessage(null);
     setShowSkillForm(true);
   };
 
   const handleSaveSkill = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!skillName.trim() || !skillCategory.trim()) return;
-    const parsedTags = fromCsv(skillTags);
+    setError(null);
+    setStatusMessage(null);
 
-    if (editingSkillId) {
-      await dataService.updateSkillItem(editingSkillId, {
-        name: skillName.trim(),
-        category: skillCategory.trim(),
-        tier: skillTier,
-        note: skillNote.trim() || undefined,
-        tags: parsedTags,
-      });
-    } else {
-      await dataService.addSkillItem({
-        name: skillName.trim(),
-        category: skillCategory.trim(),
-        tier: skillTier,
-        note: skillNote.trim() || undefined,
-        tags: parsedTags,
-        isVisible: true,
-      });
+    const validationErr =
+      validateRequiredText(skillName, 'Skill name') ||
+      validateRequiredText(skillCategory, 'Category');
+    if (validationErr) {
+      setError(validationErr);
+      return;
     }
-    resetSkillForm();
-    await onRefresh();
+
+    const currentEditing = skillItems.find((s) => s.id === editingSkillId);
+    const sameCategoryNames = skillItems
+      .filter((s) => s.category.toLowerCase() === skillCategory.trim().toLowerCase())
+      .map((s) => s.name);
+    if (hasDuplicateName(skillName, sameCategoryNames, currentEditing?.name)) {
+      setError(`"${skillName.trim()}" already exists in "${skillCategory.trim()}".`);
+      return;
+    }
+
+    let finalTags = normalizeTags(skillTags);
+    if (finalTags.length === 0) {
+      finalTags = suggestTagsFromText({ text: skillSourceText, context: 'skill' });
+    }
+
+    try {
+      if (editingSkillId) {
+        await dataService.updateSkillItem(editingSkillId, {
+          name: skillName.trim(),
+          category: skillCategory.trim(),
+          tier: skillTier,
+          experienceDuration: skillDuration.trim() || undefined,
+          note: skillNote.trim() || undefined,
+          tags: finalTags,
+        });
+        setStatusMessage(`Updated skill "${skillName.trim()}".`);
+      } else {
+        await dataService.addSkillItem({
+          name: skillName.trim(),
+          category: skillCategory.trim(),
+          tier: skillTier,
+          experienceDuration: skillDuration.trim() || undefined,
+          note: skillNote.trim() || undefined,
+          tags: finalTags,
+          isVisible: true,
+        });
+        setStatusMessage(`Added skill "${skillName.trim()}".`);
+      }
+      resetSkillForm();
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save skill.');
+    }
   };
 
   const handleMoveSkill = async (index: number, direction: -1 | 1) => {
@@ -194,62 +261,44 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
     await onRefresh();
   };
 
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleteBusy(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      if (pendingDelete.kind === 'language') {
+        await dataService.deleteLanguage(pendingDelete.item.id);
+        if (editingLangId === pendingDelete.item.id) resetLangForm();
+        setStatusMessage(`Deleted language "${pendingDelete.item.name}".`);
+      } else {
+        await dataService.deleteSkillItem(pendingDelete.item.id);
+        if (editingSkillId === pendingDelete.item.id) resetSkillForm();
+        setStatusMessage(`Deleted skill "${pendingDelete.item.name}".`);
+      }
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete item.');
+    } finally {
+      setDeleteBusy(false);
+      setPendingDelete(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* 1. Experience Pinning */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-border-default">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
-            <Pin className="w-3.5 h-3.5" />
-            <span>Pin Experiences ({pinnedCount}/{MAX_PINNED_EXPERIENCES})</span>
-          </div>
-          <span className="text-[11px] text-fg-muted">
-            Pinned roles spotlight at the top of Experiences
-          </span>
+      {error && (
+        <div className="p-3 rounded-lg border border-status-error/40 bg-status-error/10 text-xs text-status-error">
+          {error}
         </div>
-
-        {pinError && (
-          <div className="px-3 py-2 rounded-lg border border-status-error bg-bg-surface text-xs text-status-error">
-            {pinError}
-          </div>
-        )}
-
-        <div className="space-y-2">
-          {experiences.map((exp) => {
-            const atLimit = !exp.isPinned && pinnedCount >= MAX_PINNED_EXPERIENCES;
-            return (
-              <div
-                key={exp.id}
-                className="p-3 rounded-lg border border-border-default bg-bg-primary flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-semibold text-fg-primary truncate">
-                    {exp.title} <span className="font-normal text-fg-muted">— {exp.company}</span>
-                  </div>
-                  <div className="text-[11px] text-fg-muted">
-                    {exp.startDate} – {exp.endDate}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={atLimit}
-                  onClick={() => handleTogglePin(exp)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
-                    exp.isPinned
-                      ? 'bg-accent-bg text-accent-fg'
-                      : 'border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface'
-                  }`}
-                >
-                  <Pin className="w-3 h-3" />
-                  <span>{exp.isPinned ? 'Pinned' : 'Pin'}</span>
-                </button>
-              </div>
-            );
-          })}
+      )}
+      {statusMessage && (
+        <div className="p-3 rounded-lg border border-border-default bg-bg-surface text-xs text-fg-primary font-medium">
+          {statusMessage}
         </div>
-      </div>
+      )}
 
-      {/* 2. Languages CRUD */}
+      {/* 1. Languages CRUD */}
       <div className="space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-border-default">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
@@ -276,7 +325,8 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
         {showLangForm && (
           <form
             onSubmit={handleSaveLanguage}
-            className="p-3 rounded-xl border border-border-default bg-bg-surface space-y-2 text-xs"
+            noValidate
+            className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3 text-xs"
           >
             <div className="flex items-center justify-between">
               <span className="font-bold uppercase tracking-wider text-[11px] text-fg-primary">
@@ -292,7 +342,8 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <select
                 value={langTrack}
                 onChange={(e) => setLangTrack(e.target.value as LanguageTrack)}
@@ -306,7 +357,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 required
                 value={langName}
                 onChange={(e) => setLangName(e.target.value)}
-                placeholder="Language name"
+                placeholder="Language name *"
                 className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
               <select
@@ -316,32 +367,42 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               >
                 {TIER_OPTIONS.map((t) => (
                   <option key={t} value={t}>
-                    {PROFICIENCY_TIER_META[t].label}
+                    {PROFICIENCY_TIER_META[t].label} — {PROFICIENCY_TIER_META[t].experienceLabel}
                   </option>
                 ))}
               </select>
               <input
                 type="text"
-                value={langNote}
-                onChange={(e) => setLangNote(e.target.value)}
-                placeholder="Note (optional)"
+                value={langDuration}
+                onChange={(e) => setLangDuration(e.target.value)}
+                placeholder={`Duration override (${PROFICIENCY_TIER_META[langTier].experienceLabel})`}
                 className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={langTags}
-                  onChange={(e) => setLangTags(e.target.value)}
-                  placeholder="Tags (csv)"
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold shrink-0"
-                >
-                  Save
-                </button>
-              </div>
+            </div>
+
+            <input
+              type="text"
+              value={langNote}
+              onChange={(e) => setLangNote(e.target.value)}
+              placeholder="Note (optional)"
+              className="w-full px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+            />
+
+            <TagInputWithNLP
+              tags={langTags}
+              onChange={setLangTags}
+              sourceText={langSourceText}
+              context="language"
+              autoPopulate={!editingLangId}
+            />
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-lg bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold"
+              >
+                {editingLangId ? 'Save Changes' : 'Save Language'}
+              </button>
             </div>
           </form>
         )}
@@ -363,6 +424,9 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                   <Languages className="w-3.5 h-3.5 text-fg-muted shrink-0" />
                 )}
                 <span className="font-semibold text-fg-primary truncate">{lang.name}</span>
+                <span className="text-[11px] text-fg-muted shrink-0">
+                  ({lang.experienceDuration || PROFICIENCY_TIER_META[lang.tier].experienceLabel})
+                </span>
                 {lang.note && <span className="text-fg-muted text-[11px] truncate">— {lang.note}</span>}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -419,11 +483,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await dataService.deleteLanguage(lang.id);
-                    if (editingLangId === lang.id) resetLangForm();
-                    await onRefresh();
-                  }}
+                  onClick={() => setPendingDelete({ kind: 'language', item: lang })}
                   className="p-1 text-fg-muted hover:text-status-error transition"
                   title="Delete"
                 >
@@ -435,7 +495,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
         </div>
       </div>
 
-      {/* 3. Skills CRUD */}
+      {/* 2. Skills CRUD */}
       <div className="space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-border-default">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-primary">
@@ -462,7 +522,8 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
         {showSkillForm && (
           <form
             onSubmit={handleSaveSkill}
-            className="p-3 rounded-xl border border-border-default bg-bg-surface space-y-2 text-xs"
+            noValidate
+            className="p-4 rounded-xl border border-border-default bg-bg-surface space-y-3 text-xs"
           >
             <div className="flex items-center justify-between">
               <span className="font-bold uppercase tracking-wider text-[11px] text-fg-primary">
@@ -478,13 +539,14 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <input
                 type="text"
                 required
                 value={skillName}
                 onChange={(e) => setSkillName(e.target.value)}
-                placeholder="Skill name (e.g. Encoding)"
+                placeholder="Skill name * (e.g. Flutterflow Development)"
                 className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
               <input
@@ -492,7 +554,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 required
                 value={skillCategory}
                 onChange={(e) => setSkillCategory(e.target.value)}
-                placeholder="Category"
+                placeholder="Category *"
                 className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
               <select
@@ -502,32 +564,42 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               >
                 {TIER_OPTIONS.map((t) => (
                   <option key={t} value={t}>
-                    {PROFICIENCY_TIER_META[t].label}
+                    {PROFICIENCY_TIER_META[t].label} — {PROFICIENCY_TIER_META[t].experienceLabel}
                   </option>
                 ))}
               </select>
               <input
                 type="text"
-                value={skillNote}
-                onChange={(e) => setSkillNote(e.target.value)}
-                placeholder="Note (optional)"
+                value={skillDuration}
+                onChange={(e) => setSkillDuration(e.target.value)}
+                placeholder={`Duration override (${PROFICIENCY_TIER_META[skillTier].experienceLabel})`}
                 className="px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={skillTags}
-                  onChange={(e) => setSkillTags(e.target.value)}
-                  placeholder="Tags (csv)"
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold shrink-0"
-                >
-                  Save
-                </button>
-              </div>
+            </div>
+
+            <input
+              type="text"
+              value={skillNote}
+              onChange={(e) => setSkillNote(e.target.value)}
+              placeholder="Note (optional)"
+              className="w-full px-2.5 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+            />
+
+            <TagInputWithNLP
+              tags={skillTags}
+              onChange={setSkillTags}
+              sourceText={skillSourceText}
+              context="skill"
+              autoPopulate={!editingSkillId}
+            />
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-lg bg-accent-bg text-accent-fg hover:bg-accent-hover transition font-semibold"
+              >
+                {editingSkillId ? 'Save Changes' : 'Save Skill'}
+              </button>
             </div>
           </form>
         )}
@@ -545,6 +617,9 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
               <div className="min-w-0">
                 <span className="font-semibold text-fg-primary">{skill.name}</span>
                 <span className="text-fg-muted text-[11px] ml-2">({skill.category})</span>
+                <span className="text-fg-muted text-[11px] ml-1.5">
+                  • {skill.experienceDuration || PROFICIENCY_TIER_META[skill.tier].experienceLabel}
+                </span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -600,11 +675,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await dataService.deleteSkillItem(skill.id);
-                    if (editingSkillId === skill.id) resetSkillForm();
-                    await onRefresh();
-                  }}
+                  onClick={() => setPendingDelete({ kind: 'skill', item: skill })}
                   className="p-1 text-fg-muted hover:text-status-error transition"
                   title="Delete"
                 >
@@ -615,6 +686,21 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
           ))}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        title={
+          pendingDelete
+            ? `Delete ${pendingDelete.kind} "${pendingDelete.item.name}"?`
+            : 'Delete item?'
+        }
+        description="This entry will be permanently removed from Supabase. This cannot be undone."
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        isLoading={deleteBusy}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 };
