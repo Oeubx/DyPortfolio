@@ -1,25 +1,34 @@
-import React, { useEffect, useState } from 'react';
-import { Briefcase, Contact, DollarSign, Home, Megaphone, Plus, Save, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Briefcase, Contact, DollarSign, Home, Megaphone, Pin, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import {
   COMMISSION_STATUS_OPTIONS,
   CommissionPricingTier,
   CommissionStatusOption,
+  ContactMethodKey,
   ContactSettings,
   DEFAULT_COMMISSION_PRICING_TIERS,
   LOOKING_FOR_OPTIONS,
   LookingForOption,
+  MAX_MOST_ACTIVE_CONTACTS,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { CONTACT_METHOD_LABELS } from '../../lib/contactSettings';
 import { portfolioConfig } from '../../../portfolio.config';
 import {
+  MAX_PRICING_DESC_LENGTH,
+  MAX_PRICING_LABEL_LENGTH,
+  MAX_PRICING_PRICE_LENGTH,
+  validateCommissionPricingTier,
   validateOptionalEmail,
   validateOptionalUrl,
 } from '../../lib/adminValidation';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface ContactSettingsManagerProps {
   contactSettings: ContactSettings | null;
   section?: 'home' | 'contacts' | 'all';
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 const cloneDefaultTiers = (): CommissionPricingTier[] =>
@@ -29,6 +38,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   contactSettings,
   section = 'all',
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const showHome = section === 'home' || section === 'all';
   const showContacts = section === 'contacts' || section === 'all';
@@ -101,12 +111,18 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [github, setGithub] = useState(contactSettings?.socials.github || '');
   const [xUrl, setXUrl] = useState(contactSettings?.socials.x || '');
   const [facebook, setFacebook] = useState(contactSettings?.socials.facebook || '');
+  const [instagram, setInstagram] = useState(contactSettings?.socials.instagram || '');
+  const [tiktok, setTiktok] = useState(contactSettings?.socials.tiktok || '');
+  const [discord, setDiscord] = useState(contactSettings?.socials.discord || '');
+  const [mostActiveContacts, setMostActiveContacts] = useState<ContactMethodKey[]>(
+    contactSettings?.mostActiveContacts || []
+  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const resetToSaved = useCallback(() => {
     setHeroTitlesText((contactSettings?.heroTitles || []).join('\n'));
     setHeroBio(contactSettings?.heroBio || '');
 
@@ -147,7 +163,182 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setGithub(contactSettings?.socials.github || '');
     setXUrl(contactSettings?.socials.x || '');
     setFacebook(contactSettings?.socials.facebook || '');
+    setInstagram(contactSettings?.socials.instagram || '');
+    setTiktok(contactSettings?.socials.tiktok || '');
+    setDiscord(contactSettings?.socials.discord || '');
+    setMostActiveContacts(contactSettings?.mostActiveContacts || []);
+    setError(null);
+    setMessage(null);
   }, [contactSettings]);
+
+  useEffect(() => {
+    resetToSaved();
+  }, [resetToSaved]);
+
+  const isDirty = useMemo(() => {
+    const baseTiers =
+      contactSettings?.commissionPricingTiers && contactSettings.commissionPricingTiers.length > 0
+        ? contactSettings.commissionPricingTiers
+        : cloneDefaultTiers();
+
+    const homeDirty =
+      heroTitlesText !== (contactSettings?.heroTitles || []).join('\n') ||
+      heroBio !== (contactSettings?.heroBio || '') ||
+      aboutBio !== (contactSettings?.aboutBio || '') ||
+      aboutLocation !== (contactSettings?.aboutLocation || '') ||
+      aboutAvailability !== (contactSettings?.aboutAvailability || '') ||
+      lookingForEnabled !== Boolean(contactSettings?.lookingForEnabled) ||
+      lookingForStatus !== (contactSettings?.lookingForStatus ?? null) ||
+      lookingForNote !== (contactSettings?.lookingForNote || '') ||
+      lookingForContactUrl !== (contactSettings?.lookingForContactUrl || '') ||
+      commissionsEnabled !== Boolean(contactSettings?.commissionsEnabled) ||
+      commissionsStatus !== (contactSettings?.commissionsStatus ?? null) ||
+      commissionsNote !== (contactSettings?.commissionsNote || '') ||
+      commissionsContactUrl !== (contactSettings?.commissionsContactUrl || '') ||
+      commissionPricingEnabled !== Boolean(contactSettings?.commissionPricingEnabled) ||
+      commissionPricingTitle !==
+        (contactSettings?.commissionPricingTitle || 'Minimum System Commission Pricing') ||
+      commissionPricingNote !==
+        (contactSettings?.commissionPricingNote ||
+          'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.') ||
+      commissionPricingContactUrl !== (contactSettings?.commissionPricingContactUrl || '') ||
+      JSON.stringify(commissionPricingTiers) !== JSON.stringify(baseTiers);
+
+    const contactsDirty =
+      emailProfessional !== (contactSettings?.emailProfessional || '') ||
+      emailPersonal !== (contactSettings?.emailPersonal || '') ||
+      phonePrimary !== (contactSettings?.phonePrimary || '') ||
+      phoneSecondary !== (contactSettings?.phoneSecondary || '') ||
+      linkedin !== (contactSettings?.socials.linkedin || '') ||
+      github !== (contactSettings?.socials.github || '') ||
+      xUrl !== (contactSettings?.socials.x || '') ||
+      facebook !== (contactSettings?.socials.facebook || '') ||
+      instagram !== (contactSettings?.socials.instagram || '') ||
+      tiktok !== (contactSettings?.socials.tiktok || '') ||
+      discord !== (contactSettings?.socials.discord || '') ||
+      JSON.stringify(mostActiveContacts) !==
+        JSON.stringify(contactSettings?.mostActiveContacts || []);
+
+    return (showHome && homeDirty) || (showContacts && contactsDirty);
+  }, [
+    showHome,
+    showContacts,
+    contactSettings,
+    heroTitlesText,
+    heroBio,
+    aboutBio,
+    aboutLocation,
+    aboutAvailability,
+    lookingForEnabled,
+    lookingForStatus,
+    lookingForNote,
+    lookingForContactUrl,
+    commissionsEnabled,
+    commissionsStatus,
+    commissionsNote,
+    commissionsContactUrl,
+    commissionPricingEnabled,
+    commissionPricingTitle,
+    commissionPricingNote,
+    commissionPricingContactUrl,
+    commissionPricingTiers,
+    emailProfessional,
+    emailPersonal,
+    phonePrimary,
+    phoneSecondary,
+    linkedin,
+    github,
+    xUrl,
+    facebook,
+    instagram,
+    tiktok,
+    discord,
+    mostActiveContacts,
+  ]);
+
+  const getContactValueByKey = (key: ContactMethodKey): string => {
+    switch (key) {
+      case 'emailProfessional':
+        return emailProfessional;
+      case 'emailPersonal':
+        return emailPersonal;
+      case 'phonePrimary':
+        return phonePrimary;
+      case 'phoneSecondary':
+        return phoneSecondary;
+      case 'facebook':
+        return facebook;
+      case 'instagram':
+        return instagram;
+      case 'tiktok':
+        return tiktok;
+      case 'x':
+        return xUrl;
+      case 'github':
+        return github;
+      case 'linkedin':
+        return linkedin;
+      case 'discord':
+        return discord;
+    }
+  };
+
+  const handleToggleMostActive = (key: ContactMethodKey) => {
+    setMostActiveContacts((prev) => {
+      if (prev.includes(key)) {
+        return prev.filter((item) => item !== key);
+      }
+      if (!getContactValueByKey(key).trim()) {
+        return prev;
+      }
+      if (prev.length >= MAX_MOST_ACTIVE_CONTACTS) {
+        return prev;
+      }
+      return [...prev, key];
+    });
+  };
+
+  const latestPinnedKey: ContactMethodKey | null =
+    mostActiveContacts.length > 0
+      ? mostActiveContacts[mostActiveContacts.length - 1]
+      : null;
+
+  const renderPinControl = (key: ContactMethodKey, rawValue: string) => {
+    const isPinned = mostActiveContacts.includes(key);
+    const isLatest = latestPinnedKey === key;
+    const hasValue = rawValue.trim().length > 0;
+    const atLimit = !isPinned && mostActiveContacts.length >= MAX_MOST_ACTIVE_CONTACTS;
+    const disabled = (!isPinned && !hasValue) || atLimit;
+
+    const tooltip = isPinned
+      ? isLatest
+        ? 'Unpin (currently Default CTA for Inquire / Reach Out)'
+        : 'Unpin from Mostly Active'
+      : !hasValue
+      ? 'Enter a contact value before pinning'
+      : atLimit
+      ? `Maximum of ${MAX_MOST_ACTIVE_CONTACTS} Mostly Active pins reached. Unpin one first.`
+      : 'Pin as Mostly Active (latest pinned becomes Default CTA)';
+
+    return (
+      <button
+        type="button"
+        onClick={() => handleToggleMostActive(key)}
+        disabled={disabled}
+        title={tooltip}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition ${
+          isPinned
+            ? 'bg-accent-bg text-accent-fg shadow-sm hover:opacity-90'
+            : 'border border-border-default bg-bg-primary text-fg-muted hover:text-fg-primary hover:border-border-strong disabled:opacity-40 disabled:cursor-not-allowed'
+        }`}
+      >
+        <Pin className="w-2.5 h-2.5" />
+        <span>
+          {isPinned ? (isLatest ? 'Mostly Active • Default' : 'Mostly Active') : 'Pin'}
+        </span>
+      </button>
+    );
+  };
 
   const handleAddPricingTier = () => {
     setCommissionPricingTiers((prev) => [
@@ -196,11 +387,9 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         if (validTiers.length === 0) {
           return 'Add at least one pricing tier with both a label and price while Commission Pricing is visible.';
         }
-        const incompleteTier = commissionPricingTiers.find(
-          (t) => (t.label.trim() && !t.price.trim()) || (!t.label.trim() && t.price.trim())
-        );
-        if (incompleteTier) {
-          return 'Every pricing tier must have both a tier label and a price.';
+        for (let i = 0; i < commissionPricingTiers.length; i += 1) {
+          const tierErr = validateCommissionPricingTier(commissionPricingTiers[i], i);
+          if (tierErr) return tierErr;
         }
       }
     }
@@ -212,22 +401,24 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         validateOptionalUrl(linkedin, 'LinkedIn URL') ||
         validateOptionalUrl(github, 'GitHub URL') ||
         validateOptionalUrl(xUrl, 'X (Twitter) URL') ||
-        validateOptionalUrl(facebook, 'Facebook URL');
+        validateOptionalUrl(facebook, 'Facebook URL') ||
+        validateOptionalUrl(instagram, 'Instagram URL') ||
+        validateOptionalUrl(tiktok, 'TikTok URL') ||
+        validateOptionalUrl(discord, 'Discord URL');
       if (contactErr) return contactErr;
     }
 
     return null;
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveSettings = async (): Promise<boolean> => {
     setMessage(null);
     setError(null);
 
     const validationErr = validateAll();
     if (validationErr) {
       setError(validationErr);
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -247,6 +438,10 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         }))
         .filter((t) => t.label && t.price);
 
+      const cleanedMostActive = mostActiveContacts
+        .filter((key) => getContactValueByKey(key).trim().length > 0)
+        .slice(0, MAX_MOST_ACTIVE_CONTACTS);
+
       await dataService.upsertContactSettings({
         heroTitles: parsedHeroTitles,
         heroBio,
@@ -259,7 +454,11 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           github,
           x: xUrl,
           facebook,
+          instagram,
+          tiktok,
+          discord,
         },
+        mostActiveContacts: cleanedMostActive,
         lookingForEnabled,
         lookingForStatus,
         lookingForNote,
@@ -287,13 +486,37 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           : 'Availability banners, commission pricing, contact details, and social links saved to Supabase.'
       );
       await onRefresh();
+      return true;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Could not save settings.'
       );
+      return false;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const saveSettingsRef = useRef(saveSettings);
+  saveSettingsRef.current = saveSettings;
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty,
+      onSave: () => saveSettingsRef.current(),
+      onDiscard: resetToSaved,
+    });
+  }, [isDirty, onDirtyStateChange, resetToSaved]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveSettings();
   };
 
   const defaults = portfolioConfig.personal;
@@ -464,7 +687,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Contact Hyperlink URL (Optional — defaults to Contact Footer)
+                    Contact Hyperlink URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Contact Footer)
                   </label>
                   <input
                     type="text"
@@ -533,7 +756,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Commissions Contact URL (Optional — defaults to Contact Footer)
+                    Commissions Contact URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Contact Footer)
                   </label>
                   <input
                     type="text"
@@ -578,7 +801,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Contact / Inquire URL (Optional — defaults to Footer)
+                    Contact / Inquire URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Footer)
                   </label>
                   <input
                     type="text"
@@ -604,10 +827,15 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-fg-secondary">
-                    Pricing Tiers ({commissionPricingTiers.length})
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-fg-secondary">
+                      Pricing Tiers ({commissionPricingTiers.length})
+                    </span>
+                    <p className="text-[11px] text-fg-muted">
+                      Keep prices concise (max {MAX_PRICING_PRICE_LENGTH} chars, e.g. ₱2,500+); put scope notes in Description.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={handleAddPricingTier}
@@ -625,6 +853,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                   >
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_LABEL_LENGTH}
                       value={tier.label}
                       onChange={(e) => handleUpdateTier(tier.id, 'label', e.target.value)}
                       placeholder="Tier Label (e.g. Academic Level)"
@@ -632,6 +861,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     />
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_PRICE_LENGTH}
                       value={tier.price}
                       onChange={(e) => handleUpdateTier(tier.id, 'price', e.target.value)}
                       placeholder="Price (e.g. ₱2,500+)"
@@ -639,6 +869,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     />
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_DESC_LENGTH}
                       value={tier.description || ''}
                       onChange={(e) => handleUpdateTier(tier.id, 'description', e.target.value)}
                       placeholder="Short description (optional)"
@@ -665,12 +896,31 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           <>
             {/* SECTION B: EMAILS & PHONES */}
             <div className="space-y-3">
-              <h5 className="font-semibold text-fg-primary">Contact Details</h5>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="font-semibold text-fg-primary">Contact Details</h5>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border-default bg-bg-surface text-[11px] font-medium text-fg-secondary">
+                  <Pin className="w-3 h-3 text-fg-primary" />
+                  <span>
+                    Mostly Active: {mostActiveContacts.length} / {MAX_MOST_ACTIVE_CONTACTS}
+                  </span>
+                  {latestPinnedKey && (
+                    <span className="text-fg-muted">
+                      • Default CTA:{' '}
+                      <strong className="text-fg-primary">
+                        {CONTACT_METHOD_LABELS[latestPinnedKey]}
+                      </strong>
+                    </span>
+                  )}
+                </span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Professional Email
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Professional Email
+                    </label>
+                    {renderPinControl('emailProfessional', emailProfessional)}
+                  </div>
                   <input
                     type="email"
                     value={emailProfessional}
@@ -681,9 +931,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Personal Email
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Personal Email
+                    </label>
+                    {renderPinControl('emailPersonal', emailPersonal)}
+                  </div>
                   <input
                     type="email"
                     value={emailPersonal}
@@ -694,9 +947,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Primary Phone
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Primary Phone
+                    </label>
+                    {renderPinControl('phonePrimary', phonePrimary)}
+                  </div>
                   <input
                     type="text"
                     value={phonePrimary}
@@ -707,9 +963,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Secondary Phone
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Secondary Phone
+                    </label>
+                    {renderPinControl('phoneSecondary', phoneSecondary)}
+                  </div>
                   <input
                     type="text"
                     value={phoneSecondary}
@@ -723,38 +982,63 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
             {/* SECTION C: SOCIAL MEDIA LINKS */}
             <div className="pt-3 border-t border-border-default space-y-3">
-              <h5 className="font-semibold text-fg-primary">Social Media Links</h5>
+              <h5 className="font-semibold text-fg-primary">Social Media &amp; Community Links</h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    LinkedIn URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Facebook URL
+                    </label>
+                    {renderPinControl('facebook', facebook)}
+                  </div>
                   <input
                     type="url"
-                    value={linkedin}
-                    onChange={(e) => setLinkedin(e.target.value)}
-                    placeholder={defaults.socials.linkedin}
+                    value={facebook}
+                    onChange={(e) => setFacebook(e.target.value)}
+                    placeholder={defaults.socials.facebook}
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    GitHub URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Instagram URL
+                    </label>
+                    {renderPinControl('instagram', instagram)}
+                  </div>
                   <input
                     type="url"
-                    value={github}
-                    onChange={(e) => setGithub(e.target.value)}
-                    placeholder={defaults.socials.github}
+                    value={instagram}
+                    onChange={(e) => setInstagram(e.target.value)}
+                    placeholder="https://instagram.com/..."
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    X (Twitter) URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      TikTok URL
+                    </label>
+                    {renderPinControl('tiktok', tiktok)}
+                  </div>
+                  <input
+                    type="url"
+                    value={tiktok}
+                    onChange={(e) => setTiktok(e.target.value)}
+                    placeholder="https://tiktok.com/@..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      X (Twitter) URL
+                    </label>
+                    {renderPinControl('x', xUrl)}
+                  </div>
                   <input
                     type="url"
                     value={xUrl}
@@ -765,14 +1049,49 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Facebook URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      LinkedIn URL
+                    </label>
+                    {renderPinControl('linkedin', linkedin)}
+                  </div>
                   <input
                     type="url"
-                    value={facebook}
-                    onChange={(e) => setFacebook(e.target.value)}
-                    placeholder={defaults.socials.facebook}
+                    value={linkedin}
+                    onChange={(e) => setLinkedin(e.target.value)}
+                    placeholder={defaults.socials.linkedin}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      GitHub URL
+                    </label>
+                    {renderPinControl('github', github)}
+                  </div>
+                  <input
+                    type="url"
+                    value={github}
+                    onChange={(e) => setGithub(e.target.value)}
+                    placeholder={defaults.socials.github}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Discord URL
+                    </label>
+                    {renderPinControl('discord', discord)}
+                  </div>
+                  <input
+                    type="url"
+                    value={discord}
+                    onChange={(e) => setDiscord(e.target.value)}
+                    placeholder="https://discord.com/users/..."
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
@@ -792,22 +1111,36 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span>
-            {isSaving
-              ? 'Saving...'
-              : section === 'home'
-              ? 'Save Home Details'
-              : section === 'contacts'
-              ? 'Save Contact Settings'
-              : 'Save Status & Contact Settings'}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>
+              {isSaving
+                ? 'Saving...'
+                : section === 'home'
+                ? 'Save Home Details'
+                : section === 'contacts'
+                ? 'Save Contact Settings'
+                : 'Save Status & Contact Settings'}
+            </span>
+          </button>
+
+          {isDirty && (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={resetToSaved}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface font-semibold transition disabled:opacity-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear Changes</span>
+            </button>
+          )}
+        </div>
       </form>
     </div>
   );

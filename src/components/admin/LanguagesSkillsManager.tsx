@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -27,11 +27,13 @@ import {
   validateRequiredText,
 } from '../../lib/adminValidation';
 import { suggestTagsFromText } from '../../lib/tagSuggester';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface LanguagesSkillsManagerProps {
   languages: LanguageItem[];
   skillItems: SkillItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 const TIER_OPTIONS: ProficiencyTier[] = ['proficient', 'sufficient', 'introductory'];
@@ -44,6 +46,7 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
   languages,
   skillItems,
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -69,6 +72,25 @@ export const LanguagesSkillsManager: React.FC<LanguagesSkillsManagerProps> = ({
   const [skillDuration, setSkillDuration] = useState('');
   const [skillNote, setSkillNote] = useState('');
   const [skillTags, setSkillTags] = useState<string[]>([]);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showLangForm || showSkillForm,
+      onDiscard: () => {
+        setShowLangForm(false);
+        setEditingLangId(null);
+        setShowSkillForm(false);
+        setEditingSkillId(null);
+        setError(null);
+      },
+    });
+  }, [showLangForm, showSkillForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const langSourceText = useMemo(
     () => [langName, langTrack === 'spoken' ? 'spoken communication' : 'programming developer', langNote].filter(Boolean).join(' '),

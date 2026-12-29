@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   X,
   Shield,
@@ -20,6 +20,9 @@ import {
   RefreshCw,
   PauseCircle,
   PlayCircle,
+  AlertTriangle,
+  Save,
+  RotateCcw,
 } from 'lucide-react';
 import {
   CertificateItem,
@@ -43,6 +46,12 @@ import { ContactSettingsManager } from './ContactSettingsManager';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { useAuth } from '../../context/AuthContext';
 import { dataService } from '../../lib/supabaseClient';
+
+export interface AdminDirtyHandler {
+  isDirty: boolean;
+  onSave?: () => Promise<boolean>;
+  onDiscard?: () => void;
+}
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -103,6 +112,90 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() =>
     dataService.getLastSyncedAt()
   );
+
+  // Unsaved-changes guard across admin panels
+  const dirtyHandlerRef = useRef<AdminDirtyHandler>({ isDirty: false });
+  const [isCurrentTabDirty, setIsCurrentTabDirty] = useState<boolean>(false);
+  const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
+  const [isSavingPending, setIsSavingPending] = useState<boolean>(false);
+
+  const handleDirtyStateChange = useCallback((handler: AdminDirtyHandler) => {
+    dirtyHandlerRef.current = handler;
+    setIsCurrentTabDirty(handler.isDirty);
+  }, []);
+
+  const clearDirtyState = useCallback(() => {
+    dirtyHandlerRef.current = { isDirty: false };
+    setIsCurrentTabDirty(false);
+  }, []);
+
+  const guardNavigation = useCallback((action: () => void) => {
+    if (dirtyHandlerRef.current.isDirty) {
+      setPendingNavAction(() => action);
+    } else {
+      action();
+    }
+  }, []);
+
+  // Reset dirty registration when switching panels or closing
+  useEffect(() => {
+    if (!isOpen) {
+      clearDirtyState();
+      setPendingNavAction(null);
+    }
+  }, [isOpen, clearDirtyState]);
+
+  // Warn before accidental browser refresh/close when unsaved changes exist
+  useEffect(() => {
+    if (!isOpen || !isAdminAuthorized || !isCurrentTabDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isOpen, isAdminAuthorized, isCurrentTabDirty]);
+
+  // Intercept Escape key on AdminModal so unsaved edits prompt before closing
+  useEffect(() => {
+    if (!isOpen || confirmSignOut || pendingNavAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        guardNavigation(onClose);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, confirmSignOut, pendingNavAction, guardNavigation, onClose]);
+
+  const handleConfirmSaveAndContinue = async () => {
+    const action = pendingNavAction;
+    if (!action) return;
+    const saveFn = dirtyHandlerRef.current.onSave;
+    if (!saveFn) {
+      setPendingNavAction(null);
+      return;
+    }
+    setIsSavingPending(true);
+    try {
+      const ok = await saveFn();
+      setPendingNavAction(null);
+      if (ok) {
+        clearDirtyState();
+        action();
+      }
+    } finally {
+      setIsSavingPending(false);
+    }
+  };
+
+  const handleConfirmDiscardAndContinue = () => {
+    const action = pendingNavAction;
+    dirtyHandlerRef.current.onDiscard?.();
+    clearDirtyState();
+    setPendingNavAction(null);
+    action?.();
+  };
 
   // Supabase Email + Password Auth Gate state
   const [emailInput, setEmailInput] = useState<string>(user?.email || DEFAULT_ADMIN_EMAIL);
@@ -218,6 +311,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="font-bold text-sm sm:text-base text-fg-primary flex flex-wrap items-center gap-2"
               >
                 <span>Admin Management Portal</span>
+                {isAdminAuthorized && isCurrentTabDirty && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <AlertTriangle className="w-3 h-3" />
+                    <span>Unsaved changes</span>
+                  </span>
+                )}
               </h3>
               <p className="text-xs text-fg-muted truncate">
                 Full Supabase portfolio control protected by Supabase Admin Authentication.
@@ -227,7 +326,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => guardNavigation(onClose)}
             className="inline-flex items-center justify-center min-h-10 min-w-10 p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition shrink-0"
             aria-label="Close modal"
           >
@@ -320,7 +419,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      if (tab.id === activeTab) return;
+                      guardNavigation(() => {
+                        clearDirtyState();
+                        setActiveTab(tab.id);
+                      });
+                    }}
                     className={`flex items-center gap-1.5 pb-3 text-xs font-bold transition border-b-2 whitespace-nowrap shrink-0 ${
                       activeTab === tab.id
                         ? 'border-fg-primary text-fg-primary'
@@ -344,7 +449,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       <button
                         key={sub.id}
                         type="button"
-                        onClick={() => setProfileSubTab(sub.id)}
+                        onClick={() => {
+                          if (sub.id === profileSubTab) return;
+                          guardNavigation(() => {
+                            clearDirtyState();
+                            setProfileSubTab(sub.id);
+                          });
+                        }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                           profileSubTab === sub.id
                             ? 'bg-accent-bg text-accent-fg shadow-sm'
@@ -436,7 +547,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         </div>
                         <button
                           type="button"
-                          onClick={() => setConfirmSignOut(true)}
+                          onClick={() => guardNavigation(() => setConfirmSignOut(true))}
                           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-status-error hover:border-status-error/50 transition shrink-0"
                         >
                           <LogOut className="w-3.5 h-3.5" />
@@ -451,6 +562,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       section="home"
                       contactSettings={contactSettings}
                       onRefresh={handleRefreshAll}
+                      onDirtyStateChange={handleDirtyStateChange}
                     />
                   )}
 
@@ -458,6 +570,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <EducationManager
                       education={adminEducation}
                       onRefresh={handleRefreshAll}
+                      onDirtyStateChange={handleDirtyStateChange}
                     />
                   )}
 
@@ -466,6 +579,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       languages={languages}
                       skillItems={skillItems}
                       onRefresh={handleRefreshAll}
+                      onDirtyStateChange={handleDirtyStateChange}
                     />
                   )}
 
@@ -474,21 +588,34 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       section="contacts"
                       contactSettings={contactSettings}
                       onRefresh={handleRefreshAll}
+                      onDirtyStateChange={handleDirtyStateChange}
                     />
                   )}
                 </div>
               )}
 
               {activeTab === 'projects' && (
-                <ProjectsManager projects={adminProjects} onRefresh={handleRefreshAll} />
+                <ProjectsManager
+                  projects={adminProjects}
+                  onRefresh={handleRefreshAll}
+                  onDirtyStateChange={handleDirtyStateChange}
+                />
               )}
 
               {activeTab === 'experiences' && (
-                <ExperiencesManager experiences={adminExperiences} onRefresh={handleRefreshAll} />
+                <ExperiencesManager
+                  experiences={adminExperiences}
+                  onRefresh={handleRefreshAll}
+                  onDirtyStateChange={handleDirtyStateChange}
+                />
               )}
 
               {activeTab === 'certs' && (
-                <CertManager certificates={certificates} onRefresh={handleRefreshAll} />
+                <CertManager
+                  certificates={certificates}
+                  onRefresh={handleRefreshAll}
+                  onDirtyStateChange={handleDirtyStateChange}
+                />
               )}
 
               {activeTab === 'others' && (
@@ -499,7 +626,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       <button
                         key={sub.id}
                         type="button"
-                        onClick={() => setOthersSubTab(sub.id)}
+                        onClick={() => {
+                          if (sub.id === othersSubTab) return;
+                          guardNavigation(() => {
+                            clearDirtyState();
+                            setOthersSubTab(sub.id);
+                          });
+                        }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                           othersSubTab === sub.id
                             ? 'bg-accent-bg text-accent-fg shadow-sm'
@@ -513,7 +646,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   </div>
 
                   {othersSubTab === 'hobbies' && (
-                    <PersonalDetailsManager details={personalDetails} onRefresh={handleRefreshAll} />
+                    <PersonalDetailsManager
+                      details={personalDetails}
+                      onRefresh={handleRefreshAll}
+                      onDirtyStateChange={handleDirtyStateChange}
+                    />
                   )}
 
                   {othersSubTab === 'telemetry' && <AnalyticsViewer />}
@@ -536,6 +673,90 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         }}
         onCancel={() => setConfirmSignOut(false)}
       />
+
+      {/* Unsaved Changes Guard Modal */}
+      {pendingNavAction && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-changes-title"
+          aria-describedby="unsaved-changes-desc"
+          onClick={() => {
+            if (!isSavingPending) setPendingNavAction(null);
+          }}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-border-default bg-bg-primary p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="p-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4
+                    id="unsaved-changes-title"
+                    className="text-sm font-bold text-fg-primary leading-snug"
+                  >
+                    You have unsaved changes
+                  </h4>
+                  <p
+                    id="unsaved-changes-desc"
+                    className="text-xs text-fg-secondary leading-relaxed"
+                  >
+                    Save your changes before leaving this panel, or clear them to discard your edits.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={isSavingPending}
+                onClick={() => setPendingNavAction(null)}
+                aria-label="Stay on current tab"
+                className="p-1.5 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-40 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border-default">
+              <button
+                type="button"
+                disabled={isSavingPending}
+                onClick={() => setPendingNavAction(null)}
+                className="px-3 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition disabled:opacity-40"
+              >
+                Keep Editing
+              </button>
+
+              <button
+                type="button"
+                disabled={isSavingPending}
+                onClick={handleConfirmDiscardAndContinue}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-status-error/40 bg-status-error/10 text-xs font-semibold text-status-error hover:bg-status-error/20 transition disabled:opacity-40"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear Changes</span>
+              </button>
+
+              {dirtyHandlerRef.current.onSave && (
+                <button
+                  type="button"
+                  disabled={isSavingPending}
+                  onClick={handleConfirmSaveAndContinue}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{isSavingPending ? 'Saving...' : 'Save Changes'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

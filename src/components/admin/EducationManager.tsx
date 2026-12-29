@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -6,7 +6,9 @@ import {
   EyeOff,
   GraduationCap,
   Plus,
+  School,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -15,12 +17,18 @@ import {
   EducationLevel,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
-import { validateRequiredText } from '../../lib/adminValidation';
+import {
+  validateAvatarFile,
+  validateOptionalUrl,
+  validateRequiredText,
+} from '../../lib/adminValidation';
 import { ConfirmModal } from '../common/ConfirmModal';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface EducationManagerProps {
   education: EducationItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 const emptyForm = {
@@ -28,6 +36,8 @@ const emptyForm = {
   institution: '',
   degree: '',
   location: '',
+  locationUrl: '',
+  schoolIconUrl: '',
   startDate: '',
   endDate: '',
   bullets: '',
@@ -39,14 +49,34 @@ const LEVEL_OPTIONS: EducationLevel[] = ['elementary', 'jhs', 'shs', 'tertiary']
 export const EducationManager: React.FC<EducationManagerProps> = ({
   education,
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingIcon, setIsUploadingIcon] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EducationItem | null>(null);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const openNewForm = () => {
     setEditingId(null);
@@ -63,6 +93,8 @@ export const EducationManager: React.FC<EducationManagerProps> = ({
       institution: item.institution,
       degree: item.degree,
       location: item.location || '',
+      locationUrl: item.locationUrl || '',
+      schoolIconUrl: item.schoolIconUrl || '',
       startDate: item.startDate || '',
       endDate: item.endDate || '',
       bullets: item.bullets.join('\n'),
@@ -73,11 +105,37 @@ export const EducationManager: React.FC<EducationManagerProps> = ({
     setShowForm(true);
   };
 
+  const handleSchoolIconFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    e.target.value = '';
+    if (!file) return;
+
+    const fileErr = validateAvatarFile(file);
+    if (fileErr) {
+      setError(fileErr.replace('Avatar', 'School icon'));
+      return;
+    }
+
+    setIsUploadingIcon(true);
+    setError(null);
+    try {
+      const publicUrl = await dataService.uploadSchoolIcon(file);
+      setForm((prev) => ({ ...prev, schoolIconUrl: publicUrl }));
+      setStatusMessage('School icon uploaded. Click Save Changes to persist.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload school icon.');
+    } finally {
+      setIsUploadingIcon(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationErr =
       validateRequiredText(form.institution, 'School / Institution') ||
-      validateRequiredText(form.degree, 'Degree / Program / Strand');
+      validateRequiredText(form.degree, 'Degree / Program / Strand') ||
+      validateOptionalUrl(form.locationUrl, 'Google Maps Link URL') ||
+      validateOptionalUrl(form.schoolIconUrl, 'School Icon URL');
     if (validationErr) {
       setError(validationErr);
       return;
@@ -92,6 +150,8 @@ export const EducationManager: React.FC<EducationManagerProps> = ({
       institution: form.institution.trim(),
       degree: form.degree.trim(),
       location: form.location.trim(),
+      locationUrl: form.locationUrl.trim() || undefined,
+      schoolIconUrl: form.schoolIconUrl.trim() || undefined,
       startDate: form.startDate.trim(),
       endDate: form.endDate.trim(),
       bullets: form.bullets
@@ -251,15 +311,75 @@ export const EducationManager: React.FC<EducationManagerProps> = ({
 
             <div>
               <label className="block font-semibold text-fg-secondary mb-1">
-                Location (Optional)
+                Location / Address (Optional)
               </label>
               <input
                 type="text"
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                placeholder="e.g. Manila, Philippines"
+                placeholder="e.g. Don Fabian, Quezon City, Metro Manila"
                 className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-fg-secondary mb-1">
+                Google Maps Link (Optional — defaults to Maps search for address)
+              </label>
+              <input
+                type="url"
+                value={form.locationUrl}
+                onChange={(e) => setForm({ ...form, locationUrl: e.target.value })}
+                placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
+                className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-fg-secondary mb-1">
+                School Icon / Logo (Optional — defaults to School icon)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-9 h-9 rounded-lg border border-border-default bg-bg-primary flex items-center justify-center overflow-hidden shrink-0">
+                  {form.schoolIconUrl.trim() ? (
+                    <img
+                      src={form.schoolIconUrl.trim()}
+                      alt="School icon preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <School className="w-4 h-4 text-fg-muted" />
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={form.schoolIconUrl}
+                  onChange={(e) => setForm({ ...form, schoolIconUrl: e.target.value })}
+                  placeholder="Paste image URL or upload PNG/JPEG/WebP (≤ 2 MB)"
+                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                />
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary font-semibold hover:bg-bg-surface cursor-pointer transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{isUploadingIcon ? 'Uploading...' : 'Upload'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={isUploadingIcon}
+                    onChange={handleSchoolIconFileChange}
+                    className="hidden"
+                  />
+                </label>
+                {form.schoolIconUrl.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, schoolIconUrl: '' }))}
+                    className="px-2.5 py-2 rounded-lg border border-border-default text-fg-muted hover:text-status-error transition"
+                    title="Clear school icon"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">

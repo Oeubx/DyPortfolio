@@ -1,5 +1,5 @@
 import { portfolioConfig } from '../../portfolio.config';
-import { ContactSettings } from '../types';
+import { ContactMethodKey, ContactSettings } from '../types';
 
 export interface ResolvedPersonalContact {
   name: string;
@@ -19,13 +19,109 @@ export interface ResolvedPersonalContact {
     github: string;
     x: string;
     facebook: string;
+    instagram: string;
+    tiktok: string;
+    discord: string;
   };
+}
+
+export const CONTACT_METHOD_LABELS: Record<ContactMethodKey, string> = {
+  emailProfessional: 'Professional Email',
+  emailPersonal: 'Personal Email',
+  phonePrimary: 'Primary Phone',
+  phoneSecondary: 'Secondary Phone',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  x: 'X',
+  github: 'GitHub',
+  linkedin: 'LinkedIn',
+  discord: 'Discord',
+};
+
+export interface ResolvedMostActiveContact {
+  key: ContactMethodKey;
+  label: string;
+  href: string;
 }
 
 const pickValue = (value?: string | null, fallback = ''): string => {
   const trimmed = (value || '').trim();
   return trimmed.length > 0 ? trimmed : fallback;
 };
+
+const toTelHref = (phone: string): string => `tel:${phone.replace(/[^+\d]/g, '')}`;
+
+/**
+ * Resolves the latest pinned "Mostly Active" contact method (last configured entry
+ * in `mostActiveContacts`) into a direct navigable href for default Home CTAs.
+ */
+export function resolveLatestMostActiveContact(
+  settings?: ContactSettings | null
+): ResolvedMostActiveContact | null {
+  const pinned = settings?.mostActiveContacts;
+  if (!settings || !Array.isArray(pinned) || pinned.length === 0) {
+    return null;
+  }
+
+  for (let i = pinned.length - 1; i >= 0; i -= 1) {
+    const key = pinned[i];
+    let href = '';
+    switch (key) {
+      case 'emailProfessional': {
+        const val = (settings.emailProfessional || '').trim();
+        if (val) href = `mailto:${val}`;
+        break;
+      }
+      case 'emailPersonal': {
+        const val = (settings.emailPersonal || '').trim();
+        if (val) href = `mailto:${val}`;
+        break;
+      }
+      case 'phonePrimary': {
+        const val = (settings.phonePrimary || '').trim();
+        if (val) href = toTelHref(val);
+        break;
+      }
+      case 'phoneSecondary': {
+        const val = (settings.phoneSecondary || '').trim();
+        if (val) href = toTelHref(val);
+        break;
+      }
+      case 'facebook':
+        href = (settings.socials?.facebook || '').trim();
+        break;
+      case 'instagram':
+        href = (settings.socials?.instagram || '').trim();
+        break;
+      case 'tiktok':
+        href = (settings.socials?.tiktok || '').trim();
+        break;
+      case 'x':
+        href = (settings.socials?.x || '').trim();
+        break;
+      case 'github':
+        href = (settings.socials?.github || '').trim();
+        break;
+      case 'linkedin':
+        href = (settings.socials?.linkedin || '').trim();
+        break;
+      case 'discord':
+        href = (settings.socials?.discord || '').trim();
+        break;
+    }
+
+    if (href) {
+      return {
+        key,
+        label: CONTACT_METHOD_LABELS[key],
+        href,
+      };
+    }
+  }
+
+  return null;
+}
 
 /**
  * Resolves live Supabase contact & social settings over the generalized
@@ -68,6 +164,9 @@ export function resolvePersonalContact(
       github: pickValue(settings?.socials?.github, personal.socials.github || ''),
       x: pickValue(settings?.socials?.x, personal.socials.x || ''),
       facebook: pickValue(settings?.socials?.facebook, personal.socials.facebook || ''),
+      instagram: pickValue(settings?.socials?.instagram, personal.socials.instagram || ''),
+      tiktok: pickValue(settings?.socials?.tiktok, personal.socials.tiktok || ''),
+      discord: pickValue(settings?.socials?.discord, personal.socials.discord || ''),
     },
   };
 }

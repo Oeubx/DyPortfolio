@@ -11,9 +11,11 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Tag,
   X,
 } from 'lucide-react';
-import { AppStatus, ProjectItem, ProjectOrigin } from '../types';
+import { AppStatus, DEFAULT_PROJECT_TAGS, ProjectItem, ProjectOrigin } from '../types';
+import { normalizeProjectTags } from '../lib/adminValidation';
 
 interface ProjectsPageProps {
   projects: ProjectItem[];
@@ -75,10 +77,7 @@ const getAppMonogram = (title: string): string => {
 };
 
 const isSkillProject = (tags: string[]): boolean =>
-  tags.some((t) => {
-    const normalized = t.trim().toLowerCase();
-    return normalized === 'agent skills' || normalized === 'skill' || normalized === 'skills';
-  });
+  normalizeProjectTags(tags).some((t) => t.trim().toLowerCase() === 'agent skills');
 
 const ProjectAppIcon: React.FC<{ iconUrl?: string; name: string; isSkill?: boolean }> = ({
   iconUrl,
@@ -137,14 +136,15 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const [selectedOrigin, setSelectedOrigin] = useState<OriginFilter>('all');
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
-  const [expandedProjectIds, setExpandedProjectIds] = useState<Record<string, boolean>>({});
+  const [showAllTagFilters, setShowAllTagFilters] = useState<boolean>(false);
+  const [expandedTagProjectIds, setExpandedTagProjectIds] = useState<Record<string, boolean>>({});
   const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
 
   const activeFilterCount =
     (selectedOrigin !== 'all' ? 1 : 0) + (selectedTag !== 'all' ? 1 : 0);
 
-  const toggleProjectDetails = (id: string) => {
-    setExpandedProjectIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleProjectTags = (id: string) => {
+    setExpandedTagProjectIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   useEffect(() => {
@@ -176,9 +176,30 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     return projects.filter((p) => (p.origin ?? 'personal') === selectedOrigin);
   }, [projects, selectedOrigin]);
 
-  // Tier 2: Derive unique domain/tech tags from the active Tier-1 selection
-  const availableTags = useMemo(() => {
-    return ['all', ...Array.from(new Set(originFiltered.flatMap((p) => p.tags)))];
+  // Tier 2: Derive normalized, deduplicated tags partitioned into primary presets + extra tags
+  const { primaryTags, extraTags } = useMemo(() => {
+    const allUnique = normalizeProjectTags(originFiltered.flatMap((p) => p.tags));
+    const lowerMap = new Map<string, string>(allUnique.map((t) => [t.toLowerCase(), t]));
+    const primary: string[] = ['all'];
+    const usedLower = new Set<string>();
+
+    for (const preset of DEFAULT_PROJECT_TAGS) {
+      const matched = lowerMap.get(preset.toLowerCase());
+      if (matched) {
+        primary.push(matched);
+        usedLower.add(preset.toLowerCase());
+      }
+    }
+
+    const extras = allUnique.filter((t) => !usedLower.has(t.toLowerCase()));
+    if (primary.length === 1 && extras.length > 0) {
+      return {
+        primaryTags: ['all', ...extras.slice(0, 6)],
+        extraTags: extras.slice(6),
+      };
+    }
+
+    return { primaryTags: primary, extraTags: extras };
   }, [originFiltered]);
 
   const handleOriginChange = (origin: OriginFilter) => {
@@ -187,8 +208,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
       origin === 'all'
         ? projects
         : projects.filter((p) => (p.origin ?? 'personal') === origin);
-    const nextTags = new Set(nextOriginProjects.flatMap((p) => p.tags));
-    if (selectedTag !== 'all' && !nextTags.has(selectedTag)) {
+    const nextTags = new Set(
+      normalizeProjectTags(nextOriginProjects.flatMap((p) => p.tags)).map((t) => t.toLowerCase())
+    );
+    if (selectedTag !== 'all' && !nextTags.has(selectedTag.toLowerCase())) {
       setSelectedTag('all');
     }
   };
@@ -198,7 +221,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     const base =
       selectedTag === 'all'
         ? originFiltered
-        : originFiltered.filter((p) => p.tags.includes(selectedTag));
+        : originFiltered.filter((p) =>
+            normalizeProjectTags(p.tags).some(
+              (t) => t.toLowerCase() === selectedTag.toLowerCase()
+            )
+          );
     return [...base].sort(
       (a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))
     );
@@ -334,15 +361,24 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                 )}
               </div>
 
-              {availableTags.length > 1 && (
+              {(primaryTags.length > 1 || extraTags.length > 0) && (
                 <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter projects by tag">
-                  {availableTags.map((tag) => (
+                  {(showAllTagFilters
+                    ? [...primaryTags, ...extraTags]
+                    : [
+                        ...primaryTags,
+                        ...(selectedTag !== 'all' &&
+                        extraTags.some((t) => t.toLowerCase() === selectedTag.toLowerCase())
+                          ? [selectedTag]
+                          : []),
+                      ]
+                  ).map((tag) => (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => setSelectedTag(tag)}
                       className={`min-h-10 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition ${
-                        selectedTag === tag
+                        selectedTag.toLowerCase() === tag.toLowerCase()
                           ? 'bg-accent-bg text-accent-fg'
                           : 'border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:border-border-strong'
                       }`}
@@ -350,6 +386,17 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       {tag === 'all' ? 'All' : tag}
                     </button>
                   ))}
+
+                  {extraTags.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTagFilters((prev) => !prev)}
+                      aria-expanded={showAllTagFilters}
+                      className="min-h-10 sm:min-h-0 px-3 py-1 rounded-full text-xs font-semibold border border-dashed border-border-strong text-fg-muted hover:text-fg-primary hover:bg-bg-primary transition"
+                    >
+                      {showAllTagFilters ? 'Show less' : `+${extraTags.length} more`}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -368,7 +415,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
               const isSkill = isSkillProject(project.tags);
               const appStatus: AppStatus = project.appStatus ?? 'active';
               const isInactive = !isSkill && appStatus === 'inactive';
-              const isExpanded = Boolean(expandedProjectIds[project.id]);
+              const areTagsExpanded = Boolean(expandedTagProjectIds[project.id]);
+              const displayTags = normalizeProjectTags([
+                ...project.tags,
+                ...project.techStack,
+              ]);
               const demoUrl = (project.demoVideoUrl || '').trim();
               const websiteUrl = (project.liveUrl || '').trim();
               const installUrl = (project.installUrl || '').trim();
@@ -461,59 +512,19 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       </p>
                     )}
 
-                    {/* Collapsible Bullets */}
+                    {/* Always-Visible Bulleted Details */}
                     {project.bullets.length > 0 && (
-                      <div className="mb-5">
-                        <button
-                          type="button"
-                          onClick={() => toggleProjectDetails(project.id)}
-                          aria-expanded={isExpanded}
-                          aria-controls={`project-details-${project.id}`}
-                          className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-0 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <span>
-                            {isExpanded
-                              ? 'Hide details'
-                              : `Show details (${project.bullets.length})`}
-                          </span>
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
-                          />
-                        </button>
-
-                        {isExpanded && (
-                          <ul
-                            id={`project-details-${project.id}`}
-                            className="mt-2.5 space-y-1.5 text-xs text-fg-secondary list-disc list-inside"
-                          >
-                            {project.bullets.map((bullet, idx) => (
-                              <li key={idx} className="leading-relaxed">
-                                {bullet}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
+                      <ul className="mb-5 space-y-1.5 text-xs text-fg-secondary list-disc list-inside">
+                        {project.bullets.map((bullet, idx) => (
+                          <li key={idx} className="leading-relaxed">
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
 
                   <div className="space-y-4">
-                    {/* Configured Project Tags (hidden when empty) */}
-                    {project.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border-default text-fg-secondary bg-bg-surface/70"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
                     {/* Unified Left-Aligned Action Bar */}
                     {hasAnyAction && (
                       <div className="flex flex-wrap items-center gap-2">
@@ -587,17 +598,46 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       </div>
                     )}
 
-                    {/* Tech Stack Pills */}
-                    <div className="flex flex-wrap gap-1.5 pt-4 border-t border-border-default">
-                      {project.techStack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-2.5 py-0.5 rounded text-[11px] font-mono border border-border-default text-fg-secondary bg-bg-surface"
+                    {/* Collapsible Project Tags & Tech Stack (below action buttons) */}
+                    {displayTags.length > 0 && (
+                      <div className="pt-3.5 border-t border-border-default space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleProjectTags(project.id)}
+                          aria-expanded={areTagsExpanded}
+                          aria-controls={`project-tags-${project.id}`}
+                          className="inline-flex items-center gap-1.5 min-h-9 sm:min-h-0 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition"
                         >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
+                          <Tag className="w-3 h-3" />
+                          <span>
+                            {areTagsExpanded
+                              ? 'Hide Tags'
+                              : `Show Tags (${displayTags.length})`}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                              areTagsExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {areTagsExpanded && (
+                          <div
+                            id={`project-tags-${project.id}`}
+                            className="flex flex-wrap gap-1.5"
+                          >
+                            {displayTags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-2.5 py-0.5 rounded text-[11px] font-mono border border-border-default text-fg-secondary bg-bg-surface"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );

@@ -6,6 +6,8 @@ import {
   Twitter,
   Facebook,
   Github,
+  Instagram,
+  Pin,
   Download,
   Shield,
   ArrowRight,
@@ -13,7 +15,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
-import { ContactSettings } from '../../types';
+import { ContactMethodKey, ContactSettings } from '../../types';
 import { resolvePersonalContact } from '../../lib/contactSettings';
 import { dataService } from '../../lib/supabaseClient';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -26,6 +28,39 @@ interface FooterProps {
 }
 
 const toTelHref = (phone: string): string => `tel:${phone.replace(/[^+\d]/g, '')}`;
+
+const DiscordIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M9 12a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
+    <path d="M13 12a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
+    <path d="M15.5 17c0 1 1.5 3 2 3c1.5 0 2.833 -1.667 3.5 -3c.667 -1.667 .5 -5.833 -1.5 -11.5c-1.457 -1.015 -3 -1.34 -4.5 -1.5l-.972 1.923a11.913 11.913 0 0 0 -4.053 0l-.975 -1.923c-1.5 .16 -3.043 .485 -4.5 1.5c-2 5.667 -2.167 9.833 -1.5 11.5c.667 1.333 2 3 3.5 3c.5 0 2 -2 2 -3" />
+    <path d="M7 16.5c3.5 1 6.5 1 10 0" />
+  </svg>
+);
+
+const TikTokIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+  </svg>
+);
 
 export const Footer: React.FC<FooterProps> = ({
   avatarUrl,
@@ -54,9 +89,23 @@ export const Footer: React.FC<FooterProps> = ({
   const configuredPhonePrimary = (contactSettings?.phonePrimary || '').trim();
   const configuredPhoneSecondary = (contactSettings?.phoneSecondary || '').trim();
   const configuredFacebook = (contactSettings?.socials?.facebook || '').trim();
+  const configuredInstagram = (contactSettings?.socials?.instagram || '').trim();
+  const configuredTiktok = (contactSettings?.socials?.tiktok || '').trim();
   const configuredX = (contactSettings?.socials?.x || '').trim();
   const configuredGithub = (contactSettings?.socials?.github || '').trim();
   const configuredLinkedin = (contactSettings?.socials?.linkedin || '').trim();
+  const configuredDiscord = (contactSettings?.socials?.discord || '').trim();
+  const mostActiveSet = new Set<ContactMethodKey>(contactSettings?.mostActiveContacts || []);
+
+  const renderMostlyActiveBadge = (key: ContactMethodKey) => {
+    if (!mostActiveSet.has(key)) return null;
+    return (
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-accent-bg text-accent-fg text-[9px] font-semibold tracking-wide leading-none whitespace-nowrap shrink-0">
+        <Pin className="w-2.5 h-2.5" />
+        <span>Mostly Active</span>
+      </span>
+    );
+  };
 
   const renderUnconfiguredContact = (
     key: string,
@@ -148,7 +197,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Lower Grid: View Other Details & Contact */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pt-6 border-t border-border-default">
             {/* View Other Details */}
-            <div className="md:col-span-4 space-y-3">
+            <div className="md:col-span-3 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                 View Other Details
               </h3>
@@ -168,14 +217,14 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             {/* Contact Section */}
-            <div className="md:col-span-8 space-y-4">
+            <div className="md:col-span-9 lg:col-span-10 space-y-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                 Contact
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.55fr)_minmax(145px,1fr)_minmax(160px,1fr)_minmax(155px,1fr)] gap-6 text-xs">
                 {/* Emails */}
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 min-w-0">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Email
                   </div>
@@ -184,12 +233,15 @@ export const Footer: React.FC<FooterProps> = ({
                       <a
                         href={`mailto:${configuredEmailPro}`}
                         title={configuredEmailPro}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition min-w-0"
                       >
                         <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                         <span className="leading-snug min-w-0">
-                          <span className="block font-medium text-fg-primary">Professional</span>
-                          <span className="block text-[11px] text-fg-muted break-all">
+                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
+                            <span>Professional</span>
+                            {renderMostlyActiveBadge('emailProfessional')}
+                          </span>
+                          <span className="block text-[11px] text-fg-muted break-words">
                             {configuredEmailPro}
                           </span>
                         </span>
@@ -206,12 +258,15 @@ export const Footer: React.FC<FooterProps> = ({
                       <a
                         href={`mailto:${configuredEmailPersonal}`}
                         title={configuredEmailPersonal}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition min-w-0"
                       >
                         <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                         <span className="leading-snug min-w-0">
-                          <span className="block font-medium text-fg-primary">Personal</span>
-                          <span className="block text-[11px] text-fg-muted break-all">
+                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
+                            <span>Personal</span>
+                            {renderMostlyActiveBadge('emailPersonal')}
+                          </span>
+                          <span className="block text-[11px] text-fg-muted break-words">
                             {configuredEmailPersonal}
                           </span>
                         </span>
@@ -227,7 +282,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </div>
 
                 {/* Contact Numbers */}
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 min-w-0">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Phone
                   </div>
@@ -238,8 +293,11 @@ export const Footer: React.FC<FooterProps> = ({
                         className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug">
-                          <span className="block font-medium text-fg-primary">Primary</span>
+                        <span className="leading-snug min-w-0">
+                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
+                            <span>Primary</span>
+                            {renderMostlyActiveBadge('phonePrimary')}
+                          </span>
                           <span className="text-[11px] text-fg-muted">{configuredPhonePrimary}</span>
                         </span>
                       </a>
@@ -257,8 +315,11 @@ export const Footer: React.FC<FooterProps> = ({
                         className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug">
-                          <span className="block font-medium text-fg-primary">Secondary</span>
+                        <span className="leading-snug min-w-0">
+                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
+                            <span>Secondary</span>
+                            {renderMostlyActiveBadge('phoneSecondary')}
+                          </span>
                           <span className="text-[11px] text-fg-muted">{configuredPhoneSecondary}</span>
                         </span>
                       </a>
@@ -273,7 +334,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </div>
 
                 {/* Social Media */}
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 min-w-0">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Social Media
                   </div>
@@ -283,10 +344,11 @@ export const Footer: React.FC<FooterProps> = ({
                         href={configuredFacebook}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Facebook className="w-3.5 h-3.5 shrink-0" />
                         <span>Facebook</span>
+                        {renderMostlyActiveBadge('facebook')}
                       </a>
                     ) : (
                       renderUnconfiguredContact(
@@ -296,15 +358,54 @@ export const Footer: React.FC<FooterProps> = ({
                       )
                     )}
 
+                    {configuredInstagram ? (
+                      <a
+                        href={configuredInstagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Instagram className="w-3.5 h-3.5 shrink-0" />
+                        <span>Instagram</span>
+                        {renderMostlyActiveBadge('instagram')}
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-instagram',
+                        'Instagram',
+                        <Instagram className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredTiktok ? (
+                      <a
+                        href={configuredTiktok}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <TikTokIcon />
+                        <span>TikTok</span>
+                        {renderMostlyActiveBadge('tiktok')}
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-tiktok',
+                        'TikTok',
+                        <TikTokIcon />
+                      )
+                    )}
+
                     {configuredX ? (
                       <a
                         href={configuredX}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Twitter className="w-3.5 h-3.5 shrink-0" />
                         <span>X</span>
+                        {renderMostlyActiveBadge('x')}
                       </a>
                     ) : (
                       renderUnconfiguredContact(
@@ -316,8 +417,8 @@ export const Footer: React.FC<FooterProps> = ({
                   </div>
                 </div>
 
-                {/* Others (GitHub, LinkedIn) */}
-                <div className="space-y-2.5">
+                {/* Others (GitHub, LinkedIn, Discord) */}
+                <div className="space-y-2.5 min-w-0">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Others
                   </div>
@@ -327,10 +428,11 @@ export const Footer: React.FC<FooterProps> = ({
                         href={configuredGithub}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Github className="w-3.5 h-3.5 shrink-0" />
                         <span>GitHub</span>
+                        {renderMostlyActiveBadge('github')}
                       </a>
                     ) : (
                       renderUnconfiguredContact(
@@ -345,16 +447,36 @@ export const Footer: React.FC<FooterProps> = ({
                         href={configuredLinkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
                       >
                         <Linkedin className="w-3.5 h-3.5 shrink-0" />
                         <span>LinkedIn</span>
+                        {renderMostlyActiveBadge('linkedin')}
                       </a>
                     ) : (
                       renderUnconfiguredContact(
                         'social-linkedin',
                         'LinkedIn',
                         <Linkedin className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredDiscord ? (
+                      <a
+                        href={configuredDiscord}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <DiscordIcon />
+                        <span>Discord</span>
+                        {renderMostlyActiveBadge('discord')}
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-discord',
+                        'Discord',
+                        <DiscordIcon />
                       )
                     )}
                   </div>
@@ -451,6 +573,9 @@ export const Footer: React.FC<FooterProps> = ({
                   </span>
                 );
               })()}
+              <span className="text-[11px] font-mono text-fg-muted">
+                • v{__APP_VERSION__}
+              </span>
             </div>
 
             {onOpenAdmin && (

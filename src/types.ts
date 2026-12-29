@@ -1,5 +1,22 @@
 export const MAX_PINNED_EXPERIENCES = 3;
 export const MAX_PINNED_PROJECTS = 4;
+export const MAX_MOST_ACTIVE_CONTACTS = 3;
+
+export const CONTACT_METHOD_KEYS = [
+  'emailProfessional',
+  'emailPersonal',
+  'phonePrimary',
+  'phoneSecondary',
+  'facebook',
+  'instagram',
+  'tiktok',
+  'x',
+  'github',
+  'linkedin',
+  'discord',
+] as const;
+
+export type ContactMethodKey = (typeof CONTACT_METHOD_KEYS)[number];
 
 export const DEFAULT_PROJECT_TAGS = [
   'Web App',
@@ -87,6 +104,8 @@ export interface EducationItem {
   institution: string;
   degree: string;
   location?: string;
+  locationUrl?: string;
+  schoolIconUrl?: string;
   startDate?: string;
   endDate?: string;
   bullets: string[];
@@ -191,6 +210,7 @@ export interface PersonalDetailItem {
   category: 'language' | 'hobby' | 'interest' | 'custom';
   label: string;
   proficiency?: string;
+  linkUrl?: string;
   isVisible: boolean;
 }
 
@@ -247,7 +267,11 @@ export interface ContactSettings {
     github?: string;
     x?: string;
     facebook?: string;
+    instagram?: string;
+    tiktok?: string;
+    discord?: string;
   };
+  mostActiveContacts?: ContactMethodKey[];
   lookingForEnabled?: boolean;
   lookingForStatus?: LookingForOption | null;
   lookingForNote?: string;

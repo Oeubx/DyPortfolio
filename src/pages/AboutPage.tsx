@@ -1,5 +1,14 @@
-import React from 'react';
-import { User, Heart, Sparkles, MapPin, Globe, GraduationCap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  ExternalLink,
+  Globe,
+  GraduationCap,
+  Heart,
+  MapPin,
+  School,
+  Sparkles,
+  User,
+} from 'lucide-react';
 import { portfolioConfig } from '../../portfolio.config';
 import {
   CertificateItem,
@@ -23,6 +32,37 @@ interface AboutPageProps {
   personalDetails: PersonalDetailItem[];
   contactSettings?: ContactSettings | null;
 }
+
+const buildGoogleMapsUrl = (location: string, customUrl?: string): string => {
+  const trimmedCustom = (customUrl || '').trim();
+  if (trimmedCustom) return trimmedCustom;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`;
+};
+
+const SchoolBadgeIcon: React.FC<{ iconUrl?: string; schoolName: string }> = ({
+  iconUrl,
+  schoolName,
+}) => {
+  const [hasError, setHasError] = useState(false);
+  const src = (iconUrl || '').trim();
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (src && !hasError) {
+    return (
+      <img
+        src={src}
+        alt={`${schoolName} logo`}
+        onError={() => setHasError(true)}
+        className="w-5 h-5 rounded object-cover border border-border-default bg-bg-surface shrink-0 mt-0.5"
+      />
+    );
+  }
+
+  return <School className="w-4 h-4 text-fg-muted shrink-0 mt-0.5" aria-hidden="true" />;
+};
 
 export const AboutPage: React.FC<AboutPageProps> = ({
   education,
@@ -141,7 +181,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                     className="p-5 sm:p-6 rounded-2xl border border-border-default bg-bg-primary hover:border-border-strong transition space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                      <div className="space-y-1">
+                      <div className="space-y-2 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           {levelMeta && (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border border-border-default bg-bg-surface text-fg-primary">
@@ -152,10 +192,33 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                             {item.degree}
                           </h4>
                         </div>
-                        <p className="text-xs sm:text-sm font-medium text-fg-secondary">
-                          {item.institution}
-                          {item.location ? ` • ${item.location}` : ''}
-                        </p>
+
+                        {/* Separate School & Location Rows with Respective Icons */}
+                        <div className="space-y-1.5 text-xs sm:text-sm">
+                          <div className="flex items-start gap-2 font-medium text-fg-secondary">
+                            <SchoolBadgeIcon
+                              iconUrl={item.schoolIconUrl}
+                              schoolName={item.institution}
+                            />
+                            <span className="leading-snug">{item.institution}</span>
+                          </div>
+
+                          {item.location && (
+                            <div className="flex items-start gap-2 text-xs text-fg-muted">
+                              <MapPin className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                              <a
+                                href={buildGoogleMapsUrl(item.location, item.locationUrl)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Open location in Google Maps"
+                                className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg-primary underline-offset-4 hover:underline transition leading-snug"
+                              >
+                                <span>{item.location}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {(item.startDate || item.endDate) && (
@@ -209,7 +272,19 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <div className="space-y-3">
                 {hobbies.map((hobby) => (
                   <div key={hobby.id} className="flex items-center justify-between text-xs gap-4">
-                    <span className="font-semibold text-fg-primary">{hobby.label}</span>
+                    {hobby.linkUrl ? (
+                      <a
+                        href={hobby.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-fg-primary hover:underline underline-offset-4 transition"
+                      >
+                        <span>{hobby.label}</span>
+                        <ExternalLink className="w-3 h-3 text-fg-muted shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="font-semibold text-fg-primary">{hobby.label}</span>
+                    )}
                     {hobby.proficiency && (
                       <span className="text-fg-muted text-[11px] font-medium text-right">{hobby.proficiency}</span>
                     )}
@@ -218,24 +293,40 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               </div>
             </div>
 
-            {/* Custom / Trivia Highlights */}
+            {/* Custom / Trivia & Organization Highlights */}
             {others.length > 0 && (
               <div className="p-6 rounded-2xl border border-border-default bg-bg-surface/40">
                 <div className="flex items-center gap-2 mb-3">
                   <Sparkles className="w-4 h-4 text-fg-primary" />
                   <h4 className="font-bold text-sm text-fg-primary uppercase tracking-wider">
-                    Additional Highlights
+                    Additional Highlights &amp; Organizations
                   </h4>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {others.map((item) => (
-                    <span
-                      key={item.id}
-                      className="px-3 py-1 rounded-full text-xs font-medium border border-border-default text-fg-secondary bg-bg-primary"
-                    >
-                      {item.label} {item.proficiency ? `• ${item.proficiency}` : ''}
-                    </span>
-                  ))}
+                  {others.map((item) =>
+                    item.linkUrl ? (
+                      <a
+                        key={item.id}
+                        href={item.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Visit ${item.label}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-border-default text-fg-primary bg-bg-primary hover:border-border-strong hover:bg-bg-surface transition"
+                      >
+                        <span>
+                          {item.label} {item.proficiency ? `• ${item.proficiency}` : ''}
+                        </span>
+                        <ExternalLink className="w-3 h-3 text-fg-muted shrink-0" />
+                      </a>
+                    ) : (
+                      <span
+                        key={item.id}
+                        className="px-3 py-1 rounded-full text-xs font-medium border border-border-default text-fg-secondary bg-bg-primary"
+                      >
+                        {item.label} {item.proficiency ? `• ${item.proficiency}` : ''}
+                      </span>
+                    )
+                  )}
                 </div>
               </div>
             )}

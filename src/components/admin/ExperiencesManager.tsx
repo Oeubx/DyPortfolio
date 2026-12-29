@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   ChevronDown,
@@ -20,10 +20,12 @@ import { ConfirmModal } from '../common/ConfirmModal';
 import { TagInputWithNLP } from './TagInputWithNLP';
 import { normalizeTags, validateRequiredText } from '../../lib/adminValidation';
 import { suggestTagsFromText } from '../../lib/tagSuggester';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface ExperiencesManagerProps {
   experiences: ExperienceItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 interface ExperienceFormState {
@@ -59,6 +61,7 @@ type ConfirmAction =
 export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
   experiences,
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -68,6 +71,24 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const pinnedCount = experiences.filter((e) => e.isPinned).length;
 

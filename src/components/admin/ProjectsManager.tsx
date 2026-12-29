@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Edit3,
@@ -22,15 +22,17 @@ import { dataService } from '../../lib/supabaseClient';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { TagInputWithNLP } from './TagInputWithNLP';
 import {
-  normalizeTags,
+  normalizeProjectTags,
   validateOptionalUrl,
   validateRequiredText,
 } from '../../lib/adminValidation';
 import { suggestTagsFromText } from '../../lib/tagSuggester';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface ProjectsManagerProps {
   projects: ProjectItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 interface ProjectFormState {
@@ -89,7 +91,11 @@ type ConfirmAction =
   | { type: 'delete'; project: ProjectItem }
   | { type: 'pin'; project: ProjectItem; nextPinned: boolean };
 
-export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRefresh }) => {
+export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
+  projects,
+  onRefresh,
+  onDirtyStateChange,
+}) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectFormState>(emptyForm);
@@ -98,6 +104,24 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const pinnedCount = projects.filter((p) => p.isPinned).length;
 
@@ -141,7 +165,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     const matchedPresets: string[] = [];
     const remainingTags: string[] = [];
 
-    for (const rawTag of p.tags) {
+    for (const rawTag of normalizeProjectTags(p.tags)) {
       const canonical = presetMap.get(rawTag.trim().toLowerCase());
       if (canonical) {
         if (!matchedPresets.includes(canonical)) matchedPresets.push(canonical);
@@ -209,9 +233,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     setError(null);
     setStatusMessage(null);
 
-    let mergedTags = normalizeTags([...form.presetTags, ...form.nlpTags]);
+    let mergedTags = normalizeProjectTags([...form.presetTags, ...form.nlpTags]);
     if (mergedTags.length === 0) {
-      mergedTags = suggestTagsFromText({ text: nlpSourceText, context: 'project' });
+      mergedTags = normalizeProjectTags(
+        suggestTagsFromText({ text: nlpSourceText, context: 'project' })
+      );
     }
 
     const payload: Omit<ProjectItem, 'id'> = {
@@ -227,7 +253,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       installUrl: form.installUrl.trim(),
       demoVideoUrl: form.demoVideoUrl.trim(),
       githubUrl: form.githubUrl.trim(),
-      techStack: fromCsv(form.techStack),
+      techStack: normalizeProjectTags(fromCsv(form.techStack)),
       bullets: fromLines(form.bullets),
       tags: mergedTags,
       isActive: form.isActive,
