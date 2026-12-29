@@ -16,10 +16,12 @@ import {
   Contact,
   Home,
   SlidersHorizontal,
+  GraduationCap,
 } from 'lucide-react';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -27,6 +29,7 @@ import {
   SkillItem,
 } from '../../types';
 import { CertManager } from './CertManager';
+import { EducationManager } from './EducationManager';
 import { PersonalDetailsManager } from './PersonalDetailsManager';
 import { LanguagesSkillsManager } from './LanguagesSkillsManager';
 import { AnalyticsViewer } from './AnalyticsViewer';
@@ -43,6 +46,7 @@ interface AdminModalProps {
   onClose: () => void;
   projects: ProjectItem[];
   experiences: ExperienceItem[];
+  education: EducationItem[];
   languages: LanguageItem[];
   skillItems: SkillItem[];
   certificates: CertificateItem[];
@@ -53,7 +57,7 @@ interface AdminModalProps {
 }
 
 type AdminTab = 'profile' | 'projects' | 'experiences' | 'certs' | 'others';
-type ProfileSubTab = 'account' | 'home' | 'langskills' | 'contacts';
+type ProfileSubTab = 'account' | 'home' | 'education' | 'langskills' | 'contacts';
 type OthersSubTab = 'hobbies' | 'telemetry';
 
 const DEFAULT_ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
@@ -63,6 +67,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   onClose,
   projects,
   experiences,
+  education,
   languages,
   skillItems,
   certificates,
@@ -84,6 +89,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [othersSubTab, setOthersSubTab] = useState<OthersSubTab>('hobbies');
   const [adminProjects, setAdminProjects] = useState<ProjectItem[]>(projects);
   const [adminExperiences, setAdminExperiences] = useState<ExperienceItem[]>(experiences);
+  const [adminEducation, setAdminEducation] = useState<EducationItem[]>(education);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // Supabase Email + Password Auth Gate state
@@ -99,11 +105,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       const all = await dataService.getAllResumeItemsAdmin();
       setAdminProjects(all.projects);
       setAdminExperiences(all.experiences);
+      setAdminEducation(all.education);
     } catch {
       setAdminProjects(projects);
       setAdminExperiences(experiences);
+      setAdminEducation(education);
     }
-  }, [isAdminAuthorized, projects, experiences]);
+  }, [isAdminAuthorized, projects, experiences, education]);
 
   useEffect(() => {
     if (isOpen && isAdminAuthorized) {
@@ -145,6 +153,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const profileSubTabs: Array<{ id: ProfileSubTab; label: string; icon: React.ReactNode }> = [
     { id: 'account', label: 'Account & Avatar', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'home', label: 'Details on Home', icon: <Home className="w-3.5 h-3.5" /> },
+    { id: 'education', label: 'Education', icon: <GraduationCap className="w-3.5 h-3.5" /> },
     { id: 'langskills', label: 'Languages & Skills', icon: <Wrench className="w-3.5 h-3.5" /> },
     { id: 'contacts', label: 'Contacts', icon: <Contact className="w-3.5 h-3.5" /> },
   ];
@@ -341,6 +350,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <ContactSettingsManager
                       section="home"
                       contactSettings={contactSettings}
+                      onRefresh={handleRefreshAll}
+                    />
+                  )}
+
+                  {profileSubTab === 'education' && (
+                    <EducationManager
+                      education={adminEducation}
                       onRefresh={handleRefreshAll}
                     />
                   )}

@@ -7,6 +7,7 @@ import {
   ContactSettings,
   DownloadLogEntry,
   EducationItem,
+  EducationLevel,
   ExperienceItem,
   LanguageItem,
   LookingForOption,
@@ -135,15 +136,27 @@ function mapExperienceRow(item: Record<string, unknown>): ExperienceItem {
 }
 
 function mapEducationRow(item: Record<string, unknown>): EducationItem {
+  const tags = Array.isArray(item.tags) ? (item.tags as string[]) : [];
+  const levelTag = tags.find((t) => t.startsWith('level:'));
+  const rawLevel = levelTag ? levelTag.slice('level:'.length) : undefined;
+  const level =
+    rawLevel === 'elementary' ||
+    rawLevel === 'jhs' ||
+    rawLevel === 'shs' ||
+    rawLevel === 'tertiary'
+      ? (rawLevel as EducationLevel)
+      : undefined;
+
   return {
     id: String(item.id),
+    level,
     degree: String(item.title || ''),
     institution: String(item.subtitle || ''),
     location: item.location ? String(item.location) : undefined,
     startDate: item.start_date ? String(item.start_date) : undefined,
     endDate: item.end_date ? String(item.end_date) : undefined,
     bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
-    tags: Array.isArray(item.tags) ? (item.tags as string[]) : [],
+    tags,
     isActive: Boolean(item.is_active),
   };
 }
@@ -500,7 +513,11 @@ export const dataService = {
     return { experiences, projects, education };
   },
 
-  async getAllResumeItemsAdmin(): Promise<{ experiences: ExperienceItem[]; projects: ProjectItem[] }> {
+  async getAllResumeItemsAdmin(): Promise<{
+    experiences: ExperienceItem[];
+    projects: ProjectItem[];
+    education: EducationItem[];
+  }> {
     const client = requireSupabase();
     const { data, error } = await client
       .from('resume_items')
@@ -522,7 +539,86 @@ export const dataService = {
       .map(mapProjectRow)
       .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
 
-    return { experiences, projects };
+    const education = rows
+      .filter((item) => item.category === 'education')
+      .map(mapEducationRow);
+
+    return { experiences, projects, education };
+  },
+
+  // --- EDUCATION CRUD ---
+  async addEducation(edu: Omit<EducationItem, 'id'>): Promise<EducationItem> {
+    const client = requireSupabase();
+    const baseTags = edu.tags.filter((t) => !t.startsWith('level:'));
+    const mergedTags = edu.level ? [`level:${edu.level}`, ...baseTags] : baseTags;
+
+    const { data, error } = await client
+      .from('resume_items')
+      .insert({
+        category: 'education',
+        title: edu.degree,
+        subtitle: edu.institution,
+        location: edu.location || null,
+        start_date: edu.startDate || null,
+        end_date: edu.endDate || null,
+        description: edu.bullets,
+        tags: mergedTags,
+        is_active: edu.isActive,
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    clearCachedSnapshot();
+    return mapEducationRow(data as Record<string, unknown>);
+  },
+
+  async updateEducation(
+    id: string,
+    edu: Partial<Omit<EducationItem, 'id'>>
+  ): Promise<EducationItem> {
+    const client = requireSupabase();
+    const patch: Record<string, unknown> = {};
+    if (edu.degree !== undefined) patch.title = edu.degree;
+    if (edu.institution !== undefined) patch.subtitle = edu.institution;
+    if (edu.location !== undefined) patch.location = edu.location || null;
+    if (edu.startDate !== undefined) patch.start_date = edu.startDate || null;
+    if (edu.endDate !== undefined) patch.end_date = edu.endDate || null;
+    if (edu.bullets !== undefined) patch.description = edu.bullets;
+    if (edu.isActive !== undefined) patch.is_active = edu.isActive;
+    if (edu.tags !== undefined || edu.level !== undefined) {
+      const baseTags = (edu.tags || []).filter((t) => !t.startsWith('level:'));
+      patch.tags = edu.level ? [`level:${edu.level}`, ...baseTags] : baseTags;
+    }
+
+    const { data, error } = await client
+      .from('resume_items')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    clearCachedSnapshot();
+    return mapEducationRow(data as Record<string, unknown>);
+  },
+
+  async toggleEducationVisibility(id: string, isActive: boolean): Promise<boolean> {
+    const client = requireSupabase();
+    const { error } = await client
+      .from('resume_items')
+      .update({ is_active: isActive })
+      .eq('id', id);
+    if (!error) clearCachedSnapshot();
+    return !error;
+  },
+
+  async deleteEducation(id: string): Promise<boolean> {
+    const client = requireSupabase();
+    const { error } = await client.from('resume_items').delete().eq('id', id);
+    if (error) throw error;
+    clearCachedSnapshot();
+    return true;
   },
 
   // --- PROJECTS CRUD ---

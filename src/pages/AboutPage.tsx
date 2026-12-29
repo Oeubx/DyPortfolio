@@ -1,9 +1,11 @@
 import React from 'react';
-import { User, Heart, Sparkles, MapPin, Globe } from 'lucide-react';
+import { User, Heart, Sparkles, MapPin, Globe, GraduationCap } from 'lucide-react';
 import { portfolioConfig } from '../../portfolio.config';
 import {
   CertificateItem,
   ContactSettings,
+  EDUCATION_LEVEL_META,
+  EducationItem,
   LanguageItem,
   PersonalDetailItem,
   SkillItem,
@@ -14,6 +16,7 @@ import { LanguagesPage } from './LanguagesPage';
 import { SkillsPage } from './SkillsPage';
 
 interface AboutPageProps {
+  education: EducationItem[];
   certificates: CertificateItem[];
   languages: LanguageItem[];
   skills: SkillItem[];
@@ -22,6 +25,7 @@ interface AboutPageProps {
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({
+  education,
   certificates,
   languages,
   skills,
@@ -34,7 +38,16 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   const hobbies = personalDetails.filter((d) => d.category === 'hobby' && d.isVisible);
   const others = personalDetails.filter((d) => (d.category === 'interest' || d.category === 'custom') && d.isVisible);
 
+  const sortedEducation = [...education]
+    .filter((item) => item.isActive)
+    .sort((a, b) => {
+      const orderA = a.level ? EDUCATION_LEVEL_META[a.level].order : 99;
+      const orderB = b.level ? EDUCATION_LEVEL_META[b.level].order : 99;
+      return orderA - orderB;
+    });
+
   const jumpLinks = [
+    ...(sortedEducation.length > 0 ? [{ name: 'Education', href: '#education' }] : []),
     { name: 'Certificates', href: '#certificates' },
     { name: 'Languages', href: '#languages' },
     { name: 'Skills', href: '#skills' },
@@ -106,7 +119,68 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           ))}
         </nav>
 
-        {/* Embedded Subsections: Certificates, Languages, Skills */}
+        {/* Embedded Subsections: Education, Certificates, Languages, Skills */}
+        {sortedEducation.length > 0 && (
+          <div id="education" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
+            <div className="mb-8">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
+                <GraduationCap className="w-4 h-4" />
+                <span>Academic Background</span>
+              </div>
+              <h3 className="text-2xl font-extrabold tracking-tight text-fg-primary">
+                Education
+              </h3>
+            </div>
+
+            <div className="space-y-4">
+              {sortedEducation.map((item) => {
+                const levelMeta = item.level ? EDUCATION_LEVEL_META[item.level] : null;
+                return (
+                  <div
+                    key={item.id}
+                    className="p-5 sm:p-6 rounded-2xl border border-border-default bg-bg-primary hover:border-border-strong transition space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {levelMeta && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border border-border-default bg-bg-surface text-fg-primary">
+                              {levelMeta.label}
+                            </span>
+                          )}
+                          <h4 className="font-bold text-base text-fg-primary">
+                            {item.degree}
+                          </h4>
+                        </div>
+                        <p className="text-xs sm:text-sm font-medium text-fg-secondary">
+                          {item.institution}
+                          {item.location ? ` • ${item.location}` : ''}
+                        </p>
+                      </div>
+
+                      {(item.startDate || item.endDate) && (
+                        <span className="text-xs font-mono text-fg-muted shrink-0">
+                          {item.startDate || '?'} – {item.endDate || 'Present'}
+                        </span>
+                      )}
+                    </div>
+
+                    {item.bullets.length > 0 && (
+                      <ul className="space-y-1 text-xs text-fg-secondary list-disc list-inside pt-1">
+                        {item.bullets.map((bullet, idx) => (
+                          <li key={idx} className="leading-relaxed">
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <CertificatesPage certificates={certificates} embedded />
         <LanguagesPage languages={languages} embedded />
         <SkillsPage skills={skills} embedded />

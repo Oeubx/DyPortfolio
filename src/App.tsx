@@ -15,6 +15,7 @@ import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -30,6 +31,7 @@ import { portfolioConfig } from '../portfolio.config';
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [education, setEducation] = useState<EducationItem[]>([]);
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
   const [skills, setSkills] = useState<SkillCategory[]>([]);
@@ -61,6 +63,7 @@ export default function App() {
       const {
         experiences: loadedExperiences,
         projects: loadedProjects,
+        education: loadedEducation,
         languages: loadedLanguages,
         skillItems: loadedSkills,
         certificates: certs,
@@ -71,6 +74,7 @@ export default function App() {
 
       setExperiences(loadedExperiences);
       setProjects(loadedProjects);
+      setEducation(loadedEducation);
       setLanguages(loadedLanguages);
       setSkillItems(loadedSkills);
       setCertificates(certs);
@@ -356,6 +360,7 @@ export default function App() {
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />
                 <AboutPage
+                  education={education}
                   certificates={certificates}
                   languages={languages}
                   skills={skillItems}
@@ -415,6 +420,7 @@ export default function App() {
             onClose={() => setIsAdminModalOpen(false)}
             projects={projects}
             experiences={experiences}
+            education={education}
             languages={languages}
             skillItems={skillItems}
             certificates={certificates}
