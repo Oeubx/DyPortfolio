@@ -35,6 +35,50 @@ export const Footer: React.FC<FooterProps> = ({
   const { project, navigation } = portfolioConfig;
   const personal = resolvePersonalContact(contactSettings);
   const [isProjectOpen, setIsProjectOpen] = useState(false);
+  const [openUnconfiguredKey, setOpenUnconfiguredKey] = useState<string | null>(null);
+
+  const configuredEmailPro = (contactSettings?.emailProfessional || '').trim();
+  const configuredEmailPersonal = (contactSettings?.emailPersonal || '').trim();
+  const configuredPhonePrimary = (contactSettings?.phonePrimary || '').trim();
+  const configuredPhoneSecondary = (contactSettings?.phoneSecondary || '').trim();
+  const configuredFacebook = (contactSettings?.socials?.facebook || '').trim();
+  const configuredX = (contactSettings?.socials?.x || '').trim();
+  const configuredGithub = (contactSettings?.socials?.github || '').trim();
+  const configuredLinkedin = (contactSettings?.socials?.linkedin || '').trim();
+
+  const renderUnconfiguredContact = (
+    key: string,
+    label: string,
+    icon: React.ReactNode
+  ) => {
+    const isOpen = openUnconfiguredKey === key;
+    return (
+      <div key={key} className="relative group inline-flex w-full">
+        <button
+          type="button"
+          onClick={() => setOpenUnconfiguredKey((prev) => (prev === key ? null : key))}
+          onBlur={() => {
+            if (isOpen) setOpenUnconfiguredKey(null);
+          }}
+          aria-label={`${label} — Not yet configured`}
+          className="flex items-center gap-2 text-fg-muted hover:text-fg-secondary transition text-left cursor-help"
+        >
+          {icon}
+          <span>{label}</span>
+        </button>
+        <span
+          role="tooltip"
+          className={`pointer-events-none absolute left-0 bottom-full mb-1.5 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md transition-opacity duration-150 z-20 ${
+            isOpen
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+          }`}
+        >
+          Not yet configured
+        </span>
+      </div>
+    );
+  };
 
   return (
     <footer
@@ -123,126 +167,186 @@ export const Footer: React.FC<FooterProps> = ({
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Email
                   </div>
-                  <div className="space-y-2">
-                    <a
-                      href={`mailto:${personal.emailProfessional}`}
-                      title={personal.emailProfessional}
-                      className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                    >
-                      <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span>Professional Email</span>
-                    </a>
-                    <a
-                      href={`mailto:${personal.emailPersonal}`}
-                      title={personal.emailPersonal}
-                      className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                    >
-                      <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span>Personal Email</span>
-                    </a>
+                  <div className="space-y-2.5">
+                    {configuredEmailPro ? (
+                      <a
+                        href={`mailto:${configuredEmailPro}`}
+                        title={configuredEmailPro}
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span className="leading-snug min-w-0">
+                          <span className="block font-medium text-fg-primary">Professional</span>
+                          <span className="block text-[11px] text-fg-muted break-all">
+                            {configuredEmailPro}
+                          </span>
+                        </span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'email-pro',
+                        'Professional Email',
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredEmailPersonal ? (
+                      <a
+                        href={`mailto:${configuredEmailPersonal}`}
+                        title={configuredEmailPersonal}
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span className="leading-snug min-w-0">
+                          <span className="block font-medium text-fg-primary">Personal</span>
+                          <span className="block text-[11px] text-fg-muted break-all">
+                            {configuredEmailPersonal}
+                          </span>
+                        </span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'email-personal',
+                        'Personal Email',
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
                   </div>
                 </div>
 
                 {/* Contact Numbers */}
-                {(personal.phonePrimary || personal.phoneSecondary) && (
-                  <div className="space-y-2.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-                      Phone
-                    </div>
-                    <div className="space-y-2">
-                      {personal.phonePrimary && (
-                        <a
-                          href={toTelHref(personal.phonePrimary)}
-                          className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                          <span className="leading-snug">
-                            <span className="block font-medium text-fg-primary">Primary</span>
-                            <span className="text-[11px] text-fg-muted">{personal.phonePrimary}</span>
-                          </span>
-                        </a>
-                      )}
-                      {personal.phoneSecondary && (
-                        <a
-                          href={toTelHref(personal.phoneSecondary)}
-                          className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                          <span className="leading-snug">
-                            <span className="block font-medium text-fg-primary">Secondary</span>
-                            <span className="text-[11px] text-fg-muted">{personal.phoneSecondary}</span>
-                          </span>
-                        </a>
-                      )}
-                    </div>
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                    Phone
                   </div>
-                )}
+                  <div className="space-y-2.5">
+                    {configuredPhonePrimary ? (
+                      <a
+                        href={toTelHref(configuredPhonePrimary)}
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span className="leading-snug">
+                          <span className="block font-medium text-fg-primary">Primary</span>
+                          <span className="text-[11px] text-fg-muted">{configuredPhonePrimary}</span>
+                        </span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'phone-primary',
+                        'Primary Phone',
+                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredPhoneSecondary ? (
+                      <a
+                        href={toTelHref(configuredPhoneSecondary)}
+                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span className="leading-snug">
+                          <span className="block font-medium text-fg-primary">Secondary</span>
+                          <span className="text-[11px] text-fg-muted">{configuredPhoneSecondary}</span>
+                        </span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'phone-secondary',
+                        'Secondary Phone',
+                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+                  </div>
+                </div>
 
                 {/* Social Media */}
-                {(personal.socials.facebook || personal.socials.x) && (
-                  <div className="space-y-2.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-                      Social Media
-                    </div>
-                    <div className="space-y-2">
-                      {personal.socials.facebook && (
-                        <a
-                          href={personal.socials.facebook}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Facebook className="w-3.5 h-3.5 shrink-0" />
-                          <span>Facebook</span>
-                        </a>
-                      )}
-                      {personal.socials.x && (
-                        <a
-                          href={personal.socials.x}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Twitter className="w-3.5 h-3.5 shrink-0" />
-                          <span>X</span>
-                        </a>
-                      )}
-                    </div>
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                    Social Media
                   </div>
-                )}
+                  <div className="space-y-2">
+                    {configuredFacebook ? (
+                      <a
+                        href={configuredFacebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Facebook className="w-3.5 h-3.5 shrink-0" />
+                        <span>Facebook</span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-facebook',
+                        'Facebook',
+                        <Facebook className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredX ? (
+                      <a
+                        href={configuredX}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Twitter className="w-3.5 h-3.5 shrink-0" />
+                        <span>X</span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-x',
+                        'X',
+                        <Twitter className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+                  </div>
+                </div>
 
                 {/* Others (GitHub, LinkedIn) */}
-                {(personal.socials.github || personal.socials.linkedin) && (
-                  <div className="space-y-2.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-                      Others
-                    </div>
-                    <div className="space-y-2">
-                      {personal.socials.github && (
-                        <a
-                          href={personal.socials.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Github className="w-3.5 h-3.5 shrink-0" />
-                          <span>GitHub</span>
-                        </a>
-                      )}
-                      {personal.socials.linkedin && (
-                        <a
-                          href={personal.socials.linkedin}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                        >
-                          <Linkedin className="w-3.5 h-3.5 shrink-0" />
-                          <span>LinkedIn</span>
-                        </a>
-                      )}
-                    </div>
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                    Others
                   </div>
-                )}
+                  <div className="space-y-2">
+                    {configuredGithub ? (
+                      <a
+                        href={configuredGithub}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Github className="w-3.5 h-3.5 shrink-0" />
+                        <span>GitHub</span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-github',
+                        'GitHub',
+                        <Github className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+
+                    {configuredLinkedin ? (
+                      <a
+                        href={configuredLinkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+                      >
+                        <Linkedin className="w-3.5 h-3.5 shrink-0" />
+                        <span>LinkedIn</span>
+                      </a>
+                    ) : (
+                      renderUnconfiguredContact(
+                        'social-linkedin',
+                        'LinkedIn',
+                        <Linkedin className="w-3.5 h-3.5 shrink-0" />
+                      )
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
