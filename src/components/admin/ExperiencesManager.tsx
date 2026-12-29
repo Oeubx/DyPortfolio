@@ -127,7 +127,7 @@ export const ExperiencesManager: React.FC<ExperiencesManagerProps> = ({
       title: form.title.trim(),
       company: form.company.trim(),
       location: form.location.trim(),
-      employmentType: form.employmentType.trim() || undefined,
+      employmentType: form.employmentType.trim(),
       startDate: form.startDate.trim(),
       endDate: form.isCurrent ? 'Present' : form.endDate.trim(),
       isCurrent: form.isCurrent,
