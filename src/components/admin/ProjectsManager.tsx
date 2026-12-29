@@ -22,7 +22,7 @@ import { dataService } from '../../lib/supabaseClient';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { TagInputWithNLP } from './TagInputWithNLP';
 import {
-  normalizeTags,
+  normalizeProjectTags,
   validateOptionalUrl,
   validateRequiredText,
 } from '../../lib/adminValidation';
@@ -165,7 +165,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     const matchedPresets: string[] = [];
     const remainingTags: string[] = [];
 
-    for (const rawTag of p.tags) {
+    for (const rawTag of normalizeProjectTags(p.tags)) {
       const canonical = presetMap.get(rawTag.trim().toLowerCase());
       if (canonical) {
         if (!matchedPresets.includes(canonical)) matchedPresets.push(canonical);
@@ -233,9 +233,11 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     setError(null);
     setStatusMessage(null);
 
-    let mergedTags = normalizeTags([...form.presetTags, ...form.nlpTags]);
+    let mergedTags = normalizeProjectTags([...form.presetTags, ...form.nlpTags]);
     if (mergedTags.length === 0) {
-      mergedTags = suggestTagsFromText({ text: nlpSourceText, context: 'project' });
+      mergedTags = normalizeProjectTags(
+        suggestTagsFromText({ text: nlpSourceText, context: 'project' })
+      );
     }
 
     const payload: Omit<ProjectItem, 'id'> = {
@@ -251,7 +253,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       installUrl: form.installUrl.trim(),
       demoVideoUrl: form.demoVideoUrl.trim(),
       githubUrl: form.githubUrl.trim(),
-      techStack: fromCsv(form.techStack),
+      techStack: normalizeProjectTags(fromCsv(form.techStack)),
       bullets: fromLines(form.bullets),
       tags: mergedTags,
       isActive: form.isActive,
