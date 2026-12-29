@@ -83,7 +83,6 @@ export const portfolioConfig: PortfolioConfig = {
       { name: "Experiences", href: "#experiences" }
     ],
     footerDetailLinks: [
-      { name: "About Me", href: "#about" },
       { name: "Certificates", href: "#certificates" },
       { name: "Languages", href: "#languages" },
       { name: "Skills", href: "#skills" },

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Mail,
   Phone,
@@ -13,6 +13,7 @@ import {
   ArrowRight,
   ChevronDown,
   ExternalLink,
+  Check,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
 import { ContactMethodKey, ContactSettings } from '../../types';
@@ -26,8 +27,6 @@ interface FooterProps {
   onQuickDownload?: () => void;
   onOpenAdmin?: () => void;
 }
-
-const toTelHref = (phone: string): string => `tel:${phone.replace(/[^+\d]/g, '')}`;
 
 const DiscordIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
   <svg
@@ -72,6 +71,47 @@ export const Footer: React.FC<FooterProps> = ({
   const personal = resolvePersonalContact(contactSettings);
   const [isProjectOpen, setIsProjectOpen] = useState(false);
   const [openUnconfiguredKey, setOpenUnconfiguredKey] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyContact = (key: string, value: string) => {
+    const fallbackCopy = () => {
+      const textarea = document.createElement('textarea');
+      textarea.value = value;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    };
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(value).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+
+    setCopiedKey(key);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 2000);
+  };
 
   useEffect(() => {
     if (!openUnconfiguredKey) return;
@@ -97,24 +137,108 @@ export const Footer: React.FC<FooterProps> = ({
   const configuredDiscord = (contactSettings?.socials?.discord || '').trim();
   const mostActiveSet = new Set<ContactMethodKey>(contactSettings?.mostActiveContacts || []);
 
-  const renderMostlyActiveBadge = (key: ContactMethodKey) => {
+  const renderMostlyActiveBadge = (key: ContactMethodKey, extraClass = '') => {
     if (!mostActiveSet.has(key)) return null;
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-accent-bg text-accent-fg text-[9px] font-semibold tracking-wide leading-none whitespace-nowrap shrink-0">
+      <span
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-accent-bg text-accent-fg text-[9px] font-semibold tracking-wide leading-none whitespace-nowrap shrink-0 ${extraClass}`}
+      >
         <Pin className="w-2.5 h-2.5" />
         <span>Mostly Active</span>
       </span>
     );
   };
 
+  const renderConfiguredCopyContact = (
+    key: ContactMethodKey,
+    label: string,
+    value: string,
+    kind: 'email' | 'phone',
+    icon: React.ReactNode
+  ) => {
+    const isCopied = copiedKey === key;
+    return (
+      <div className="relative group inline-flex md:flex w-auto md:w-full justify-center md:justify-start">
+        <button
+          type="button"
+          onClick={() => handleCopyContact(key, value)}
+          aria-label={`Copy ${label.toLowerCase()} ${kind}: ${value}`}
+          className="flex flex-col items-center md:flex-row md:items-start gap-0.5 md:gap-2 text-fg-secondary hover:text-fg-primary transition min-w-0 text-center md:text-left"
+        >
+          <span className="hidden md:inline-flex shrink-0 mt-0.5">{icon}</span>
+          <span className="leading-snug min-w-0 flex flex-col items-center md:items-start">
+            <span className="inline-flex flex-wrap items-center justify-center md:justify-start gap-1.5 font-medium text-fg-primary">
+              <span className="inline-flex md:hidden shrink-0">{icon}</span>
+              <span>{label}</span>
+              {renderMostlyActiveBadge(key, 'hidden md:inline-flex')}
+            </span>
+            <span className="block text-[11px] text-fg-muted break-words">
+              {value}
+            </span>
+            {renderMostlyActiveBadge(key, 'mt-1 inline-flex md:hidden')}
+          </span>
+        </button>
+        <span
+          role="tooltip"
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 bottom-full mb-1.5 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md transition-opacity duration-150 z-20 inline-flex items-center gap-1 ${
+            isCopied
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+          }`}
+        >
+          {isCopied ? (
+            <>
+              <Check className="w-3 h-3" />
+              <span>Copied!</span>
+            </>
+          ) : (
+            <span>Click to copy {kind}</span>
+          )}
+        </span>
+      </div>
+    );
+  };
+
+  const renderConfiguredSocialLink = (
+    key: ContactMethodKey,
+    href: string,
+    label: string,
+    icon: React.ReactNode
+  ) => (
+    <div className="relative group inline-flex">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
+      >
+        {icon}
+        <span>{label}</span>
+        {renderMostlyActiveBadge(key)}
+      </a>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 bottom-full mb-1.5 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-20"
+      >
+        Visit my {label}
+      </span>
+    </div>
+  );
+
   const renderUnconfiguredContact = (
     key: string,
     label: string,
-    icon: React.ReactNode
+    icon: React.ReactNode,
+    centeredOnMobile = false
   ) => {
     const isOpen = openUnconfiguredKey === key;
     return (
-      <div key={key} className="relative group inline-flex w-full">
+      <div
+        key={key}
+        className={`relative group inline-flex ${
+          centeredOnMobile ? 'justify-center md:justify-start w-auto md:w-full' : 'w-full'
+        }`}
+      >
         <button
           type="button"
           onClick={() => setOpenUnconfiguredKey((prev) => (prev === key ? null : key))}
@@ -129,7 +253,11 @@ export const Footer: React.FC<FooterProps> = ({
         </button>
         <span
           role="tooltip"
-          className={`pointer-events-none absolute left-0 bottom-full mb-1.5 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md transition-opacity duration-150 z-20 ${
+          className={`pointer-events-none absolute ${
+            centeredOnMobile
+              ? 'left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0'
+              : 'left-0'
+          } bottom-full mb-1.5 px-2.5 py-1 rounded-md bg-accent-bg text-accent-fg text-[11px] font-medium whitespace-nowrap shadow-md transition-opacity duration-150 z-20 ${
             isOpen
               ? 'opacity-100'
               : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
@@ -149,9 +277,9 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-[max(3.5rem,env(safe-area-inset-bottom))] space-y-10">
         {/* SECTION 1: ABOUT ME */}
         <section aria-labelledby="footer-about-me-heading" className="space-y-6">
-          {/* Header Row: Avatar + Name (left) & Download Default Resume + Dynamic Resume callout (right) */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
+          {/* Header Row: Centered stack on mobile (< md); Avatar + Name (left) & Download + Dynamic Resume Customizer (right) on md+ */}
+          <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-4 text-center md:text-left">
+            <div className="flex items-center gap-3.5 text-left">
               <ProfileAvatar
                 size="md"
                 avatarUrl={avatarUrl}
@@ -171,7 +299,7 @@ export const Footer: React.FC<FooterProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col items-start sm:items-end gap-1.5">
+            <div className="flex flex-col items-center md:items-end gap-1.5">
               <button
                 type="button"
                 onClick={onQuickDownload}
@@ -181,13 +309,13 @@ export const Footer: React.FC<FooterProps> = ({
                 <Download className="w-4 h-4" />
                 <span>Download Default Resume</span>
               </button>
-              <p className="text-[11px] text-fg-muted sm:text-right leading-relaxed">
+              <p className="text-[11px] text-fg-muted text-center md:text-right leading-relaxed max-w-xs md:max-w-none">
                 Get only what you need — tailor a single-page Resume at{' '}
                 <a
                   href="#resume"
                   className="font-semibold text-fg-primary underline underline-offset-4 hover:opacity-80 transition"
                 >
-                  Dynamic Resume
+                  Dynamic Resume Customizer
                 </a>
                 .
               </p>
@@ -197,11 +325,11 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Lower Grid: View Other Details & Contact */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pt-6 border-t border-border-default">
             {/* View Other Details */}
-            <div className="md:col-span-3 lg:col-span-2 space-y-3">
+            <div className="md:col-span-3 lg:col-span-2 space-y-3 text-center md:text-left">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                 View Other Details
               </h3>
-              <ul className="flex flex-wrap md:flex-col gap-2 text-xs">
+              <ul className="flex flex-wrap justify-center md:justify-start md:flex-col gap-x-3 gap-y-2 md:gap-2 text-xs">
                 {navigation.footerDetailLinks.map((link) => (
                   <li key={link.href}>
                     <a
@@ -218,138 +346,108 @@ export const Footer: React.FC<FooterProps> = ({
 
             {/* Contact Section */}
             <div className="md:col-span-9 lg:col-span-10 space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted text-center md:text-left">
                 Contact
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.55fr)_minmax(145px,1fr)_minmax(160px,1fr)_minmax(155px,1fr)] gap-6 text-xs">
-                {/* Emails */}
-                <div className="space-y-2.5 min-w-0">
+              <div className="grid grid-cols-2 lg:grid-cols-[minmax(220px,1.55fr)_minmax(145px,1fr)_minmax(160px,1fr)_minmax(155px,1fr)] gap-6 text-xs">
+                {/* Emails (Full-width & centered on < md; col 1 on md+/lg+) */}
+                <div className="col-span-2 md:col-span-1 space-y-2.5 min-w-0 flex flex-col items-center md:items-start text-center md:text-left">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Email
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="space-y-3 md:space-y-2.5 flex flex-col items-center md:items-start w-full">
                     {configuredEmailPro ? (
-                      <a
-                        href={`mailto:${configuredEmailPro}`}
-                        title={configuredEmailPro}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition min-w-0"
-                      >
-                        <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug min-w-0">
-                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
-                            <span>Professional</span>
-                            {renderMostlyActiveBadge('emailProfessional')}
-                          </span>
-                          <span className="block text-[11px] text-fg-muted break-words">
-                            {configuredEmailPro}
-                          </span>
-                        </span>
-                      </a>
+                      renderConfiguredCopyContact(
+                        'emailProfessional',
+                        'Professional',
+                        configuredEmailPro,
+                        'email',
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'email-pro',
                         'Professional Email',
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                        <Mail className="w-3.5 h-3.5 shrink-0" />,
+                        true
                       )
                     )}
 
                     {configuredEmailPersonal ? (
-                      <a
-                        href={`mailto:${configuredEmailPersonal}`}
-                        title={configuredEmailPersonal}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition min-w-0"
-                      >
-                        <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug min-w-0">
-                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
-                            <span>Personal</span>
-                            {renderMostlyActiveBadge('emailPersonal')}
-                          </span>
-                          <span className="block text-[11px] text-fg-muted break-words">
-                            {configuredEmailPersonal}
-                          </span>
-                        </span>
-                      </a>
+                      renderConfiguredCopyContact(
+                        'emailPersonal',
+                        'Personal',
+                        configuredEmailPersonal,
+                        'email',
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'email-personal',
                         'Personal Email',
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                        <Mail className="w-3.5 h-3.5 shrink-0" />,
+                        true
                       )
                     )}
                   </div>
                 </div>
 
-                {/* Contact Numbers */}
-                <div className="space-y-2.5 min-w-0">
+                {/* Contact Numbers (Full-width & centered on < md; col 2 on md+/lg+) */}
+                <div className="col-span-2 md:col-span-1 space-y-2.5 min-w-0 flex flex-col items-center md:items-start text-center md:text-left">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Phone
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="space-y-3 md:space-y-2.5 flex flex-col items-center md:items-start w-full">
                     {configuredPhonePrimary ? (
-                      <a
-                        href={toTelHref(configuredPhonePrimary)}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
-                        <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug min-w-0">
-                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
-                            <span>Primary</span>
-                            {renderMostlyActiveBadge('phonePrimary')}
-                          </span>
-                          <span className="text-[11px] text-fg-muted">{configuredPhonePrimary}</span>
-                        </span>
-                      </a>
+                      renderConfiguredCopyContact(
+                        'phonePrimary',
+                        'Primary',
+                        configuredPhonePrimary,
+                        'phone',
+                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'phone-primary',
                         'Primary Phone',
-                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                        <Phone className="w-3.5 h-3.5 shrink-0" />,
+                        true
                       )
                     )}
 
                     {configuredPhoneSecondary ? (
-                      <a
-                        href={toTelHref(configuredPhoneSecondary)}
-                        className="flex items-start gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
-                        <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span className="leading-snug min-w-0">
-                          <span className="flex flex-wrap items-center gap-1.5 font-medium text-fg-primary">
-                            <span>Secondary</span>
-                            {renderMostlyActiveBadge('phoneSecondary')}
-                          </span>
-                          <span className="text-[11px] text-fg-muted">{configuredPhoneSecondary}</span>
-                        </span>
-                      </a>
+                      renderConfiguredCopyContact(
+                        'phoneSecondary',
+                        'Secondary',
+                        configuredPhoneSecondary,
+                        'phone',
+                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'phone-secondary',
                         'Secondary Phone',
-                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                        <Phone className="w-3.5 h-3.5 shrink-0" />,
+                        true
                       )
                     )}
                   </div>
                 </div>
 
-                {/* Social Media */}
-                <div className="space-y-2.5 min-w-0">
+                {/* Social Media (Side-by-side with Others on < md; col 3 on lg+) */}
+                <div className="col-span-1 space-y-2.5 min-w-0 flex flex-col items-center md:items-start">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Social Media
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 flex flex-col items-start">
                     {configuredFacebook ? (
-                      <a
-                        href={configuredFacebook}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'facebook',
+                        configuredFacebook,
+                        'Facebook',
                         <Facebook className="w-3.5 h-3.5 shrink-0" />
-                        <span>Facebook</span>
-                        {renderMostlyActiveBadge('facebook')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-facebook',
@@ -359,16 +457,12 @@ export const Footer: React.FC<FooterProps> = ({
                     )}
 
                     {configuredInstagram ? (
-                      <a
-                        href={configuredInstagram}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'instagram',
+                        configuredInstagram,
+                        'Instagram',
                         <Instagram className="w-3.5 h-3.5 shrink-0" />
-                        <span>Instagram</span>
-                        {renderMostlyActiveBadge('instagram')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-instagram',
@@ -378,16 +472,12 @@ export const Footer: React.FC<FooterProps> = ({
                     )}
 
                     {configuredTiktok ? (
-                      <a
-                        href={configuredTiktok}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'tiktok',
+                        configuredTiktok,
+                        'TikTok',
                         <TikTokIcon />
-                        <span>TikTok</span>
-                        {renderMostlyActiveBadge('tiktok')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-tiktok',
@@ -397,16 +487,12 @@ export const Footer: React.FC<FooterProps> = ({
                     )}
 
                     {configuredX ? (
-                      <a
-                        href={configuredX}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'x',
+                        configuredX,
+                        'X',
                         <Twitter className="w-3.5 h-3.5 shrink-0" />
-                        <span>X</span>
-                        {renderMostlyActiveBadge('x')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-x',
@@ -417,23 +503,19 @@ export const Footer: React.FC<FooterProps> = ({
                   </div>
                 </div>
 
-                {/* Others (GitHub, LinkedIn, Discord) */}
-                <div className="space-y-2.5 min-w-0">
+                {/* Others (GitHub, LinkedIn, Discord — Side-by-side with Social Media on < md; col 4 on lg+) */}
+                <div className="col-span-1 space-y-2.5 min-w-0 flex flex-col items-center md:items-start">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Others
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 flex flex-col items-start">
                     {configuredGithub ? (
-                      <a
-                        href={configuredGithub}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'github',
+                        configuredGithub,
+                        'GitHub',
                         <Github className="w-3.5 h-3.5 shrink-0" />
-                        <span>GitHub</span>
-                        {renderMostlyActiveBadge('github')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-github',
@@ -443,16 +525,12 @@ export const Footer: React.FC<FooterProps> = ({
                     )}
 
                     {configuredLinkedin ? (
-                      <a
-                        href={configuredLinkedin}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'linkedin',
+                        configuredLinkedin,
+                        'LinkedIn',
                         <Linkedin className="w-3.5 h-3.5 shrink-0" />
-                        <span>LinkedIn</span>
-                        {renderMostlyActiveBadge('linkedin')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-linkedin',
@@ -462,16 +540,12 @@ export const Footer: React.FC<FooterProps> = ({
                     )}
 
                     {configuredDiscord ? (
-                      <a
-                        href={configuredDiscord}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-wrap items-center gap-2 text-fg-secondary hover:text-fg-primary transition"
-                      >
+                      renderConfiguredSocialLink(
+                        'discord',
+                        configuredDiscord,
+                        'Discord',
                         <DiscordIcon />
-                        <span>Discord</span>
-                        {renderMostlyActiveBadge('discord')}
-                      </a>
+                      )
                     ) : (
                       renderUnconfiguredContact(
                         'social-discord',

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -16,6 +16,7 @@ import {
   resolvePersonalContact,
 } from '../lib/contactSettings';
 import { ProfileAvatar } from '../components/common/ProfileAvatar';
+import { LookingForSignboard } from '../components/common/LookingForSignboard';
 
 interface HomePageProps {
   avatarUrl?: string | null;
@@ -38,58 +39,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const showLookingFor = Boolean(
     contactSettings?.lookingForEnabled && contactSettings?.lookingForStatus
   );
-  const plaqueRef = useRef<HTMLDivElement | null>(null);
-
-  // Subtle pendulum sway on the hanging signboard that follows cursor X position
-  useEffect(() => {
-    if (!showLookingFor || typeof window === 'undefined') return;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
-    if (prefersReducedMotion || !hasFinePointer) return;
-
-    let targetNx = 0;
-    let currentNx = 0;
-    let rafId = 0;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (window.innerWidth <= 0) return;
-      const normalized = (e.clientX / window.innerWidth) * 2 - 1;
-      targetNx = Math.max(-1, Math.min(1, normalized));
-    };
-
-    const handleMouseLeave = () => {
-      targetNx = 0;
-    };
-
-    const tick = (time: number) => {
-      currentNx += (targetNx - currentNx) * 0.08;
-      const breezeDeg = Math.sin(time * 0.0014) * 0.6;
-      // Negative rotation around origin-top swings the bottom lightly toward the cursor side
-      const rotateDeg = -currentNx * 4.5 + breezeDeg;
-      const shiftX = currentNx * 5;
-
-      if (plaqueRef.current) {
-        plaqueRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) rotate(${rotateDeg.toFixed(2)}deg)`;
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('blur', handleMouseLeave);
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('blur', handleMouseLeave);
-      window.cancelAnimationFrame(rafId);
-      if (plaqueRef.current) {
-        plaqueRef.current.style.transform = '';
-      }
-    };
-  }, [showLookingFor]);
   const showCommissions = Boolean(
     contactSettings?.commissionsEnabled && contactSettings?.commissionsStatus
   );
@@ -114,13 +63,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const commissionContactTitle =
     !explicitCommissionContactUrl && latestMostActive
       ? `Inquire via ${latestMostActive.label} (Mostly Active)`
-      : undefined;
-
-  const explicitLookingForContactUrl = (contactSettings?.lookingForContactUrl || '').trim();
-  const lookingForContactUrl = explicitLookingForContactUrl || latestMostActive?.href;
-  const lookingForContactTitle =
-    !explicitLookingForContactUrl && latestMostActive
-      ? `Reach out via ${latestMostActive.label} (Mostly Active)`
       : undefined;
 
   const commissionMeta = COMMISSION_STATUS_OPTIONS.find(
@@ -177,22 +119,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* 1. Hero Identity + Optional Monochrome Hanging Signboard */}
         {showLookingFor && contactSettings?.lookingForStatus ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start text-left">
-            {/* Left: Left-Aligned Name, Titles, and Bio */}
+            {/* Left: Option B one-row avatar+name with centered titles/bio on < lg; left-aligned on lg+ */}
             <div className="lg:col-span-8 space-y-5">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+              <div className="flex flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 lg:gap-5">
                 <ProfileAvatar
                   size="lg"
                   avatarUrl={avatarUrl}
                   name={personal.name}
-                  className="shadow-sm"
+                  className="shadow-sm !w-12 !h-12 sm:!w-16 sm:!h-16 lg:!w-24 lg:!h-24"
                 />
-                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-fg-primary">
+                <h1 className="text-xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight text-fg-primary text-left leading-tight">
                   {personal.name}
                 </h1>
               </div>
 
               {personal.titles.length > 0 && (
-                <div className="flex flex-wrap items-center justify-start gap-2 text-sm sm:text-base text-fg-secondary font-medium">
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-sm sm:text-base text-fg-secondary font-medium text-center lg:text-left">
                   {personal.titles.map((title: string, idx: number) => (
                     <React.Fragment key={`${title}-${idx}`}>
                       <span>{title}</span>
@@ -205,84 +147,31 @@ export const HomePage: React.FC<HomePageProps> = ({
               )}
 
               {personal.bio && (
-                <p className="text-base sm:text-lg text-fg-secondary max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-fg-secondary max-w-2xl mx-auto lg:mx-0 text-center lg:text-left leading-relaxed">
                   {personal.bio}
                 </p>
               )}
             </div>
 
-            {/* Right: Monochrome Architectural Hanging Signboard */}
-            <div className="lg:col-span-4 flex justify-center lg:justify-end">
-              <div className="w-full max-w-xs lg:max-w-[290px] flex flex-col items-center">
-                {/* Twin Mounting Pins & Suspension Cords */}
-                <div className="w-3/4 flex items-end justify-between px-4" aria-hidden="true">
-                  <div className="flex flex-col items-center">
-                    <span className="w-2 h-2 rounded-full bg-border-strong border border-bg-primary shadow-sm" />
-                    <span className="w-px h-5 sm:h-6 bg-border-strong" />
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <span className="w-2 h-2 rounded-full bg-border-strong border border-bg-primary shadow-sm" />
-                    <span className="w-px h-5 sm:h-6 bg-border-strong" />
-                  </div>
-                </div>
-
-                {/* Hanging Plaque */}
-                <div
-                  ref={plaqueRef}
-                  className="relative w-full p-5 pt-6 rounded-2xl border-2 border-border-strong bg-bg-surface/85 shadow-lg origin-top will-change-transform motion-reduce:transform-none space-y-3.5 text-left"
-                >
-                  {/* Top-Corner Eyelet Rings */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 left-4 w-2.5 h-2.5 rounded-full border-2 border-border-strong bg-bg-primary"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 right-4 w-2.5 h-2.5 rounded-full border-2 border-border-strong bg-bg-primary"
-                  />
-
-                  <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-                      <span className="w-2 h-2 rounded-full bg-fg-primary motion-safe:animate-pulse shrink-0" />
-                      <span>Currently Available</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-extrabold tracking-tight text-fg-primary">
-                        LOOKING FOR
-                      </span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-accent-bg text-accent-fg text-sm font-black tracking-wider">
-                        {contactSettings.lookingForStatus}
-                      </span>
-                    </div>
-
-                    {contactSettings.lookingForNote && (
-                      <p className="text-xs text-fg-secondary leading-relaxed">
-                        {contactSettings.lookingForNote}
-                      </p>
-                    )}
-                  </div>
-
-                  {renderBannerContactLink(
-                    lookingForContactUrl,
-                    'Reach Out',
-                    true,
-                    lookingForContactTitle
-                  )}
-                </div>
-              </div>
+            {/* Right: Monochrome Architectural Hanging Signboard (Desktop lg+ only; mobile uses delayed Navbar drop-in) */}
+            <div className="hidden lg:flex lg:col-span-4 lg:justify-end">
+              <LookingForSignboard
+                contactSettings={contactSettings}
+                variant="desktop"
+                onJumpToFooter={onJumpToFooter}
+              />
             </div>
           </div>
         ) : (
           <div className="text-center space-y-5">
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5">
+            <div className="flex flex-row items-center justify-center gap-3 sm:gap-4 lg:gap-5">
               <ProfileAvatar
                 size="lg"
                 avatarUrl={avatarUrl}
                 name={personal.name}
-                className="shadow-sm"
+                className="shadow-sm !w-12 !h-12 sm:!w-16 sm:!h-16 lg:!w-24 lg:!h-24"
               />
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-fg-primary">
+              <h1 className="text-xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight text-fg-primary text-left leading-tight">
                 {personal.name}
               </h1>
             </div>
