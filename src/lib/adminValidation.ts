@@ -73,6 +73,42 @@ export function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
+export const MAX_PRICING_LABEL_LENGTH = 30;
+export const MAX_PRICING_PRICE_LENGTH = 24;
+export const MAX_PRICING_DESC_LENGTH = 140;
+
+export function validateCommissionPricingTier(
+  tier: { label: string; price: string; description?: string },
+  index: number
+): string | null {
+  const tierNum = index + 1;
+  const label = tier.label.trim();
+  const price = tier.price.trim();
+  const description = (tier.description || '').trim();
+
+  if (!label && !price) return null; // Blank row filtered out on save
+
+  if (!label) {
+    return `Pricing Tier #${tierNum} requires a tier label (e.g. Academic Level).`;
+  }
+  if (!price) {
+    return `Pricing Tier #${tierNum} ("${label}") requires a price (e.g. ₱2,500+).`;
+  }
+  if (label.length > MAX_PRICING_LABEL_LENGTH) {
+    return `Pricing Tier #${tierNum} label must be ${MAX_PRICING_LABEL_LENGTH} characters or fewer.`;
+  }
+  if (price.length > MAX_PRICING_PRICE_LENGTH) {
+    return `Pricing Tier #${tierNum} price must be ${MAX_PRICING_PRICE_LENGTH} characters or fewer (put scope notes in Description).`;
+  }
+  if (!/\d/.test(price)) {
+    return `Pricing Tier #${tierNum} price must include a numeric amount (e.g. ₱2,500+ or $150+).`;
+  }
+  if (description.length > MAX_PRICING_DESC_LENGTH) {
+    return `Pricing Tier #${tierNum} description must be ${MAX_PRICING_DESC_LENGTH} characters or fewer.`;
+  }
+  return null;
+}
+
 export function hasDuplicateName(
   candidate: string,
   existingNames: string[],
