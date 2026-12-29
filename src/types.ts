@@ -7,7 +7,6 @@ export const DEFAULT_PROJECT_TAGS = [
   'Website',
   'Mobile App',
   'Agent Skills',
-  'Skills',
   'API / Backend',
   'CLI / Tool',
 ] as const;
