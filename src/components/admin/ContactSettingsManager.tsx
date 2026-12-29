@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Briefcase, Contact, DollarSign, Home, Megaphone, Plus, Save, Trash2 } from 'lucide-react';
+import { Briefcase, Contact, DollarSign, Home, Megaphone, Pin, Plus, Save, Trash2 } from 'lucide-react';
 import {
   COMMISSION_STATUS_OPTIONS,
   CommissionPricingTier,
   CommissionStatusOption,
+  ContactMethodKey,
   ContactSettings,
   DEFAULT_COMMISSION_PRICING_TIERS,
   LOOKING_FOR_OPTIONS,
   LookingForOption,
+  MAX_MOST_ACTIVE_CONTACTS,
 } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
+import { CONTACT_METHOD_LABELS } from '../../lib/contactSettings';
 import { portfolioConfig } from '../../../portfolio.config';
 import {
   validateOptionalEmail,
@@ -101,6 +104,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [github, setGithub] = useState(contactSettings?.socials.github || '');
   const [xUrl, setXUrl] = useState(contactSettings?.socials.x || '');
   const [facebook, setFacebook] = useState(contactSettings?.socials.facebook || '');
+  const [instagram, setInstagram] = useState(contactSettings?.socials.instagram || '');
+  const [tiktok, setTiktok] = useState(contactSettings?.socials.tiktok || '');
+  const [discord, setDiscord] = useState(contactSettings?.socials.discord || '');
+  const [mostActiveContacts, setMostActiveContacts] = useState<ContactMethodKey[]>(
+    contactSettings?.mostActiveContacts || []
+  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -147,7 +156,95 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setGithub(contactSettings?.socials.github || '');
     setXUrl(contactSettings?.socials.x || '');
     setFacebook(contactSettings?.socials.facebook || '');
+    setInstagram(contactSettings?.socials.instagram || '');
+    setTiktok(contactSettings?.socials.tiktok || '');
+    setDiscord(contactSettings?.socials.discord || '');
+    setMostActiveContacts(contactSettings?.mostActiveContacts || []);
   }, [contactSettings]);
+
+  const getContactValueByKey = (key: ContactMethodKey): string => {
+    switch (key) {
+      case 'emailProfessional':
+        return emailProfessional;
+      case 'emailPersonal':
+        return emailPersonal;
+      case 'phonePrimary':
+        return phonePrimary;
+      case 'phoneSecondary':
+        return phoneSecondary;
+      case 'facebook':
+        return facebook;
+      case 'instagram':
+        return instagram;
+      case 'tiktok':
+        return tiktok;
+      case 'x':
+        return xUrl;
+      case 'github':
+        return github;
+      case 'linkedin':
+        return linkedin;
+      case 'discord':
+        return discord;
+    }
+  };
+
+  const handleToggleMostActive = (key: ContactMethodKey) => {
+    setMostActiveContacts((prev) => {
+      if (prev.includes(key)) {
+        return prev.filter((item) => item !== key);
+      }
+      if (!getContactValueByKey(key).trim()) {
+        return prev;
+      }
+      if (prev.length >= MAX_MOST_ACTIVE_CONTACTS) {
+        return prev;
+      }
+      return [...prev, key];
+    });
+  };
+
+  const latestPinnedKey: ContactMethodKey | null =
+    mostActiveContacts.length > 0
+      ? mostActiveContacts[mostActiveContacts.length - 1]
+      : null;
+
+  const renderPinControl = (key: ContactMethodKey, rawValue: string) => {
+    const isPinned = mostActiveContacts.includes(key);
+    const isLatest = latestPinnedKey === key;
+    const hasValue = rawValue.trim().length > 0;
+    const atLimit = !isPinned && mostActiveContacts.length >= MAX_MOST_ACTIVE_CONTACTS;
+    const disabled = (!isPinned && !hasValue) || atLimit;
+
+    const tooltip = isPinned
+      ? isLatest
+        ? 'Unpin (currently Default CTA for Inquire / Reach Out)'
+        : 'Unpin from Mostly Active'
+      : !hasValue
+      ? 'Enter a contact value before pinning'
+      : atLimit
+      ? `Maximum of ${MAX_MOST_ACTIVE_CONTACTS} Mostly Active pins reached. Unpin one first.`
+      : 'Pin as Mostly Active (latest pinned becomes Default CTA)';
+
+    return (
+      <button
+        type="button"
+        onClick={() => handleToggleMostActive(key)}
+        disabled={disabled}
+        title={tooltip}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition ${
+          isPinned
+            ? 'bg-accent-bg text-accent-fg shadow-sm hover:opacity-90'
+            : 'border border-border-default bg-bg-primary text-fg-muted hover:text-fg-primary hover:border-border-strong disabled:opacity-40 disabled:cursor-not-allowed'
+        }`}
+      >
+        <Pin className="w-2.5 h-2.5" />
+        <span>
+          {isPinned ? (isLatest ? 'Mostly Active • Default' : 'Mostly Active') : 'Pin'}
+        </span>
+      </button>
+    );
+  };
 
   const handleAddPricingTier = () => {
     setCommissionPricingTiers((prev) => [
@@ -212,7 +309,10 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         validateOptionalUrl(linkedin, 'LinkedIn URL') ||
         validateOptionalUrl(github, 'GitHub URL') ||
         validateOptionalUrl(xUrl, 'X (Twitter) URL') ||
-        validateOptionalUrl(facebook, 'Facebook URL');
+        validateOptionalUrl(facebook, 'Facebook URL') ||
+        validateOptionalUrl(instagram, 'Instagram URL') ||
+        validateOptionalUrl(tiktok, 'TikTok URL') ||
+        validateOptionalUrl(discord, 'Discord URL');
       if (contactErr) return contactErr;
     }
 
@@ -247,6 +347,10 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         }))
         .filter((t) => t.label && t.price);
 
+      const cleanedMostActive = mostActiveContacts
+        .filter((key) => getContactValueByKey(key).trim().length > 0)
+        .slice(0, MAX_MOST_ACTIVE_CONTACTS);
+
       await dataService.upsertContactSettings({
         heroTitles: parsedHeroTitles,
         heroBio,
@@ -259,7 +363,11 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           github,
           x: xUrl,
           facebook,
+          instagram,
+          tiktok,
+          discord,
         },
+        mostActiveContacts: cleanedMostActive,
         lookingForEnabled,
         lookingForStatus,
         lookingForNote,
@@ -464,7 +572,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Contact Hyperlink URL (Optional — defaults to Contact Footer)
+                    Contact Hyperlink URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Contact Footer)
                   </label>
                   <input
                     type="text"
@@ -533,7 +641,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Commissions Contact URL (Optional — defaults to Contact Footer)
+                    Commissions Contact URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Contact Footer)
                   </label>
                   <input
                     type="text"
@@ -578,7 +686,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
                 <div>
                   <label className="block font-semibold text-fg-secondary mb-1">
-                    Contact / Inquire URL (Optional — defaults to Footer)
+                    Contact / Inquire URL (Optional — defaults to latest &quot;Mostly Active&quot; contact, or Footer)
                   </label>
                   <input
                     type="text"
@@ -665,12 +773,31 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           <>
             {/* SECTION B: EMAILS & PHONES */}
             <div className="space-y-3">
-              <h5 className="font-semibold text-fg-primary">Contact Details</h5>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="font-semibold text-fg-primary">Contact Details</h5>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border-default bg-bg-surface text-[11px] font-medium text-fg-secondary">
+                  <Pin className="w-3 h-3 text-fg-primary" />
+                  <span>
+                    Mostly Active: {mostActiveContacts.length} / {MAX_MOST_ACTIVE_CONTACTS}
+                  </span>
+                  {latestPinnedKey && (
+                    <span className="text-fg-muted">
+                      • Default CTA:{' '}
+                      <strong className="text-fg-primary">
+                        {CONTACT_METHOD_LABELS[latestPinnedKey]}
+                      </strong>
+                    </span>
+                  )}
+                </span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Professional Email
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Professional Email
+                    </label>
+                    {renderPinControl('emailProfessional', emailProfessional)}
+                  </div>
                   <input
                     type="email"
                     value={emailProfessional}
@@ -681,9 +808,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Personal Email
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Personal Email
+                    </label>
+                    {renderPinControl('emailPersonal', emailPersonal)}
+                  </div>
                   <input
                     type="email"
                     value={emailPersonal}
@@ -694,9 +824,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Primary Phone
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Primary Phone
+                    </label>
+                    {renderPinControl('phonePrimary', phonePrimary)}
+                  </div>
                   <input
                     type="text"
                     value={phonePrimary}
@@ -707,9 +840,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Secondary Phone
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Secondary Phone
+                    </label>
+                    {renderPinControl('phoneSecondary', phoneSecondary)}
+                  </div>
                   <input
                     type="text"
                     value={phoneSecondary}
@@ -723,38 +859,63 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
 
             {/* SECTION C: SOCIAL MEDIA LINKS */}
             <div className="pt-3 border-t border-border-default space-y-3">
-              <h5 className="font-semibold text-fg-primary">Social Media Links</h5>
+              <h5 className="font-semibold text-fg-primary">Social Media &amp; Community Links</h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    LinkedIn URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Facebook URL
+                    </label>
+                    {renderPinControl('facebook', facebook)}
+                  </div>
                   <input
                     type="url"
-                    value={linkedin}
-                    onChange={(e) => setLinkedin(e.target.value)}
-                    placeholder={defaults.socials.linkedin}
+                    value={facebook}
+                    onChange={(e) => setFacebook(e.target.value)}
+                    placeholder={defaults.socials.facebook}
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    GitHub URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Instagram URL
+                    </label>
+                    {renderPinControl('instagram', instagram)}
+                  </div>
                   <input
                     type="url"
-                    value={github}
-                    onChange={(e) => setGithub(e.target.value)}
-                    placeholder={defaults.socials.github}
+                    value={instagram}
+                    onChange={(e) => setInstagram(e.target.value)}
+                    placeholder="https://instagram.com/..."
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    X (Twitter) URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      TikTok URL
+                    </label>
+                    {renderPinControl('tiktok', tiktok)}
+                  </div>
+                  <input
+                    type="url"
+                    value={tiktok}
+                    onChange={(e) => setTiktok(e.target.value)}
+                    placeholder="https://tiktok.com/@..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      X (Twitter) URL
+                    </label>
+                    {renderPinControl('x', xUrl)}
+                  </div>
                   <input
                     type="url"
                     value={xUrl}
@@ -765,14 +926,49 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-fg-secondary mb-1">
-                    Facebook URL
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      LinkedIn URL
+                    </label>
+                    {renderPinControl('linkedin', linkedin)}
+                  </div>
                   <input
                     type="url"
-                    value={facebook}
-                    onChange={(e) => setFacebook(e.target.value)}
-                    placeholder={defaults.socials.facebook}
+                    value={linkedin}
+                    onChange={(e) => setLinkedin(e.target.value)}
+                    placeholder={defaults.socials.linkedin}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      GitHub URL
+                    </label>
+                    {renderPinControl('github', github)}
+                  </div>
+                  <input
+                    type="url"
+                    value={github}
+                    onChange={(e) => setGithub(e.target.value)}
+                    placeholder={defaults.socials.github}
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="font-semibold text-fg-secondary">
+                      Discord URL
+                    </label>
+                    {renderPinControl('discord', discord)}
+                  </div>
+                  <input
+                    type="url"
+                    value={discord}
+                    onChange={(e) => setDiscord(e.target.value)}
+                    placeholder="https://discord.com/users/..."
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-surface text-fg-primary placeholder:text-fg-muted"
                   />
                 </div>
