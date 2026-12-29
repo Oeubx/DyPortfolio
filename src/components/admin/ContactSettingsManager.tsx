@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Briefcase, Contact, DollarSign, Home, Megaphone, Pin, Plus, Save, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Briefcase, Contact, DollarSign, Home, Megaphone, Pin, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import {
   COMMISSION_STATUS_OPTIONS,
   CommissionPricingTier,
@@ -15,14 +15,20 @@ import { dataService } from '../../lib/supabaseClient';
 import { CONTACT_METHOD_LABELS } from '../../lib/contactSettings';
 import { portfolioConfig } from '../../../portfolio.config';
 import {
+  MAX_PRICING_DESC_LENGTH,
+  MAX_PRICING_LABEL_LENGTH,
+  MAX_PRICING_PRICE_LENGTH,
+  validateCommissionPricingTier,
   validateOptionalEmail,
   validateOptionalUrl,
 } from '../../lib/adminValidation';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface ContactSettingsManagerProps {
   contactSettings: ContactSettings | null;
   section?: 'home' | 'contacts' | 'all';
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 const cloneDefaultTiers = (): CommissionPricingTier[] =>
@@ -32,6 +38,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   contactSettings,
   section = 'all',
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const showHome = section === 'home' || section === 'all';
   const showContacts = section === 'contacts' || section === 'all';
@@ -115,7 +122,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const resetToSaved = useCallback(() => {
     setHeroTitlesText((contactSettings?.heroTitles || []).join('\n'));
     setHeroBio(contactSettings?.heroBio || '');
 
@@ -160,7 +167,94 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setTiktok(contactSettings?.socials.tiktok || '');
     setDiscord(contactSettings?.socials.discord || '');
     setMostActiveContacts(contactSettings?.mostActiveContacts || []);
+    setError(null);
+    setMessage(null);
   }, [contactSettings]);
+
+  useEffect(() => {
+    resetToSaved();
+  }, [resetToSaved]);
+
+  const isDirty = useMemo(() => {
+    const baseTiers =
+      contactSettings?.commissionPricingTiers && contactSettings.commissionPricingTiers.length > 0
+        ? contactSettings.commissionPricingTiers
+        : cloneDefaultTiers();
+
+    const homeDirty =
+      heroTitlesText !== (contactSettings?.heroTitles || []).join('\n') ||
+      heroBio !== (contactSettings?.heroBio || '') ||
+      aboutBio !== (contactSettings?.aboutBio || '') ||
+      aboutLocation !== (contactSettings?.aboutLocation || '') ||
+      aboutAvailability !== (contactSettings?.aboutAvailability || '') ||
+      lookingForEnabled !== Boolean(contactSettings?.lookingForEnabled) ||
+      lookingForStatus !== (contactSettings?.lookingForStatus ?? null) ||
+      lookingForNote !== (contactSettings?.lookingForNote || '') ||
+      lookingForContactUrl !== (contactSettings?.lookingForContactUrl || '') ||
+      commissionsEnabled !== Boolean(contactSettings?.commissionsEnabled) ||
+      commissionsStatus !== (contactSettings?.commissionsStatus ?? null) ||
+      commissionsNote !== (contactSettings?.commissionsNote || '') ||
+      commissionsContactUrl !== (contactSettings?.commissionsContactUrl || '') ||
+      commissionPricingEnabled !== Boolean(contactSettings?.commissionPricingEnabled) ||
+      commissionPricingTitle !==
+        (contactSettings?.commissionPricingTitle || 'Minimum System Commission Pricing') ||
+      commissionPricingNote !==
+        (contactSettings?.commissionPricingNote ||
+          'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.') ||
+      commissionPricingContactUrl !== (contactSettings?.commissionPricingContactUrl || '') ||
+      JSON.stringify(commissionPricingTiers) !== JSON.stringify(baseTiers);
+
+    const contactsDirty =
+      emailProfessional !== (contactSettings?.emailProfessional || '') ||
+      emailPersonal !== (contactSettings?.emailPersonal || '') ||
+      phonePrimary !== (contactSettings?.phonePrimary || '') ||
+      phoneSecondary !== (contactSettings?.phoneSecondary || '') ||
+      linkedin !== (contactSettings?.socials.linkedin || '') ||
+      github !== (contactSettings?.socials.github || '') ||
+      xUrl !== (contactSettings?.socials.x || '') ||
+      facebook !== (contactSettings?.socials.facebook || '') ||
+      instagram !== (contactSettings?.socials.instagram || '') ||
+      tiktok !== (contactSettings?.socials.tiktok || '') ||
+      discord !== (contactSettings?.socials.discord || '') ||
+      JSON.stringify(mostActiveContacts) !==
+        JSON.stringify(contactSettings?.mostActiveContacts || []);
+
+    return (showHome && homeDirty) || (showContacts && contactsDirty);
+  }, [
+    showHome,
+    showContacts,
+    contactSettings,
+    heroTitlesText,
+    heroBio,
+    aboutBio,
+    aboutLocation,
+    aboutAvailability,
+    lookingForEnabled,
+    lookingForStatus,
+    lookingForNote,
+    lookingForContactUrl,
+    commissionsEnabled,
+    commissionsStatus,
+    commissionsNote,
+    commissionsContactUrl,
+    commissionPricingEnabled,
+    commissionPricingTitle,
+    commissionPricingNote,
+    commissionPricingContactUrl,
+    commissionPricingTiers,
+    emailProfessional,
+    emailPersonal,
+    phonePrimary,
+    phoneSecondary,
+    linkedin,
+    github,
+    xUrl,
+    facebook,
+    instagram,
+    tiktok,
+    discord,
+    mostActiveContacts,
+  ]);
 
   const getContactValueByKey = (key: ContactMethodKey): string => {
     switch (key) {
@@ -293,11 +387,9 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         if (validTiers.length === 0) {
           return 'Add at least one pricing tier with both a label and price while Commission Pricing is visible.';
         }
-        const incompleteTier = commissionPricingTiers.find(
-          (t) => (t.label.trim() && !t.price.trim()) || (!t.label.trim() && t.price.trim())
-        );
-        if (incompleteTier) {
-          return 'Every pricing tier must have both a tier label and a price.';
+        for (let i = 0; i < commissionPricingTiers.length; i += 1) {
+          const tierErr = validateCommissionPricingTier(commissionPricingTiers[i], i);
+          if (tierErr) return tierErr;
         }
       }
     }
@@ -319,15 +411,14 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     return null;
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveSettings = async (): Promise<boolean> => {
     setMessage(null);
     setError(null);
 
     const validationErr = validateAll();
     if (validationErr) {
       setError(validationErr);
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -395,13 +486,37 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           : 'Availability banners, commission pricing, contact details, and social links saved to Supabase.'
       );
       await onRefresh();
+      return true;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Could not save settings.'
       );
+      return false;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const saveSettingsRef = useRef(saveSettings);
+  saveSettingsRef.current = saveSettings;
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty,
+      onSave: () => saveSettingsRef.current(),
+      onDiscard: resetToSaved,
+    });
+  }, [isDirty, onDirtyStateChange, resetToSaved]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveSettings();
   };
 
   const defaults = portfolioConfig.personal;
@@ -712,10 +827,15 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-fg-secondary">
-                    Pricing Tiers ({commissionPricingTiers.length})
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-fg-secondary">
+                      Pricing Tiers ({commissionPricingTiers.length})
+                    </span>
+                    <p className="text-[11px] text-fg-muted">
+                      Keep prices concise (max {MAX_PRICING_PRICE_LENGTH} chars, e.g. ₱2,500+); put scope notes in Description.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={handleAddPricingTier}
@@ -733,6 +853,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                   >
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_LABEL_LENGTH}
                       value={tier.label}
                       onChange={(e) => handleUpdateTier(tier.id, 'label', e.target.value)}
                       placeholder="Tier Label (e.g. Academic Level)"
@@ -740,6 +861,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     />
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_PRICE_LENGTH}
                       value={tier.price}
                       onChange={(e) => handleUpdateTier(tier.id, 'price', e.target.value)}
                       placeholder="Price (e.g. ₱2,500+)"
@@ -747,6 +869,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     />
                     <input
                       type="text"
+                      maxLength={MAX_PRICING_DESC_LENGTH}
                       value={tier.description || ''}
                       onChange={(e) => handleUpdateTier(tier.id, 'description', e.target.value)}
                       placeholder="Short description (optional)"
@@ -988,22 +1111,36 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span>
-            {isSaving
-              ? 'Saving...'
-              : section === 'home'
-              ? 'Save Home Details'
-              : section === 'contacts'
-              ? 'Save Contact Settings'
-              : 'Save Status & Contact Settings'}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-bg text-accent-fg font-semibold hover:bg-accent-hover transition disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>
+              {isSaving
+                ? 'Saving...'
+                : section === 'home'
+                ? 'Save Home Details'
+                : section === 'contacts'
+                ? 'Save Contact Settings'
+                : 'Save Status & Contact Settings'}
+            </span>
+          </button>
+
+          {isDirty && (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={resetToSaved}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface font-semibold transition disabled:opacity-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear Changes</span>
+            </button>
+          )}
+        </div>
       </form>
     </div>
   );

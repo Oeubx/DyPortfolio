@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -17,10 +17,12 @@ import {
 import { dataService } from '../../lib/supabaseClient';
 import { validateRequiredText } from '../../lib/adminValidation';
 import { ConfirmModal } from '../common/ConfirmModal';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface EducationManagerProps {
   education: EducationItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 const emptyForm = {
@@ -39,6 +41,7 @@ const LEVEL_OPTIONS: EducationLevel[] = ['elementary', 'jhs', 'shs', 'tertiary']
 export const EducationManager: React.FC<EducationManagerProps> = ({
   education,
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,6 +50,24 @@ export const EducationManager: React.FC<EducationManagerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EducationItem | null>(null);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const openNewForm = () => {
     setEditingId(null);

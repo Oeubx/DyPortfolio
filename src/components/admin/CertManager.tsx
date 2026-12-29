@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   ChevronDown,
@@ -21,13 +21,19 @@ import {
   validateRequiredText,
 } from '../../lib/adminValidation';
 import { suggestTagsFromText } from '../../lib/tagSuggester';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface CertManagerProps {
   certificates: CertificateItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
-export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefresh }) => {
+export const CertManager: React.FC<CertManagerProps> = ({
+  certificates,
+  onRefresh,
+  onDirtyStateChange,
+}) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -41,6 +47,29 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CertificateItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setEditingId(null);
+        setTitle('');
+        setIssuer('');
+        setIssueDate('');
+        setCredentialUrl('');
+        setTags([]);
+        setSelectedFile(null);
+        setShowForm(false);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const nlpSourceText = useMemo(
     () => [title, issuer, 'certificate credential'].filter(Boolean).join(' '),

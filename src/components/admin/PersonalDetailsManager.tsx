@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -13,15 +13,18 @@ import { PersonalDetailItem } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { hasDuplicateName, validateRequiredText } from '../../lib/adminValidation';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface PersonalDetailsManagerProps {
   details: PersonalDetailItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
   details,
   onRefresh,
+  onDirtyStateChange,
 }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -33,6 +36,26 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PersonalDetailItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setEditingId(null);
+        setCategory('hobby');
+        setLabel('');
+        setProficiency('');
+        setShowForm(false);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const hobbies = details.filter((d) => d.category !== 'language');
 

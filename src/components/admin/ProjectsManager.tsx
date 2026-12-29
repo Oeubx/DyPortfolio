@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Edit3,
@@ -27,10 +27,12 @@ import {
   validateRequiredText,
 } from '../../lib/adminValidation';
 import { suggestTagsFromText } from '../../lib/tagSuggester';
+import type { AdminDirtyHandler } from './AdminModal';
 
 interface ProjectsManagerProps {
   projects: ProjectItem[];
   onRefresh: () => Promise<void>;
+  onDirtyStateChange?: (handler: AdminDirtyHandler) => void;
 }
 
 interface ProjectFormState {
@@ -89,7 +91,11 @@ type ConfirmAction =
   | { type: 'delete'; project: ProjectItem }
   | { type: 'pin'; project: ProjectItem; nextPinned: boolean };
 
-export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRefresh }) => {
+export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
+  projects,
+  onRefresh,
+  onDirtyStateChange,
+}) => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectFormState>(emptyForm);
@@ -98,6 +104,24 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+
+  useEffect(() => {
+    onDirtyStateChange?.({
+      isDirty: showForm,
+      onDiscard: () => {
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+        setError(null);
+      },
+    });
+  }, [showForm, onDirtyStateChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyStateChange?.({ isDirty: false });
+    };
+  }, [onDirtyStateChange]);
 
   const pinnedCount = projects.filter((p) => p.isPinned).length;
 
