@@ -360,6 +360,7 @@ export default function App() {
                   languages={languages}
                   skills={skillItems}
                   personalDetails={personalDetails}
+                  contactSettings={contactSettings}
                 />
                 <DynamicResumePage
                   experiences={experiences}

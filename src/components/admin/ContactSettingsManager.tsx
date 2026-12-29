@@ -39,6 +39,13 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   );
   const [heroBio, setHeroBio] = useState(contactSettings?.heroBio || '');
 
+  // About Me Intro (Narrative, Location, Availability)
+  const [aboutBio, setAboutBio] = useState(contactSettings?.aboutBio || '');
+  const [aboutLocation, setAboutLocation] = useState(contactSettings?.aboutLocation || '');
+  const [aboutAvailability, setAboutAvailability] = useState(
+    contactSettings?.aboutAvailability || ''
+  );
+
   // Home Banner 1: Looking For (OJT / INTERNSHIP / WORK)
   const [lookingForEnabled, setLookingForEnabled] = useState(
     Boolean(contactSettings?.lookingForEnabled)
@@ -102,6 +109,10 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   useEffect(() => {
     setHeroTitlesText((contactSettings?.heroTitles || []).join('\n'));
     setHeroBio(contactSettings?.heroBio || '');
+
+    setAboutBio(contactSettings?.aboutBio || '');
+    setAboutLocation(contactSettings?.aboutLocation || '');
+    setAboutAvailability(contactSettings?.aboutAvailability || '');
 
     setLookingForEnabled(Boolean(contactSettings?.lookingForEnabled));
     setLookingForStatus(contactSettings?.lookingForStatus ?? null);
@@ -262,6 +273,11 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         commissionPricingNote,
         commissionPricingContactUrl,
         commissionPricingTiers: cleanedTiers,
+        aboutBio: showHome ? aboutBio.trim() : contactSettings?.aboutBio,
+        aboutLocation: showHome ? aboutLocation.trim() : contactSettings?.aboutLocation,
+        aboutAvailability: showHome
+          ? aboutAvailability.trim()
+          : contactSettings?.aboutAvailability,
       });
       setMessage(
         section === 'home'
@@ -335,6 +351,56 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     placeholder={defaults.bio}
                     className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
                   />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 0.5: ABOUT ME INTRO */}
+            <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-3">
+              <div>
+                <h5 className="font-bold text-fg-primary">About Me Intro (#about)</h5>
+                <p className="text-[11px] text-fg-muted mt-0.5">
+                  Customize the narrative paragraphs, location, and work availability shown in About Me. Separate paragraphs with a blank line; leave blank to use defaults.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="block font-semibold text-fg-secondary mb-1">
+                    About Narrative (blank line between paragraphs)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={aboutBio}
+                    onChange={(e) => setAboutBio(e.target.value)}
+                    placeholder="Write 1–3 paragraphs about your background, focus, and engineering approach..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted resize-y"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-fg-secondary mb-1">
+                      Location
+                    </label>
+                    <input
+                      type="text"
+                      value={aboutLocation}
+                      onChange={(e) => setAboutLocation(e.target.value)}
+                      placeholder={defaults.location}
+                      className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-fg-secondary mb-1">
+                      Work Mode / Availability
+                    </label>
+                    <input
+                      type="text"
+                      value={aboutAvailability}
+                      onChange={(e) => setAboutAvailability(e.target.value)}
+                      placeholder="Available for Remote Opportunities"
+                      className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

@@ -1,7 +1,14 @@
 import React from 'react';
 import { User, Heart, Sparkles, MapPin, Globe } from 'lucide-react';
 import { portfolioConfig } from '../../portfolio.config';
-import { CertificateItem, LanguageItem, PersonalDetailItem, SkillItem } from '../types';
+import {
+  CertificateItem,
+  ContactSettings,
+  LanguageItem,
+  PersonalDetailItem,
+  SkillItem,
+} from '../types';
+import { resolvePersonalContact } from '../lib/contactSettings';
 import { CertificatesPage } from './CertificatesPage';
 import { LanguagesPage } from './LanguagesPage';
 import { SkillsPage } from './SkillsPage';
@@ -11,6 +18,7 @@ interface AboutPageProps {
   languages: LanguageItem[];
   skills: SkillItem[];
   personalDetails: PersonalDetailItem[];
+  contactSettings?: ContactSettings | null;
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({
@@ -18,8 +26,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   languages,
   skills,
   personalDetails,
+  contactSettings,
 }) => {
   const { personal } = portfolioConfig;
+  const resolved = resolvePersonalContact(contactSettings);
 
   const hobbies = personalDetails.filter((d) => d.category === 'hobby' && d.isVisible);
   const others = personalDetails.filter((d) => (d.category === 'interest' || d.category === 'custom') && d.isVisible);
@@ -46,27 +56,41 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         </div>
 
         {/* Narrative & Location */}
-        <div className="space-y-4 text-sm sm:text-base text-fg-secondary leading-relaxed mb-8">
-          <p>
-            Hello! I'm <strong className="text-fg-primary">{personal.name}</strong>, a developer dedicated to
-            building clean, scalable web software with an emphasis on dynamic personalization, robust architecture, and
-            transparent user experiences.
-          </p>
-          <p>
-            I created <strong className="text-fg-primary">DyPortfolio</strong> (Dynamic + Portfolio) out of a real-world
-            need: having a fast, reliable, and accessible portfolio that lets you customize resume contents on the fly based
-            on role necessities while delivering high-speed, ATS-compliant single-page PDF exports anywhere you are.
-          </p>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-fg-muted pt-2">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" />
-              {personal.location}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5" />
-              Available for Remote Opportunities
-            </span>
-          </div>
+        <div className="max-w-3xl space-y-4 text-sm sm:text-base text-fg-secondary leading-relaxed mb-8">
+          {resolved.aboutParagraphs.length > 0 ? (
+            resolved.aboutParagraphs.map((paragraph, idx) => (
+              <p key={idx}>{paragraph}</p>
+            ))
+          ) : (
+            <>
+              <p>
+                Hello! I'm <strong className="text-fg-primary">{personal.name}</strong>, a developer dedicated to
+                building clean, scalable web software with an emphasis on dynamic personalization, robust architecture, and
+                transparent user experiences.
+              </p>
+              <p>
+                I created <strong className="text-fg-primary">DyPortfolio</strong> (Dynamic + Portfolio) out of a real-world
+                need: having a fast, reliable, and accessible portfolio that lets you customize resume contents on the fly based
+                on role necessities while delivering high-speed, ATS-compliant single-page PDF exports anywhere you are.
+              </p>
+            </>
+          )}
+          {(resolved.aboutLocation || resolved.aboutAvailability) && (
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-fg-muted pt-2">
+              {resolved.aboutLocation && (
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" />
+                  {resolved.aboutLocation}
+                </span>
+              )}
+              {resolved.aboutAvailability && (
+                <span className="flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  {resolved.aboutAvailability}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Subsection Jump Pills */}

@@ -203,6 +203,9 @@ export const DEFAULT_COMMISSION_PRICING_TIERS: CommissionPricingTier[] = [
 export interface ContactSettings {
   heroTitles?: string[];
   heroBio?: string;
+  aboutBio?: string;
+  aboutLocation?: string;
+  aboutAvailability?: string;
   emailProfessional?: string;
   emailPersonal?: string;
   phonePrimary?: string;
