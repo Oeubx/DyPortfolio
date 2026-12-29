@@ -18,6 +18,9 @@ interface ResumePreviewProps {
   onMetricsChange?: (metrics: ResumePreviewMetrics) => void;
 }
 
+const A4_CANVAS_WIDTH = 700;
+const A4_CANVAS_HEIGHT = 990;
+
 const formatDisplayUrl = (url: string): string =>
   url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
@@ -31,9 +34,12 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   onMetricsChange,
 }) => {
   const personal = resolvePersonalContact(contactSettings);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [avatarError, setAvatarError] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [sheetHeight, setSheetHeight] = useState(A4_CANVAS_HEIGHT);
 
   const resolvedAvatar = (avatarUrl || '').trim();
   const showAvatar = Boolean(resolvedAvatar && !avatarError);
@@ -43,22 +49,32 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   }, [resolvedAvatar]);
 
   useEffect(() => {
-    const sheetEl = sheetRef.current;
+    const wrapperEl = wrapperRef.current;
     const contentEl = contentRef.current;
-    if (!sheetEl || !contentEl) return;
+    if (!wrapperEl || !contentEl) return;
 
     const measure = () => {
-      const targetHeight = Math.max(760, Math.round(sheetEl.clientWidth * 1.414));
+      const availableWidth = wrapperEl.clientWidth || A4_CANVAS_WIDTH;
+      const nextScale = Math.min(1, availableWidth / A4_CANVAS_WIDTH);
       const actualHeight = contentEl.scrollHeight;
-      const fillPercent = Math.round((actualHeight / targetHeight) * 100);
-      const isOverflowing = pageMode === 'one-page' && actualHeight > targetHeight + 8;
+      const renderedHeight =
+        pageMode === 'one-page'
+          ? A4_CANVAS_HEIGHT
+          : Math.max(A4_CANVAS_HEIGHT, actualHeight);
+
+      setScale(nextScale);
+      setSheetHeight(renderedHeight);
+
+      const fillPercent = Math.round((actualHeight / A4_CANVAS_HEIGHT) * 100);
+      const isOverflowing =
+        pageMode === 'one-page' && actualHeight > A4_CANVAS_HEIGHT + 8;
       onMetricsChange?.({ fillPercent, isOverflowing });
     };
 
     measure();
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(measure);
-      ro.observe(sheetEl);
+      ro.observe(wrapperEl);
       ro.observe(contentEl);
       return () => ro.disconnect();
     }
@@ -66,24 +82,24 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   const densityStyles = {
     compact: {
-      padding: 'p-4 sm:p-5',
+      padding: 'p-5',
       spacing: 'space-y-2',
       bulletGap: 'space-y-0.5',
-      titleSize: 'text-base sm:text-lg',
+      titleSize: 'text-lg',
       sectionTitle: 'text-[10.5px] mb-1.5',
     },
     standard: {
-      padding: 'p-4 sm:p-6 md:p-7',
+      padding: 'p-7',
       spacing: 'space-y-3',
       bulletGap: 'space-y-1',
-      titleSize: 'text-lg sm:text-xl',
+      titleSize: 'text-xl',
       sectionTitle: 'text-[11px] mb-2',
     },
     relaxed: {
-      padding: 'p-5 sm:p-7 md:p-9',
+      padding: 'p-9',
       spacing: 'space-y-4',
       bulletGap: 'space-y-1.5',
-      titleSize: 'text-xl sm:text-2xl',
+      titleSize: 'text-2xl',
       sectionTitle: 'text-xs mb-2.5',
     },
   }[density];
@@ -215,10 +231,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               className={
                 stacked
                   ? 'space-y-0.5 min-w-0'
-                  : 'flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 min-w-0'
+                  : 'flex flex-row items-baseline gap-2 min-w-0'
               }
             >
-              <span className={stacked ? 'block font-bold text-zinc-900' : 'font-bold sm:w-28 shrink-0 text-zinc-900'}>
+              <span className={stacked ? 'block font-bold text-zinc-900' : 'font-bold w-28 shrink-0 text-zinc-900'}>
                 {skillGroup.category}{stacked ? '' : ':'}
               </span>
               <span className="text-zinc-700 leading-tight min-w-0 break-words">
@@ -258,11 +274,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           className={
             stacked
               ? 'text-[11px] text-zinc-700 leading-snug'
-              : 'flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 text-[11px] min-w-0'
+              : 'flex flex-row items-baseline gap-2 text-[11px] min-w-0'
           }
         >
           {!stacked && (
-            <span className="font-bold sm:w-28 shrink-0 text-zinc-900">
+            <span className="font-bold w-28 shrink-0 text-zinc-900">
               Languages & Extras:
             </span>
           )}
@@ -277,116 +293,126 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   return (
     <div className="w-full flex flex-col items-center min-w-0">
-      {/* Scaled A4 Sheet Container */}
+      {/* Proportional A4 Viewport Wrapper */}
       <div
-        ref={sheetRef}
-        className={`w-full max-w-[700px] bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans transition-all duration-150 select-text min-w-0 overflow-hidden ${
-          pageMode === 'one-page'
-            ? 'sm:min-h-[760px] md:aspect-[1/1.414] md:max-h-[990px]'
-            : 'sm:min-h-[760px]'
-        }`}
+        ref={wrapperRef}
+        className="w-full max-w-[700px] min-w-0 overflow-hidden"
+        style={{ height: Math.ceil(sheetHeight * scale) }}
       >
-        <div ref={contentRef} className="w-full">
-          {isNavyBanner ? (
-            /* TEMPLATE: EXECUTIVE NAVY (Muted Navy Banner + Soft Slate Sidebar) */
-            <div>
-              <header className="bg-[#0F1E36] text-white px-5 sm:px-7 py-5 flex items-center gap-4">
-                {showAvatar && (
-                  <img
-                    src={resolvedAvatar}
-                    alt={personal.name}
-                    onError={() => setAvatarError(true)}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-slate-300/70 shrink-0"
-                  />
-                )}
-                <div className="min-w-0">
-                  <h1 className={`font-black uppercase tracking-widest text-white ${densityStyles.titleSize}`}>
-                    {personal.name}
-                  </h1>
-                  <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
-                    {personal.titles.join(' | ')}
-                  </p>
-                  {renderContactItems(true)}
-                </div>
-              </header>
-
-              <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[640px]">
-                {/* Left Soft Slate Sidebar */}
-                <aside className="sm:col-span-4 bg-[#F1F5F9] border-b sm:border-b-0 sm:border-r border-slate-200 p-4 sm:p-5 space-y-4">
-                  <section>
-                    <h2 className={sectionHeadingClass}>Profile</h2>
-                    <p className="text-[11px] text-slate-700 leading-relaxed">
-                      {personal.bio}
-                    </p>
-                  </section>
-                  {renderSkills(true)}
-                  {renderCertificates(true)}
-                  {renderPersonalDetails(true)}
-                </aside>
-
-                {/* Right White Main Column */}
-                <div className={`sm:col-span-8 p-4 sm:p-6 ${densityStyles.spacing}`}>
-                  {renderExperiences()}
-                  {renderProjects()}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* TEMPLATES: PLAIN B&W, CLASSIC SLATE, MODERN TEAL */
-            <div className={isTeal ? 'border-t-4 border-[#115E59]' : ''}>
-              <div className={densityStyles.padding}>
-                <header
-                  className={
-                    isSlate
-                      ? 'border-l-4 border-[#1E293B] pl-4 pb-3 mb-4 border-b border-slate-200 flex items-center justify-between gap-4'
-                      : isTeal
-                      ? 'bg-[#F8FAFC] border border-slate-200 rounded-md p-4 mb-4 flex items-center gap-4'
-                      : 'border-b-2 border-zinc-900 pb-3 mb-3 flex items-center justify-between gap-4'
-                  }
-                >
-                  {isTeal && showAvatar && (
+        {/* Fixed-Canvas A4 Sheet Container (scaled proportionally on narrow screens) */}
+        <div
+          ref={sheetRef}
+          className="bg-white text-zinc-900 shadow-2xl rounded-sm border border-zinc-300 font-sans select-text overflow-hidden"
+          style={{
+            width: A4_CANVAS_WIDTH,
+            minHeight: A4_CANVAS_HEIGHT,
+            maxHeight: pageMode === 'one-page' ? A4_CANVAS_HEIGHT : undefined,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
+          <div ref={contentRef} className="w-full">
+            {isNavyBanner ? (
+              /* TEMPLATE: EXECUTIVE NAVY (Muted Navy Banner + Soft Slate Sidebar) */
+              <div>
+                <header className="bg-[#0F1E36] text-white px-7 py-5 flex items-center gap-4">
+                  {showAvatar && (
                     <img
                       src={resolvedAvatar}
                       alt={personal.name}
                       onError={() => setAvatarError(true)}
-                      className="w-14 h-14 rounded-full object-cover border border-teal-800/30 shrink-0"
+                      className="w-16 h-16 rounded-full object-cover border-2 border-slate-300/70 shrink-0"
                     />
                   )}
-
-                  <div className="min-w-0 flex-1">
-                    <h1
-                      className={`font-black uppercase tracking-wider ${
-                        isTeal ? 'text-[#115E59]' : isSlate ? 'text-[#1E293B]' : 'text-zinc-900'
-                      } ${densityStyles.titleSize}`}
-                    >
+                  <div className="min-w-0">
+                    <h1 className={`font-black uppercase tracking-widest text-white ${densityStyles.titleSize}`}>
                       {personal.name}
                     </h1>
-                    <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
+                    <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
                       {personal.titles.join(' | ')}
                     </p>
-                    {renderContactItems(false)}
+                    {renderContactItems(true)}
                   </div>
-
-                  {!isTeal && showAvatar && (
-                    <img
-                      src={resolvedAvatar}
-                      alt={personal.name}
-                      onError={() => setAvatarError(true)}
-                      className="w-14 h-14 rounded-full object-cover border border-zinc-300 shrink-0"
-                    />
-                  )}
                 </header>
 
-                <div className={densityStyles.spacing}>
-                  {renderSkills(false)}
-                  {renderExperiences()}
-                  {renderProjects()}
-                  {renderCertificates(false)}
-                  {renderPersonalDetails(false)}
+                <div className="grid grid-cols-12 min-h-[840px]">
+                  {/* Left Soft Slate Sidebar */}
+                  <aside className="col-span-4 bg-[#F1F5F9] border-r border-slate-200 p-5 space-y-4">
+                    <section>
+                      <h2 className={sectionHeadingClass}>Profile</h2>
+                      <p className="text-[11px] text-slate-700 leading-relaxed">
+                        {personal.bio}
+                      </p>
+                    </section>
+                    {renderSkills(true)}
+                    {renderCertificates(true)}
+                    {renderPersonalDetails(true)}
+                  </aside>
+
+                  {/* Right White Main Column */}
+                  <div className={`col-span-8 p-6 ${densityStyles.spacing}`}>
+                    {renderExperiences()}
+                    {renderProjects()}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            ) : (
+              /* TEMPLATES: PLAIN B&W, CLASSIC SLATE, MODERN TEAL */
+              <div className={isTeal ? 'border-t-4 border-[#115E59]' : ''}>
+                <div className={densityStyles.padding}>
+                  <header
+                    className={
+                      isSlate
+                        ? 'border-l-4 border-[#1E293B] pl-4 pb-3 mb-4 border-b border-slate-200 flex items-center justify-between gap-4'
+                        : isTeal
+                        ? 'bg-[#F8FAFC] border border-slate-200 rounded-md p-4 mb-4 flex items-center gap-4'
+                        : 'border-b-2 border-zinc-900 pb-3 mb-3 flex items-center justify-between gap-4'
+                    }
+                  >
+                    {isTeal && showAvatar && (
+                      <img
+                        src={resolvedAvatar}
+                        alt={personal.name}
+                        onError={() => setAvatarError(true)}
+                        className="w-14 h-14 rounded-full object-cover border border-teal-800/30 shrink-0"
+                      />
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <h1
+                        className={`font-black uppercase tracking-wider ${
+                          isTeal ? 'text-[#115E59]' : isSlate ? 'text-[#1E293B]' : 'text-zinc-900'
+                        } ${densityStyles.titleSize}`}
+                      >
+                        {personal.name}
+                      </h1>
+                      <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
+                        {personal.titles.join(' | ')}
+                      </p>
+                      {renderContactItems(false)}
+                    </div>
+
+                    {!isTeal && showAvatar && (
+                      <img
+                        src={resolvedAvatar}
+                        alt={personal.name}
+                        onError={() => setAvatarError(true)}
+                        className="w-14 h-14 rounded-full object-cover border border-zinc-300 shrink-0"
+                      />
+                    )}
+                  </header>
+
+                  <div className={densityStyles.spacing}>
+                    {renderSkills(false)}
+                    {renderExperiences()}
+                    {renderProjects()}
+                    {renderCertificates(false)}
+                    {renderPersonalDetails(false)}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
