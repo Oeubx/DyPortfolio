@@ -119,22 +119,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* 1. Hero Identity + Optional Monochrome Hanging Signboard */}
         {showLookingFor && contactSettings?.lookingForStatus ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start text-left">
-            {/* Left: Left-Aligned Name, Titles, and Bio */}
+            {/* Left: Option B one-row avatar+name with centered titles/bio on < lg; left-aligned on lg+ */}
             <div className="lg:col-span-8 space-y-5">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+              <div className="flex flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 lg:gap-5">
                 <ProfileAvatar
                   size="lg"
                   avatarUrl={avatarUrl}
                   name={personal.name}
-                  className="shadow-sm"
+                  className="shadow-sm !w-12 !h-12 sm:!w-16 sm:!h-16 lg:!w-24 lg:!h-24"
                 />
-                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-fg-primary">
+                <h1 className="text-xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight text-fg-primary text-left leading-tight">
                   {personal.name}
                 </h1>
               </div>
 
               {personal.titles.length > 0 && (
-                <div className="flex flex-wrap items-center justify-start gap-2 text-sm sm:text-base text-fg-secondary font-medium">
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-sm sm:text-base text-fg-secondary font-medium text-center lg:text-left">
                   {personal.titles.map((title: string, idx: number) => (
                     <React.Fragment key={`${title}-${idx}`}>
                       <span>{title}</span>
@@ -147,7 +147,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               )}
 
               {personal.bio && (
-                <p className="text-base sm:text-lg text-fg-secondary max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-fg-secondary max-w-2xl mx-auto lg:mx-0 text-center lg:text-left leading-relaxed">
                   {personal.bio}
                 </p>
               )}
@@ -164,14 +164,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         ) : (
           <div className="text-center space-y-5">
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5">
+            <div className="flex flex-row items-center justify-center gap-3 sm:gap-4 lg:gap-5">
               <ProfileAvatar
                 size="lg"
                 avatarUrl={avatarUrl}
                 name={personal.name}
-                className="shadow-sm"
+                className="shadow-sm !w-12 !h-12 sm:!w-16 sm:!h-16 lg:!w-24 lg:!h-24"
               />
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-fg-primary">
+              <h1 className="text-xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight text-fg-primary text-left leading-tight">
                 {personal.name}
               </h1>
             </div>

@@ -294,11 +294,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 top-16 z-40 bg-black/30 backdrop-blur-[1px]"
           />
-          <div className="relative sm:absolute sm:right-6 sm:top-full sm:mt-2 sm:w-72 z-50 flex flex-col items-center">
+          <div className="absolute right-4 sm:right-6 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] flex flex-col items-center">
             <nav
               id="nav-menu-drawer"
               aria-label="Mobile navigation"
-              className="w-full border-b sm:border border-border-default sm:rounded-2xl bg-bg-primary shadow-xl px-4 sm:px-5 py-4 space-y-1.5 max-h-[calc(100dvh-14rem)] overflow-y-auto"
+              className="w-full border border-border-default rounded-2xl bg-bg-primary shadow-xl px-4 sm:px-5 py-4 space-y-1.5 max-h-[calc(100dvh-14rem)] overflow-y-auto"
             >
             {primaryLinks.map((link) => {
               const Icon = link.icon;
