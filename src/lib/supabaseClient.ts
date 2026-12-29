@@ -4,6 +4,8 @@ import {
   CertificateItem,
   CommissionPricingTier,
   CommissionStatusOption,
+  CONTACT_METHOD_KEYS,
+  ContactMethodKey,
   ContactSettings,
   DownloadLogEntry,
   EducationItem,
@@ -11,6 +13,7 @@ import {
   ExperienceItem,
   LanguageItem,
   LookingForOption,
+  MAX_MOST_ACTIVE_CONTACTS,
   MAX_PINNED_EXPERIENCES,
   MAX_PINNED_PROJECTS,
   PersonalDetailItem,
@@ -235,6 +238,17 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
         .filter((t): t is CommissionPricingTier => t !== null)
     : [];
 
+  const validContactKeySet = new Set<string>(CONTACT_METHOD_KEYS);
+  const rawMostActive: ContactMethodKey[] = Array.isArray(row.most_active_contacts)
+    ? Array.from(
+        new Set(
+          (row.most_active_contacts as unknown[])
+            .map((v) => (typeof v === 'string' ? v.trim() : ''))
+            .filter((v): v is ContactMethodKey => validContactKeySet.has(v))
+        )
+      ).slice(0, MAX_MOST_ACTIVE_CONTACTS)
+    : [];
+
   return {
     heroTitles: rawTitles.length > 0 ? rawTitles : undefined,
     heroBio: clean(row.hero_bio),
@@ -250,7 +264,11 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
       github: clean(row.social_github),
       x: clean(row.social_x),
       facebook: clean(row.social_facebook),
+      instagram: clean(row.social_instagram),
+      tiktok: clean(row.social_tiktok),
+      discord: clean(row.social_discord),
     },
+    mostActiveContacts: rawMostActive.length > 0 ? rawMostActive : undefined,
     lookingForEnabled: Boolean(row.looking_for_enabled),
     lookingForStatus,
     lookingForNote: clean(row.looking_for_note),
@@ -361,6 +379,15 @@ export const dataService = {
       }))
       .filter((t) => t.label.length > 0 && t.price.length > 0);
 
+    const validContactKeySet = new Set<string>(CONTACT_METHOD_KEYS);
+    const cleanedMostActive = Array.from(
+      new Set(
+        (settings.mostActiveContacts || []).filter((k): k is ContactMethodKey =>
+          validContactKeySet.has(k)
+        )
+      )
+    ).slice(0, MAX_MOST_ACTIVE_CONTACTS);
+
     const { data, error } = await client
       .from('contact_settings')
       .upsert(
@@ -379,6 +406,10 @@ export const dataService = {
           social_github: clean(settings.socials.github),
           social_x: clean(settings.socials.x),
           social_facebook: clean(settings.socials.facebook),
+          social_instagram: clean(settings.socials.instagram),
+          social_tiktok: clean(settings.socials.tiktok),
+          social_discord: clean(settings.socials.discord),
+          most_active_contacts: cleanedMostActive,
           looking_for_enabled: Boolean(settings.lookingForEnabled),
           looking_for_status: settings.lookingForStatus || null,
           looking_for_note: clean(settings.lookingForNote),

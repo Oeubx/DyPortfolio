@@ -15,6 +15,9 @@ export interface PortfolioConfig {
       github?: string;
       x?: string;
       facebook?: string;
+      instagram?: string;
+      tiktok?: string;
+      discord?: string;
     };
   };
   project: {
@@ -62,7 +65,10 @@ export const portfolioConfig: PortfolioConfig = {
       linkedin: "https://linkedin.com",
       github: "https://github.com",
       x: "https://x.com",
-      facebook: "https://facebook.com"
+      facebook: "https://facebook.com",
+      instagram: "",
+      tiktok: "",
+      discord: ""
     }
   },
   project: {
