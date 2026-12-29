@@ -45,6 +45,8 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [activeLogId, setActiveLogId] = useState<string | null>(null);
 
+  // Conditional navbar brand visibility (hidden while #home is in view)
+  const [isHomeInView, setIsHomeInView] = useState<boolean>(true);
   // Conditional footer visibility state (hidden until bottommost section or explicit open)
   const [isFooterRevealed, setIsFooterRevealed] = useState<boolean>(false);
   const [isInAboutOrResume, setIsInAboutOrResume] = useState<boolean>(false);
@@ -119,9 +121,20 @@ export default function App() {
     if (isLoading || typeof IntersectionObserver === 'undefined') return;
 
     const sentinel = bottomSentinelRef.current;
+    const homeEl = document.getElementById('home');
     const aboutEl = document.getElementById('about');
     const resumeEl = document.getElementById('resume');
     const visibleSections = new Set<string>();
+
+    const homeObserver = new IntersectionObserver(
+      (entries) => {
+        setIsHomeInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '-64px 0px 0px 0px', threshold: 0.05 }
+    );
+    if (homeEl) {
+      homeObserver.observe(homeEl);
+    }
 
     const sentinelObserver = new IntersectionObserver(
       (entries) => {
@@ -154,6 +167,7 @@ export default function App() {
     if (resumeEl) sectionObserver.observe(resumeEl);
 
     return () => {
+      homeObserver.disconnect();
       sentinelObserver.disconnect();
       sectionObserver.disconnect();
     };
@@ -301,6 +315,7 @@ export default function App() {
           <div>
             <Navbar
               avatarUrl={profileAvatarUrl}
+              showBrand={Boolean(loadError) || !isHomeInView}
               onQuickDownload={handleQuickDownload}
               onJumpToFooter={handleRevealAndScrollToFooter}
             />
