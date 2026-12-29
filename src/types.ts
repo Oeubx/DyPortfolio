@@ -104,6 +104,8 @@ export interface EducationItem {
   institution: string;
   degree: string;
   location?: string;
+  locationUrl?: string;
+  schoolIconUrl?: string;
   startDate?: string;
   endDate?: string;
   bullets: string[];
@@ -208,6 +210,7 @@ export interface PersonalDetailItem {
   category: 'language' | 'hobby' | 'interest' | 'custom';
   label: string;
   proficiency?: string;
+  linkUrl?: string;
   isVisible: boolean;
 }
 

@@ -73,6 +73,22 @@ export function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
+/**
+ * Normalizes project tags / tech stack entries, collapsing legacy "Skill" / "Skills"
+ * variants into the canonical "Agent Skills" tag with case-insensitive deduplication.
+ */
+export function normalizeProjectTags(tags: string[]): string[] {
+  const mapped = tags.map((raw) => {
+    const cleaned = raw.trim().replace(/\s+/g, ' ');
+    const lower = cleaned.toLowerCase();
+    if (lower === 'skill' || lower === 'skills' || lower === 'agent skills') {
+      return 'Agent Skills';
+    }
+    return cleaned;
+  });
+  return normalizeTags(mapped);
+}
+
 export const MAX_PRICING_LABEL_LENGTH = 30;
 export const MAX_PRICING_PRICE_LENGTH = 24;
 export const MAX_PRICING_DESC_LENGTH = 140;

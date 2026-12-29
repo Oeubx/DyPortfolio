@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { normalizeProjectTags } from './adminValidation';
 import {
   AppStatus,
   CertificateItem,
@@ -156,6 +157,8 @@ function mapEducationRow(item: Record<string, unknown>): EducationItem {
     degree: String(item.title || ''),
     institution: String(item.subtitle || ''),
     location: item.location ? String(item.location) : undefined,
+    locationUrl: item.location_url ? String(item.location_url) : undefined,
+    schoolIconUrl: item.school_icon_url ? String(item.school_icon_url) : undefined,
     startDate: item.start_date ? String(item.start_date) : undefined,
     endDate: item.end_date ? String(item.end_date) : undefined,
     bullets: Array.isArray(item.description) ? (item.description as string[]) : [],
@@ -165,10 +168,10 @@ function mapEducationRow(item: Record<string, unknown>): EducationItem {
 }
 
 function mapProjectRow(item: Record<string, unknown>): ProjectItem {
-  const tags = Array.isArray(item.tags) ? (item.tags as string[]) : [];
-  const techStack = Array.isArray(item.tech_stack) && item.tech_stack.length > 0
-    ? (item.tech_stack as string[])
-    : tags;
+  const tags = normalizeProjectTags(Array.isArray(item.tags) ? (item.tags as string[]) : []);
+  const techStack = normalizeProjectTags(
+    Array.isArray(item.tech_stack) ? (item.tech_stack as string[]) : []
+  );
   const rawOrigin = String(item.project_origin || 'personal');
   const origin: ProjectOrigin =
     rawOrigin === 'commissioned' || rawOrigin === 'co_developer' ? rawOrigin : 'personal';
@@ -490,6 +493,31 @@ export const dataService = {
     return avatarUrl;
   },
 
+  async uploadSchoolIcon(file: File): Promise<string> {
+    const client = requireSupabase();
+    const { data: userData, error: userErr } = await client.auth.getUser();
+    if (userErr || !userData.user) {
+      throw new Error('You must be signed in as admin to upload a school icon.');
+    }
+
+    const fileExt = file.name.split('.').pop() || 'png';
+    const filePath = `school-icons/school-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await client.storage
+      .from('avatars')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      throw new Error(`School icon upload failed: ${uploadError.message}`);
+    }
+
+    const { data: publicData } = client.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+
+    return publicData.publicUrl;
+  },
+
   async clearProfileAvatar(): Promise<void> {
     const client = requireSupabase();
     const { data: userData, error: userErr } = await client.auth.getUser();
@@ -605,6 +633,8 @@ export const dataService = {
         title: edu.degree,
         subtitle: edu.institution,
         location: edu.location || null,
+        location_url: edu.locationUrl || null,
+        school_icon_url: edu.schoolIconUrl || null,
         start_date: edu.startDate || null,
         end_date: edu.endDate || null,
         description: edu.bullets,
@@ -628,6 +658,8 @@ export const dataService = {
     if (edu.degree !== undefined) patch.title = edu.degree;
     if (edu.institution !== undefined) patch.subtitle = edu.institution;
     if (edu.location !== undefined) patch.location = edu.location || null;
+    if (edu.locationUrl !== undefined) patch.location_url = edu.locationUrl || null;
+    if (edu.schoolIconUrl !== undefined) patch.school_icon_url = edu.schoolIconUrl || null;
     if (edu.startDate !== undefined) patch.start_date = edu.startDate || null;
     if (edu.endDate !== undefined) patch.end_date = edu.endDate || null;
     if (edu.bullets !== undefined) patch.description = edu.bullets;
@@ -1235,6 +1267,7 @@ export const dataService = {
       category: item.category,
       label: item.label,
       proficiency: item.proficiency,
+      linkUrl: item.link_url || undefined,
       isVisible: item.is_visible,
     }));
   },
@@ -1247,6 +1280,7 @@ export const dataService = {
         category: detail.category,
         label: detail.label,
         proficiency: detail.proficiency || null,
+        link_url: detail.linkUrl || null,
         is_visible: detail.isVisible,
       })
       .select('*')
@@ -1260,6 +1294,7 @@ export const dataService = {
       category: data.category,
       label: data.label,
       proficiency: data.proficiency,
+      linkUrl: data.link_url || undefined,
       isVisible: data.is_visible,
     };
   },
@@ -1270,6 +1305,7 @@ export const dataService = {
     if (detail.category !== undefined) patch.category = detail.category;
     if (detail.label !== undefined) patch.label = detail.label;
     if (detail.proficiency !== undefined) patch.proficiency = detail.proficiency || null;
+    if (detail.linkUrl !== undefined) patch.link_url = detail.linkUrl || null;
     if (detail.isVisible !== undefined) patch.is_visible = detail.isVisible;
 
     const { error } = await client.from('personal_details').update(patch).eq('id', id);
