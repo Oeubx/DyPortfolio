@@ -15,6 +15,7 @@ import {
 import { portfolioConfig } from '../../../portfolio.config';
 import { ContactSettings } from '../../types';
 import { resolvePersonalContact } from '../../lib/contactSettings';
+import { dataService } from '../../lib/supabaseClient';
 import { ProfileAvatar } from './ProfileAvatar';
 
 interface FooterProps {
@@ -421,9 +422,25 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Bottom Utility Strip */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-fg-muted">
-            <p>
-              © {new Date().getFullYear()} {personal.name}. {project.name} • Licensed under MIT.
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+              <p>
+                © {new Date().getFullYear()} {personal.name}. {project.name} • Licensed under MIT.
+              </p>
+              {(() => {
+                const lastSynced = dataService.getLastSyncedAt();
+                if (!lastSynced) return null;
+                return (
+                  <span className="text-[11px] text-fg-muted">
+                    • Last updated:{' '}
+                    {new Date(lastSynced).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </span>
+                );
+              })()}
+            </div>
 
             {onOpenAdmin && (
               <button

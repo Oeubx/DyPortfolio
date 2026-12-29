@@ -272,6 +272,21 @@ export const dataService = {
     clearCachedSnapshot();
   },
 
+  getLastSyncedAt(): number | null {
+    if (memorySnapshotCache?.fetchedAt) {
+      return memorySnapshotCache.fetchedAt;
+    }
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem(getCacheStorageKey());
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<CachedPortfolioEnvelope>;
+      return typeof parsed.fetchedAt === 'number' ? parsed.fetchedAt : null;
+    } catch {
+      return null;
+    }
+  },
+
   async getPortfolioSnapshot(options?: { forceRefresh?: boolean }): Promise<PortfolioSnapshot> {
     if (!options?.forceRefresh) {
       const cached = readCachedSnapshot();
