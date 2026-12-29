@@ -15,7 +15,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
 
   return (
     <section id="experiences" className="py-20 border-b border-border-default scroll-mt-16">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="mb-12">
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-fg-muted mb-2">
@@ -81,7 +81,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                     )}
                   </div>
 
-                  <ul className="space-y-2 text-xs text-fg-secondary list-disc list-inside">
+                  <ul className="max-w-3xl space-y-2 text-xs text-fg-secondary list-disc list-inside">
                     {exp.bullets.map((bullet, idx) => (
                       <li key={idx} className="leading-relaxed">
                         {bullet}
@@ -148,7 +148,7 @@ export const ExperiencesPage: React.FC<ExperiencesPageProps> = ({ experiences })
                 </div>
 
                 {/* Achievement Bullets */}
-                <ul className="space-y-2 text-xs text-fg-secondary list-disc list-inside">
+                <ul className="max-w-3xl space-y-2 text-xs text-fg-secondary list-disc list-inside">
                   {exp.bullets.map((bullet, idx) => (
                     <li key={idx} className="leading-relaxed">
                       {bullet}

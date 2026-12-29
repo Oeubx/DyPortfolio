@@ -341,7 +341,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                       key={tag}
                       type="button"
                       onClick={() => setSelectedTag(tag)}
-                      className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                      className={`min-h-10 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition ${
                         selectedTag === tag
                           ? 'bg-accent-bg text-accent-fg'
                           : 'border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:border-border-strong'
@@ -469,7 +469,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                           onClick={() => toggleProjectDetails(project.id)}
                           aria-expanded={isExpanded}
                           aria-controls={`project-details-${project.id}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition"
+                          className="inline-flex items-center gap-1.5 min-h-10 sm:min-h-0 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition"
                         >
                           <span>
                             {isExpanded

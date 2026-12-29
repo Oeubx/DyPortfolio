@@ -148,10 +148,10 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
             </div>
 
             {/* Preview Body */}
-            <div className="flex-1 min-h-0 p-4 sm:p-5 bg-bg-surface/40 flex items-center justify-center overflow-hidden">
+            <div className="flex-1 min-h-0 p-4 sm:p-5 bg-bg-surface/40 flex items-center justify-center overflow-y-auto">
               {activeModalCert.fileUrl ? (
                 /\.pdf($|\?)/i.test(activeModalCert.fileUrl) ? (
-                  <div className="w-full h-[58dvh] sm:h-[66dvh] min-h-[340px] rounded-xl border border-border-default bg-bg-primary overflow-hidden">
+                  <div className="w-full h-[58dvh] sm:h-[66dvh] min-h-[200px] sm:min-h-[340px] rounded-xl border border-border-default bg-bg-primary overflow-hidden">
                     <iframe
                       src={buildPdfPreviewUrl(activeModalCert.fileUrl)}
                       title={activeModalCert.title}
