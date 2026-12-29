@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -38,6 +38,58 @@ export const HomePage: React.FC<HomePageProps> = ({
   const showLookingFor = Boolean(
     contactSettings?.lookingForEnabled && contactSettings?.lookingForStatus
   );
+  const plaqueRef = useRef<HTMLDivElement | null>(null);
+
+  // Subtle pendulum sway on the hanging signboard that follows cursor X position
+  useEffect(() => {
+    if (!showLookingFor || typeof window === 'undefined') return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+    if (prefersReducedMotion || !hasFinePointer) return;
+
+    let targetNx = 0;
+    let currentNx = 0;
+    let rafId = 0;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (window.innerWidth <= 0) return;
+      const normalized = (e.clientX / window.innerWidth) * 2 - 1;
+      targetNx = Math.max(-1, Math.min(1, normalized));
+    };
+
+    const handleMouseLeave = () => {
+      targetNx = 0;
+    };
+
+    const tick = (time: number) => {
+      currentNx += (targetNx - currentNx) * 0.08;
+      const breezeDeg = Math.sin(time * 0.0014) * 0.6;
+      // Negative rotation around origin-top swings the bottom lightly toward the cursor side
+      const rotateDeg = -currentNx * 4.5 + breezeDeg;
+      const shiftX = currentNx * 5;
+
+      if (plaqueRef.current) {
+        plaqueRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) rotate(${rotateDeg.toFixed(2)}deg)`;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('blur', handleMouseLeave);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('blur', handleMouseLeave);
+      window.cancelAnimationFrame(rafId);
+      if (plaqueRef.current) {
+        plaqueRef.current.style.transform = '';
+      }
+    };
+  }, [showLookingFor]);
   const showCommissions = Boolean(
     contactSettings?.commissionsEnabled && contactSettings?.commissionsStatus
   );
@@ -175,7 +227,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
 
                 {/* Hanging Plaque */}
-                <div className="relative w-full p-5 pt-6 rounded-2xl border-2 border-border-strong bg-bg-surface/85 shadow-lg lg:-rotate-2 lg:hover:rotate-0 origin-top transition-transform duration-300 ease-out motion-reduce:transition-none space-y-3.5 text-left">
+                <div
+                  ref={plaqueRef}
+                  className="relative w-full p-5 pt-6 rounded-2xl border-2 border-border-strong bg-bg-surface/85 shadow-lg origin-top will-change-transform motion-reduce:transform-none space-y-3.5 text-left"
+                >
                   {/* Top-Corner Eyelet Rings */}
                   <span
                     aria-hidden="true"
@@ -297,18 +352,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {commissionPricingTiers.map((tier) => (
                       <div
                         key={tier.id}
-                        className="p-4 rounded-xl border border-border-default bg-bg-primary flex flex-col justify-between gap-1.5"
+                        className="p-4 rounded-xl border border-border-default bg-bg-primary flex flex-col justify-between gap-2 min-w-0 overflow-hidden"
                       >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+                        <div className="space-y-1 min-w-0">
+                          <span className="block text-[11px] font-bold uppercase tracking-wider text-fg-muted break-words">
                             {tier.label}
                           </span>
-                          <span className="text-sm sm:text-base font-extrabold tracking-tight text-fg-primary shrink-0">
+                          <span className="block text-sm sm:text-base font-extrabold tracking-tight text-fg-primary break-words">
                             {tier.price}
                           </span>
                         </div>
                         {tier.description && (
-                          <p className="text-xs text-fg-secondary leading-relaxed">
+                          <p className="text-xs text-fg-secondary leading-relaxed break-words">
                             {tier.description}
                           </p>
                         )}
@@ -328,11 +383,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
 
         {/* 3. Quick Jump Options */}
-        <div
-          className={`flex flex-wrap items-center gap-2 text-xs text-fg-muted ${
-            showLookingFor ? 'justify-center lg:justify-start' : 'justify-center'
-          }`}
-        >
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-fg-muted">
           <span className="font-medium text-fg-secondary">Quick jump:</span>
           {navigation.footerDetailLinks.map((link) => (
             <a
