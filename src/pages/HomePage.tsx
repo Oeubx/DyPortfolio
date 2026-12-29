@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -16,6 +16,7 @@ import {
   resolvePersonalContact,
 } from '../lib/contactSettings';
 import { ProfileAvatar } from '../components/common/ProfileAvatar';
+import { LookingForSignboard } from '../components/common/LookingForSignboard';
 
 interface HomePageProps {
   avatarUrl?: string | null;
@@ -38,58 +39,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const showLookingFor = Boolean(
     contactSettings?.lookingForEnabled && contactSettings?.lookingForStatus
   );
-  const plaqueRef = useRef<HTMLDivElement | null>(null);
-
-  // Subtle pendulum sway on the hanging signboard that follows cursor X position
-  useEffect(() => {
-    if (!showLookingFor || typeof window === 'undefined') return;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
-    if (prefersReducedMotion || !hasFinePointer) return;
-
-    let targetNx = 0;
-    let currentNx = 0;
-    let rafId = 0;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (window.innerWidth <= 0) return;
-      const normalized = (e.clientX / window.innerWidth) * 2 - 1;
-      targetNx = Math.max(-1, Math.min(1, normalized));
-    };
-
-    const handleMouseLeave = () => {
-      targetNx = 0;
-    };
-
-    const tick = (time: number) => {
-      currentNx += (targetNx - currentNx) * 0.08;
-      const breezeDeg = Math.sin(time * 0.0014) * 0.6;
-      // Negative rotation around origin-top swings the bottom lightly toward the cursor side
-      const rotateDeg = -currentNx * 4.5 + breezeDeg;
-      const shiftX = currentNx * 5;
-
-      if (plaqueRef.current) {
-        plaqueRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) rotate(${rotateDeg.toFixed(2)}deg)`;
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('blur', handleMouseLeave);
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('blur', handleMouseLeave);
-      window.cancelAnimationFrame(rafId);
-      if (plaqueRef.current) {
-        plaqueRef.current.style.transform = '';
-      }
-    };
-  }, [showLookingFor]);
   const showCommissions = Boolean(
     contactSettings?.commissionsEnabled && contactSettings?.commissionsStatus
   );
@@ -114,13 +63,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const commissionContactTitle =
     !explicitCommissionContactUrl && latestMostActive
       ? `Inquire via ${latestMostActive.label} (Mostly Active)`
-      : undefined;
-
-  const explicitLookingForContactUrl = (contactSettings?.lookingForContactUrl || '').trim();
-  const lookingForContactUrl = explicitLookingForContactUrl || latestMostActive?.href;
-  const lookingForContactTitle =
-    !explicitLookingForContactUrl && latestMostActive
-      ? `Reach out via ${latestMostActive.label} (Mostly Active)`
       : undefined;
 
   const commissionMeta = COMMISSION_STATUS_OPTIONS.find(
@@ -211,66 +153,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               )}
             </div>
 
-            {/* Right: Monochrome Architectural Hanging Signboard */}
-            <div className="lg:col-span-4 flex justify-center lg:justify-end">
-              <div className="w-full max-w-xs lg:max-w-[290px] flex flex-col items-center">
-                {/* Twin Mounting Pins & Suspension Cords */}
-                <div className="w-3/4 flex items-end justify-between px-4" aria-hidden="true">
-                  <div className="flex flex-col items-center">
-                    <span className="w-2 h-2 rounded-full bg-border-strong border border-bg-primary shadow-sm" />
-                    <span className="w-px h-5 sm:h-6 bg-border-strong" />
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <span className="w-2 h-2 rounded-full bg-border-strong border border-bg-primary shadow-sm" />
-                    <span className="w-px h-5 sm:h-6 bg-border-strong" />
-                  </div>
-                </div>
-
-                {/* Hanging Plaque */}
-                <div
-                  ref={plaqueRef}
-                  className="relative w-full p-5 pt-6 rounded-2xl border-2 border-border-strong bg-bg-surface/85 shadow-lg origin-top will-change-transform motion-reduce:transform-none space-y-3.5 text-left"
-                >
-                  {/* Top-Corner Eyelet Rings */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 left-4 w-2.5 h-2.5 rounded-full border-2 border-border-strong bg-bg-primary"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 right-4 w-2.5 h-2.5 rounded-full border-2 border-border-strong bg-bg-primary"
-                  />
-
-                  <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-                      <span className="w-2 h-2 rounded-full bg-fg-primary motion-safe:animate-pulse shrink-0" />
-                      <span>Currently Available</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-extrabold tracking-tight text-fg-primary">
-                        LOOKING FOR
-                      </span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-accent-bg text-accent-fg text-sm font-black tracking-wider">
-                        {contactSettings.lookingForStatus}
-                      </span>
-                    </div>
-
-                    {contactSettings.lookingForNote && (
-                      <p className="text-xs text-fg-secondary leading-relaxed">
-                        {contactSettings.lookingForNote}
-                      </p>
-                    )}
-                  </div>
-
-                  {renderBannerContactLink(
-                    lookingForContactUrl,
-                    'Reach Out',
-                    true,
-                    lookingForContactTitle
-                  )}
-                </div>
-              </div>
+            {/* Right: Monochrome Architectural Hanging Signboard (Desktop lg+ only; mobile uses delayed Navbar drop-in) */}
+            <div className="hidden lg:flex lg:col-span-4 lg:justify-end">
+              <LookingForSignboard
+                contactSettings={contactSettings}
+                variant="desktop"
+                onJumpToFooter={onJumpToFooter}
+              />
             </div>
           </div>
         ) : (

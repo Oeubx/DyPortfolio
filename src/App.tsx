@@ -320,6 +320,8 @@ export default function App() {
             <Navbar
               avatarUrl={profileAvatarUrl}
               showBrand={Boolean(loadError) || !isHomeInView}
+              contactSettings={contactSettings}
+              isHomeInView={isHomeInView}
               onQuickDownload={handleQuickDownload}
               onJumpToFooter={handleRevealAndScrollToFooter}
             />

@@ -12,12 +12,16 @@ import {
   X,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { ContactSettings } from '../../types';
 import { ThemeToggle } from './ThemeToggle';
 import { ProfileAvatar } from './ProfileAvatar';
+import { LookingForSignboard } from './LookingForSignboard';
 
 interface NavbarProps {
   avatarUrl?: string | null;
   showBrand?: boolean;
+  contactSettings?: ContactSettings | null;
+  isHomeInView?: boolean;
   onQuickDownload?: () => void;
   onJumpToFooter?: () => void;
 }
@@ -25,12 +29,43 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   avatarUrl,
   showBrand = true,
+  contactSettings,
+  isHomeInView = true,
   onQuickDownload,
   onJumpToFooter,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [resumeMenuOpen, setResumeMenuOpen] = useState(false);
+  const [homeDropVisible, setHomeDropVisible] = useState(false);
+  const [homeDropDismissed, setHomeDropDismissed] = useState(false);
+  const [homeDropSwingKey, setHomeDropSwingKey] = useState(0);
+  const [menuSwingKey, setMenuSwingKey] = useState(0);
   const resumeMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const showLookingFor = Boolean(
+    contactSettings?.lookingForEnabled && contactSettings?.lookingForStatus
+  );
+
+  // Delayed drop-in overlapping signboard on Home (< lg): stays hidden for 1.8s, then drops from navbar top-right
+  useEffect(() => {
+    if (!isHomeInView) {
+      setHomeDropVisible(false);
+      setHomeDropDismissed(false);
+      return;
+    }
+
+    if (!showLookingFor || homeDropDismissed) {
+      setHomeDropVisible(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setHomeDropVisible(true);
+      setHomeDropSwingKey((prev) => prev + 1);
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [isHomeInView, showLookingFor, homeDropDismissed]);
 
   useEffect(() => {
     if (!menuOpen && !resumeMenuOpen) return;
@@ -212,7 +247,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
+            onClick={() =>
+              setMenuOpen((prev) => {
+                const next = !prev;
+                if (next && !isHomeInView && showLookingFor) {
+                  setMenuSwingKey((k) => k + 1);
+                }
+                return next;
+              })
+            }
             className="ml-auto inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition shrink-0"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
@@ -223,6 +266,26 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
+      {/* Responsive Home Delayed Drop-In Signboard (< lg only; overlaps top-right without pushing content) */}
+      {showLookingFor && (
+        <div
+          aria-hidden={!(isHomeInView && homeDropVisible && !menuOpen)}
+          className={`lg:hidden absolute right-4 sm:right-6 top-full z-30 transition-all duration-500 ease-[cubic-bezier(0.22,1.28,0.36,1)] motion-reduce:transition-none ${
+            isHomeInView && homeDropVisible && !menuOpen
+              ? 'translate-y-0 opacity-100 pointer-events-auto'
+              : '-translate-y-[115%] opacity-0 pointer-events-none'
+          }`}
+        >
+          <LookingForSignboard
+            contactSettings={contactSettings}
+            variant="mobile-drop"
+            triggerSwingKey={homeDropSwingKey}
+            onJumpToFooter={handleFooterClick}
+            onDismiss={() => setHomeDropDismissed(true)}
+          />
+        </div>
+      )}
+
       {/* Responsive Mobile / Tablet Burger Drawer */}
       {menuOpen && (
         <div className="lg:hidden">
@@ -231,11 +294,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 top-16 z-40 bg-black/30 backdrop-blur-[1px]"
           />
-          <nav
-            id="nav-menu-drawer"
-            aria-label="Mobile navigation"
-            className="relative sm:absolute sm:right-6 sm:top-full sm:mt-2 sm:w-72 z-50 border-b sm:border border-border-default sm:rounded-2xl bg-bg-primary shadow-xl px-4 sm:px-5 py-4 space-y-1.5 max-h-[calc(100dvh-5rem)] overflow-y-auto"
-          >
+          <div className="relative sm:absolute sm:right-6 sm:top-full sm:mt-2 sm:w-72 z-50 flex flex-col items-center">
+            <nav
+              id="nav-menu-drawer"
+              aria-label="Mobile navigation"
+              className="w-full border-b sm:border border-border-default sm:rounded-2xl bg-bg-primary shadow-xl px-4 sm:px-5 py-4 space-y-1.5 max-h-[calc(100dvh-14rem)] overflow-y-auto"
+            >
             {primaryLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -286,6 +350,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ThemeToggle />
             </div>
           </nav>
+
+          {/* Hanging Signboard below theme toggle when scrolled away from Home (< lg only) */}
+          {!isHomeInView && showLookingFor && (
+            <div className="-mt-px">
+              <LookingForSignboard
+                contactSettings={contactSettings}
+                variant="menu-hanging"
+                triggerSwingKey={menuSwingKey}
+                onJumpToFooter={handleFooterClick}
+                onActionClick={() => setMenuOpen(false)}
+              />
+            </div>
+          )}
+        </div>
         </div>
       )}
     </header>
