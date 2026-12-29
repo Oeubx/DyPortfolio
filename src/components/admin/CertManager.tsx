@@ -145,7 +145,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             title: title.trim(),
             issuer: issuer.trim(),
             issueDate: issueDate.trim() || new Date().toISOString().slice(0, 7),
-            credentialUrl: credentialUrl.trim() || undefined,
+            credentialUrl: credentialUrl.trim(),
             tags: normalizedTags,
           },
           selectedFile || undefined
@@ -157,7 +157,7 @@ export const CertManager: React.FC<CertManagerProps> = ({ certificates, onRefres
             title: title.trim(),
             issuer: issuer.trim(),
             issueDate: issueDate.trim() || new Date().toISOString().slice(0, 7),
-            credentialUrl: credentialUrl.trim() || undefined,
+            credentialUrl: credentialUrl.trim(),
             tags: normalizedTags,
             isVisible: true,
           },

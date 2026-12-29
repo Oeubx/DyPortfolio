@@ -16,10 +16,15 @@ import {
   Contact,
   Home,
   SlidersHorizontal,
+  GraduationCap,
+  RefreshCw,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -27,6 +32,7 @@ import {
   SkillItem,
 } from '../../types';
 import { CertManager } from './CertManager';
+import { EducationManager } from './EducationManager';
 import { PersonalDetailsManager } from './PersonalDetailsManager';
 import { LanguagesSkillsManager } from './LanguagesSkillsManager';
 import { AnalyticsViewer } from './AnalyticsViewer';
@@ -43,6 +49,7 @@ interface AdminModalProps {
   onClose: () => void;
   projects: ProjectItem[];
   experiences: ExperienceItem[];
+  education: EducationItem[];
   languages: LanguageItem[];
   skillItems: SkillItem[];
   certificates: CertificateItem[];
@@ -53,16 +60,18 @@ interface AdminModalProps {
 }
 
 type AdminTab = 'profile' | 'projects' | 'experiences' | 'certs' | 'others';
-type ProfileSubTab = 'account' | 'home' | 'langskills' | 'contacts';
+type ProfileSubTab = 'account' | 'home' | 'education' | 'langskills' | 'contacts';
 type OthersSubTab = 'hobbies' | 'telemetry';
 
 const DEFAULT_ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
+const SYNC_PAUSED_STORAGE_KEY = 'dyportfolio_admin_sync_paused';
 
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
   onClose,
   projects,
   experiences,
+  education,
   languages,
   skillItems,
   certificates,
@@ -84,7 +93,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [othersSubTab, setOthersSubTab] = useState<OthersSubTab>('hobbies');
   const [adminProjects, setAdminProjects] = useState<ProjectItem[]>(projects);
   const [adminExperiences, setAdminExperiences] = useState<ExperienceItem[]>(experiences);
+  const [adminEducation, setAdminEducation] = useState<EducationItem[]>(education);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [isSyncPaused, setIsSyncPaused] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    return window.localStorage.getItem(SYNC_PAUSED_STORAGE_KEY) === 'true';
+  });
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() =>
+    dataService.getLastSyncedAt()
+  );
 
   // Supabase Email + Password Auth Gate state
   const [emailInput, setEmailInput] = useState<string>(user?.email || DEFAULT_ADMIN_EMAIL);
@@ -99,11 +117,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       const all = await dataService.getAllResumeItemsAdmin();
       setAdminProjects(all.projects);
       setAdminExperiences(all.experiences);
+      setAdminEducation(all.education);
     } catch {
       setAdminProjects(projects);
       setAdminExperiences(experiences);
+      setAdminEducation(education);
     }
-  }, [isAdminAuthorized, projects, experiences]);
+  }, [isAdminAuthorized, projects, experiences, education]);
 
   useEffect(() => {
     if (isOpen && isAdminAuthorized) {
@@ -111,9 +131,32 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   }, [isOpen, isAdminAuthorized, loadAdminItems]);
 
-  const handleRefreshAll = async () => {
-    await onRefreshData();
-    await loadAdminItems();
+  const handleRefreshAll = async (force = false) => {
+    if (isSyncPaused && !force) {
+      await loadAdminItems();
+      return;
+    }
+    setIsSyncing(true);
+    try {
+      if (force) {
+        dataService.invalidatePortfolioCache();
+      }
+      await onRefreshData();
+      await loadAdminItems();
+      setLastSyncedAt(dataService.getLastSyncedAt() ?? Date.now());
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleToggleSyncPaused = () => {
+    setIsSyncPaused((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(SYNC_PAUSED_STORAGE_KEY, String(next));
+      }
+      return next;
+    });
   };
 
   if (!isOpen) return null;
@@ -145,6 +188,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const profileSubTabs: Array<{ id: ProfileSubTab; label: string; icon: React.ReactNode }> = [
     { id: 'account', label: 'Account & Avatar', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'home', label: 'Details on Home', icon: <Home className="w-3.5 h-3.5" /> },
+    { id: 'education', label: 'Education', icon: <GraduationCap className="w-3.5 h-3.5" /> },
     { id: 'langskills', label: 'Languages & Skills', icon: <Wrench className="w-3.5 h-3.5" /> },
     { id: 'contacts', label: 'Contacts', icon: <Contact className="w-3.5 h-3.5" /> },
   ];
@@ -317,6 +361,71 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <div className="space-y-6">
                       <ProfileAvatarManager avatarUrl={avatarUrl} onRefresh={handleRefreshAll} />
 
+                      {/* Portfolio Sync & Cache Control */}
+                      <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1 text-xs min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-fg-primary">
+                              Portfolio Sync & Cache
+                            </span>
+                            {isSyncPaused && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border-strong bg-bg-primary text-fg-secondary">
+                                Auto-sync paused
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-fg-muted">
+                            {isSyncPaused
+                              ? 'Edits save to Supabase without refreshing the live site on every change. Click Sync Now when ready.'
+                              : 'Live site refreshes automatically after each saved edit.'}
+                          </p>
+                          <p className="text-[11px] text-fg-muted font-mono">
+                            Last synced:{' '}
+                            {lastSyncedAt
+                              ? new Date(lastSyncedAt).toLocaleString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                })
+                              : 'Not synced yet'}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={handleToggleSyncPaused}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface text-xs font-semibold transition"
+                          >
+                            {isSyncPaused ? (
+                              <>
+                                <PlayCircle className="w-3.5 h-3.5" />
+                                <span>Resume Auto-Sync</span>
+                              </>
+                            ) : (
+                              <>
+                                <PauseCircle className="w-3.5 h-3.5" />
+                                <span>Pause Auto-Sync</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRefreshAll(true)}
+                            disabled={isSyncing}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent-bg text-accent-fg hover:bg-accent-hover text-xs font-semibold transition disabled:opacity-50"
+                          >
+                            <RefreshCw
+                              className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+                            />
+                            <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+                          </button>
+                        </div>
+                      </div>
+
                       {/* Admin Account Session & Sign Out */}
                       <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="space-y-0.5 text-xs min-w-0">
@@ -341,6 +450,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <ContactSettingsManager
                       section="home"
                       contactSettings={contactSettings}
+                      onRefresh={handleRefreshAll}
+                    />
+                  )}
+
+                  {profileSubTab === 'education' && (
+                    <EducationManager
+                      education={adminEducation}
                       onRefresh={handleRefreshAll}
                     />
                   )}

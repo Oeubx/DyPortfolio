@@ -17,12 +17,14 @@ import { ProfileAvatar } from './ProfileAvatar';
 
 interface NavbarProps {
   avatarUrl?: string | null;
+  showBrand?: boolean;
   onQuickDownload?: () => void;
   onJumpToFooter?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   avatarUrl,
+  showBrand = true,
   onQuickDownload,
   onJumpToFooter,
 }) => {
@@ -85,7 +87,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               href="#home"
               aria-label={portfolioConfig.personal.name}
               title={portfolioConfig.personal.name}
-              className="inline-flex items-center rounded-full hover:opacity-85 transition shrink-0"
+              aria-hidden={!showBrand}
+              tabIndex={showBrand ? 0 : -1}
+              className={`inline-flex items-center rounded-full hover:opacity-85 transition-all duration-200 motion-reduce:transition-none shrink-0 ${
+                showBrand
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 -translate-y-1 pointer-events-none select-none'
+              }`}
             >
               <ProfileAvatar
                 size="sm"
@@ -184,7 +192,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             href="#home"
             aria-label={portfolioConfig.personal.name}
             title={portfolioConfig.personal.name}
-            className="inline-flex items-center gap-2.5 min-w-0 hover:opacity-85 transition"
+            aria-hidden={!showBrand}
+            tabIndex={showBrand ? 0 : -1}
+            className={`inline-flex items-center gap-2.5 min-w-0 hover:opacity-85 transition-all duration-200 motion-reduce:transition-none ${
+              showBrand
+                ? 'opacity-100 translate-y-0'
+                : 'opacity-0 -translate-y-1 pointer-events-none select-none'
+            }`}
           >
             <ProfileAvatar
               size="sm"
@@ -199,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition shrink-0"
+            className="ml-auto inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-lg border border-border-default bg-bg-primary text-fg-secondary hover:text-fg-primary hover:bg-bg-surface hover:border-border-strong transition shrink-0"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
             aria-controls="nav-menu-drawer"

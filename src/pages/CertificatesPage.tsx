@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Award, ExternalLink, Eye, X } from 'lucide-react';
 import { CertificateItem } from '../types';
+
+const buildPdfPreviewUrl = (rawUrl: string): string => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.includes('#')) return trimmed;
+  return `${trimmed}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`;
+};
 
 interface CertificatesPageProps {
   certificates: CertificateItem[];
@@ -12,6 +18,23 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
   embedded = false,
 }) => {
   const [activeModalCert, setActiveModalCert] = useState<CertificateItem | null>(null);
+
+  useEffect(() => {
+    if (!activeModalCert) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveModalCert(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeModalCert]);
 
   const visibleCertificates = certificates.filter((c) => c.isVisible);
 
@@ -91,61 +114,73 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
       {/* Certificate Viewer Modal */}
       {activeModalCert && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="cert-modal-title"
           onClick={() => setActiveModalCert(null)}
         >
           <div
-            className="relative w-full max-w-2xl rounded-2xl border border-border-default bg-bg-primary p-6 shadow-2xl"
+            className="relative w-full max-w-4xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl border border-border-default bg-bg-primary shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setActiveModalCert(null)}
-              className="absolute top-4 right-4 p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition"
-              aria-label="Close modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {/* Header */}
+            <div className="px-5 sm:px-6 py-4 border-b border-border-default flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3
+                  id="cert-modal-title"
+                  className="text-lg sm:text-xl font-bold text-fg-primary leading-snug"
+                >
+                  {activeModalCert.title}
+                </h3>
+                <p className="text-xs text-fg-muted mt-0.5">
+                  Issued by {activeModalCert.issuer} • {activeModalCert.issueDate}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModalCert(null)}
+                className="p-2 rounded-lg text-fg-muted hover:text-fg-primary hover:bg-bg-surface transition shrink-0"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-            <h3 className="text-xl font-bold text-fg-primary mb-1">
-              {activeModalCert.title}
-            </h3>
-            <p className="text-xs text-fg-muted mb-6">
-              Issued by {activeModalCert.issuer} • {activeModalCert.issueDate}
-            </p>
-
-            <div className="w-full h-80 rounded-lg border border-border-default bg-bg-surface flex items-center justify-center overflow-hidden">
+            {/* Preview Body */}
+            <div className="flex-1 min-h-0 p-4 sm:p-5 bg-bg-surface/40 flex items-center justify-center overflow-y-auto">
               {activeModalCert.fileUrl ? (
                 /\.pdf($|\?)/i.test(activeModalCert.fileUrl) ? (
-                  <iframe
-                    src={activeModalCert.fileUrl}
-                    title={activeModalCert.title}
-                    className="w-full h-full border-0"
-                  />
+                  <div className="w-full h-[58dvh] sm:h-[66dvh] min-h-[200px] sm:min-h-[340px] rounded-xl border border-border-default bg-bg-primary overflow-hidden">
+                    <iframe
+                      src={buildPdfPreviewUrl(activeModalCert.fileUrl)}
+                      title={activeModalCert.title}
+                      className="w-full h-full border-0"
+                    />
+                  </div>
                 ) : (
                   <img
                     src={activeModalCert.fileUrl}
                     alt={activeModalCert.title}
-                    className="max-h-full max-w-full object-contain"
+                    className="max-h-[66dvh] max-w-full object-contain rounded-xl border border-border-default bg-bg-primary shadow-sm"
                   />
                 )
               ) : (
-                <div className="text-center text-xs text-fg-muted">
+                <div className="py-16 text-center text-xs text-fg-muted">
                   <Award className="w-12 h-12 mx-auto mb-2 opacity-50" />
                   <span>Verified Credential Record</span>
                 </div>
               )}
             </div>
 
-            <div className="mt-6 flex justify-end gap-3">
+            {/* Footer */}
+            <div className="px-5 sm:px-6 py-3.5 border-t border-border-default bg-bg-primary flex flex-wrap items-center justify-end gap-2.5">
               {activeModalCert.fileUrl && /\.pdf($|\?)/i.test(activeModalCert.fileUrl) && (
                 <a
                   href={activeModalCert.fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Open PDF</span>
@@ -156,7 +191,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
                   href={activeModalCert.credentialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default text-xs font-semibold text-fg-primary hover:bg-bg-surface transition"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Verify on Issuer Site</span>

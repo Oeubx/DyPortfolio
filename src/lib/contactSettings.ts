@@ -7,6 +7,9 @@ export interface ResolvedPersonalContact {
   portfolioUrl: string;
   titles: string[];
   bio: string;
+  aboutParagraphs: string[];
+  aboutLocation: string;
+  aboutAvailability: string;
   emailProfessional: string;
   emailPersonal: string;
   phonePrimary: string;
@@ -33,6 +36,14 @@ export function resolvePersonalContact(
 ): ResolvedPersonalContact {
   const { personal } = portfolioConfig;
 
+  const rawAboutBio = (settings?.aboutBio || '').trim();
+  const aboutParagraphs = rawAboutBio
+    ? rawAboutBio
+        .split(/\r?\n\s*\r?\n/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
+
   return {
     name: personal.name,
     location: personal.location,
@@ -42,6 +53,12 @@ export function resolvePersonalContact(
         ? settings.heroTitles
         : personal.titles,
     bio: pickValue(settings?.heroBio, personal.bio),
+    aboutParagraphs,
+    aboutLocation: pickValue(settings?.aboutLocation, personal.location),
+    aboutAvailability: pickValue(
+      settings?.aboutAvailability,
+      'Available for Remote Opportunities'
+    ),
     emailProfessional: pickValue(settings?.emailProfessional, personal.emailProfessional),
     emailPersonal: pickValue(settings?.emailPersonal, personal.emailPersonal),
     phonePrimary: pickValue(settings?.phonePrimary, personal.phonePrimary || ''),

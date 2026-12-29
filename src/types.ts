@@ -7,7 +7,6 @@ export const DEFAULT_PROJECT_TAGS = [
   'Website',
   'Mobile App',
   'Agent Skills',
-  'Skills',
   'API / Backend',
   'CLI / Tool',
 ] as const;
@@ -50,8 +49,41 @@ export interface ExperienceItem {
   isActive: boolean;
 }
 
+export type EducationLevel = 'elementary' | 'jhs' | 'shs' | 'tertiary';
+
+export const EDUCATION_LEVEL_META: Record<
+  EducationLevel,
+  { label: string; shortLabel: string; order: number; degreePlaceholder: string }
+> = {
+  tertiary: {
+    label: 'Tertiary / College',
+    shortLabel: 'Tertiary',
+    order: 1,
+    degreePlaceholder: 'e.g. BS in Computer Science',
+  },
+  shs: {
+    label: 'Senior High School (SHS)',
+    shortLabel: 'SHS',
+    order: 2,
+    degreePlaceholder: 'e.g. STEM Strand / ICT Strand',
+  },
+  jhs: {
+    label: 'Junior High School (JHS)',
+    shortLabel: 'JHS',
+    order: 3,
+    degreePlaceholder: 'e.g. Special Science / 2-Year ICT Strand',
+  },
+  elementary: {
+    label: 'Elementary / Primary',
+    shortLabel: 'Elementary',
+    order: 4,
+    degreePlaceholder: 'e.g. Primary Education',
+  },
+};
+
 export interface EducationItem {
   id: string;
+  level?: EducationLevel;
   institution: string;
   degree: string;
   location?: string;
@@ -203,6 +235,9 @@ export const DEFAULT_COMMISSION_PRICING_TIERS: CommissionPricingTier[] = [
 export interface ContactSettings {
   heroTitles?: string[];
   heroBio?: string;
+  aboutBio?: string;
+  aboutLocation?: string;
+  aboutAvailability?: string;
   emailProfessional?: string;
   emailPersonal?: string;
   phonePrimary?: string;

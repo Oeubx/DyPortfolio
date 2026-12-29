@@ -217,16 +217,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
     const payload: Omit<ProjectItem, 'id'> = {
       title: form.title.trim(),
       subtitle: form.subtitle.trim(),
-      description: form.description.trim() || undefined,
-      iconUrl: form.iconUrl.trim() || undefined,
+      description: form.description.trim(),
+      iconUrl: form.iconUrl.trim(),
       appStatus: form.appStatus,
       origin: form.origin,
-      role: form.role.trim() || undefined,
-      clientOrContext: form.clientOrContext.trim() || undefined,
-      liveUrl: form.liveUrl.trim() || undefined,
-      installUrl: form.installUrl.trim() || undefined,
-      demoVideoUrl: form.demoVideoUrl.trim() || undefined,
-      githubUrl: form.githubUrl.trim() || undefined,
+      role: form.role.trim(),
+      clientOrContext: form.clientOrContext.trim(),
+      liveUrl: form.liveUrl.trim(),
+      installUrl: form.installUrl.trim(),
+      demoVideoUrl: form.demoVideoUrl.trim(),
+      githubUrl: form.githubUrl.trim(),
       techStack: fromCsv(form.techStack),
       bullets: fromLines(form.bullets),
       tags: mergedTags,
@@ -394,17 +394,19 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
               />
             </div>
-            <div>
-              <label className="block text-fg-secondary font-semibold mb-1">App Status</label>
-              <select
-                value={form.appStatus}
-                onChange={(e) => setForm({ ...form, appStatus: e.target.value as AppStatus })}
-                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive (Website disabled)</option>
-              </select>
-            </div>
+            {!form.presetTags.some((t) => t.trim().toLowerCase() === 'agent skills') && (
+              <div>
+                <label className="block text-fg-secondary font-semibold mb-1">App Status</label>
+                <select
+                  value={form.appStatus}
+                  onChange={(e) => setForm({ ...form, appStatus: e.target.value as AppStatus })}
+                  className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive (Website disabled)</option>
+                </select>
+              </div>
+            )}
             <div>
               <label className="block text-fg-secondary font-semibold mb-1">Origin</label>
               <select
@@ -588,6 +590,9 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
       <div className="space-y-2.5">
         {projects.map((p, index) => {
           const isInactiveApp = (p.appStatus ?? 'active') === 'inactive';
+          const isAgentSkill = p.tags.some(
+            (t) => t.trim().toLowerCase() === 'agent skills'
+          );
           return (
             <div
               key={p.id}
@@ -659,14 +664,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({ projects, onRe
                 >
                   <Pin className="w-3.5 h-3.5" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleToggleAppStatus(p)}
-                  className="p-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
-                  title={`Switch app status to ${isInactiveApp ? 'Active' : 'Inactive'}`}
-                >
-                  <Power className="w-3.5 h-3.5" />
-                </button>
+                {!isAgentSkill && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAppStatus(p)}
+                    className="p-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
+                    title={`Switch app status to ${isInactiveApp ? 'Active' : 'Inactive'}`}
+                  >
+                    <Power className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleToggleVisible(p)}

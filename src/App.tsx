@@ -15,6 +15,7 @@ import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   LanguageItem,
   PersonalDetailItem,
@@ -30,6 +31,7 @@ import { portfolioConfig } from '../portfolio.config';
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [education, setEducation] = useState<EducationItem[]>([]);
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
   const [skills, setSkills] = useState<SkillCategory[]>([]);
@@ -45,6 +47,8 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [activeLogId, setActiveLogId] = useState<string | null>(null);
 
+  // Conditional navbar brand visibility (hidden while #home is in view)
+  const [isHomeInView, setIsHomeInView] = useState<boolean>(true);
   // Conditional footer visibility state (hidden until bottommost section or explicit open)
   const [isFooterRevealed, setIsFooterRevealed] = useState<boolean>(false);
   const [isInAboutOrResume, setIsInAboutOrResume] = useState<boolean>(false);
@@ -59,6 +63,7 @@ export default function App() {
       const {
         experiences: loadedExperiences,
         projects: loadedProjects,
+        education: loadedEducation,
         languages: loadedLanguages,
         skillItems: loadedSkills,
         certificates: certs,
@@ -69,6 +74,7 @@ export default function App() {
 
       setExperiences(loadedExperiences);
       setProjects(loadedProjects);
+      setEducation(loadedEducation);
       setLanguages(loadedLanguages);
       setSkillItems(loadedSkills);
       setCertificates(certs);
@@ -119,9 +125,20 @@ export default function App() {
     if (isLoading || typeof IntersectionObserver === 'undefined') return;
 
     const sentinel = bottomSentinelRef.current;
+    const homeEl = document.getElementById('home');
     const aboutEl = document.getElementById('about');
     const resumeEl = document.getElementById('resume');
     const visibleSections = new Set<string>();
+
+    const homeObserver = new IntersectionObserver(
+      (entries) => {
+        setIsHomeInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '-64px 0px 0px 0px', threshold: 0.05 }
+    );
+    if (homeEl) {
+      homeObserver.observe(homeEl);
+    }
 
     const sentinelObserver = new IntersectionObserver(
       (entries) => {
@@ -154,6 +171,7 @@ export default function App() {
     if (resumeEl) sectionObserver.observe(resumeEl);
 
     return () => {
+      homeObserver.disconnect();
       sentinelObserver.disconnect();
       sectionObserver.disconnect();
     };
@@ -301,6 +319,7 @@ export default function App() {
           <div>
             <Navbar
               avatarUrl={profileAvatarUrl}
+              showBrand={Boolean(loadError) || !isHomeInView}
               onQuickDownload={handleQuickDownload}
               onJumpToFooter={handleRevealAndScrollToFooter}
             />
@@ -341,10 +360,12 @@ export default function App() {
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />
                 <AboutPage
+                  education={education}
                   certificates={certificates}
                   languages={languages}
                   skills={skillItems}
                   personalDetails={personalDetails}
+                  contactSettings={contactSettings}
                 />
                 <DynamicResumePage
                   experiences={experiences}
@@ -399,6 +420,7 @@ export default function App() {
             onClose={() => setIsAdminModalOpen(false)}
             projects={projects}
             experiences={experiences}
+            education={education}
             languages={languages}
             skillItems={skillItems}
             certificates={certificates}
