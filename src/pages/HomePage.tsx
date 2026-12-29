@@ -11,7 +11,10 @@ import {
   ContactSettings,
   DEFAULT_COMMISSION_PRICING_TIERS,
 } from '../types';
-import { resolvePersonalContact } from '../lib/contactSettings';
+import {
+  resolveLatestMostActiveContact,
+  resolvePersonalContact,
+} from '../lib/contactSettings';
 import { ProfileAvatar } from '../components/common/ProfileAvatar';
 
 interface HomePageProps {
@@ -49,8 +52,24 @@ export const HomePage: React.FC<HomePageProps> = ({
   const commissionPricingNote =
     contactSettings?.commissionPricingNote ||
     'System scope, integrations, and timeline may add a few more digits. Contact me to discuss your requirements.';
-  const commissionContactUrl =
-    contactSettings?.commissionsContactUrl || contactSettings?.commissionPricingContactUrl;
+  const latestMostActive = resolveLatestMostActiveContact(contactSettings);
+  const explicitCommissionContactUrl = (
+    contactSettings?.commissionsContactUrl ||
+    contactSettings?.commissionPricingContactUrl ||
+    ''
+  ).trim();
+  const commissionContactUrl = explicitCommissionContactUrl || latestMostActive?.href;
+  const commissionContactTitle =
+    !explicitCommissionContactUrl && latestMostActive
+      ? `Inquire via ${latestMostActive.label} (Mostly Active)`
+      : undefined;
+
+  const explicitLookingForContactUrl = (contactSettings?.lookingForContactUrl || '').trim();
+  const lookingForContactUrl = explicitLookingForContactUrl || latestMostActive?.href;
+  const lookingForContactTitle =
+    !explicitLookingForContactUrl && latestMostActive
+      ? `Reach out via ${latestMostActive.label} (Mostly Active)`
+      : undefined;
 
   const commissionMeta = COMMISSION_STATUS_OPTIONS.find(
     (opt) => opt.value === contactSettings?.commissionsStatus
@@ -63,7 +82,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const renderBannerContactLink = (
     url: string | undefined,
     label: string,
-    fullWidth = false
+    fullWidth = false,
+    title?: string
   ) => {
     const trimmed = (url || '').trim();
     const widthClass = fullWidth ? 'w-full justify-center' : 'shrink-0';
@@ -72,6 +92,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       return (
         <a
           href={trimmed}
+          title={title}
           target={sameTab ? undefined : '_blank'}
           rel={sameTab ? undefined : 'noopener noreferrer'}
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition ${widthClass}`}
@@ -188,9 +209,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
 
                   {renderBannerContactLink(
-                    contactSettings.lookingForContactUrl,
+                    lookingForContactUrl,
                     'Reach Out',
-                    true
+                    true,
+                    lookingForContactTitle
                   )}
                 </div>
               </div>
@@ -255,7 +277,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                 )}
 
                 <div className="pt-1">
-                  {renderBannerContactLink(commissionContactUrl, 'Inquire')}
+                  {renderBannerContactLink(
+                    commissionContactUrl,
+                    'Inquire',
+                    false,
+                    commissionContactTitle
+                  )}
                 </div>
               </div>
 
