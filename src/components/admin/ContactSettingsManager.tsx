@@ -485,7 +485,7 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-bold text-fg-primary">
                   <DollarSign className="w-4 h-4" />
-                  <span>Home Commission Pricing / Rates (before Quick Jump)</span>
+                  <span>Home Commission Pricing / Rates (auto-shown with Commissions Status)</span>
                 </div>
                 <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
                   <input
