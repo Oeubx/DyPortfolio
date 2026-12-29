@@ -112,7 +112,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <a
               key={link.href}
               href={link.href}
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-border-default bg-bg-surface text-fg-secondary hover:text-fg-primary hover:border-border-strong transition"
+              className="inline-flex items-center min-h-10 sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-border-default bg-bg-surface text-fg-secondary hover:text-fg-primary hover:border-border-strong transition"
             >
               {link.name}
             </a>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Mail,
   Phone,
@@ -37,6 +37,17 @@ export const Footer: React.FC<FooterProps> = ({
   const personal = resolvePersonalContact(contactSettings);
   const [isProjectOpen, setIsProjectOpen] = useState(false);
   const [openUnconfiguredKey, setOpenUnconfiguredKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openUnconfiguredKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenUnconfiguredKey(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openUnconfiguredKey]);
 
   const configuredEmailPro = (contactSettings?.emailProfessional || '').trim();
   const configuredEmailPersonal = (contactSettings?.emailPersonal || '').trim();
