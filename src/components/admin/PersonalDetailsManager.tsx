@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
   Heart,
@@ -12,7 +13,11 @@ import {
 import { PersonalDetailItem } from '../../types';
 import { dataService } from '../../lib/supabaseClient';
 import { ConfirmModal } from '../common/ConfirmModal';
-import { hasDuplicateName, validateRequiredText } from '../../lib/adminValidation';
+import {
+  hasDuplicateName,
+  validateOptionalUrl,
+  validateRequiredText,
+} from '../../lib/adminValidation';
 import type { AdminDirtyHandler } from './AdminModal';
 
 interface PersonalDetailsManagerProps {
@@ -31,6 +36,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
   const [category, setCategory] = useState<'hobby' | 'interest' | 'custom'>('hobby');
   const [label, setLabel] = useState('');
   const [proficiency, setProficiency] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -45,6 +51,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
         setCategory('hobby');
         setLabel('');
         setProficiency('');
+        setLinkUrl('');
         setShowForm(false);
         setError(null);
       },
@@ -64,6 +71,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
     setCategory('hobby');
     setLabel('');
     setProficiency('');
+    setLinkUrl('');
     setShowForm(false);
   };
 
@@ -76,6 +84,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
     );
     setLabel(item.label);
     setProficiency(item.proficiency || '');
+    setLinkUrl(item.linkUrl || '');
     setShowForm(true);
   };
 
@@ -116,7 +125,9 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
     setError(null);
     setStatusMessage(null);
 
-    const labelErr = validateRequiredText(label, 'Label / Name');
+    const labelErr =
+      validateRequiredText(label, 'Label / Name') ||
+      validateOptionalUrl(linkUrl, 'Organization / Profile Link URL');
     if (labelErr) {
       setError(labelErr);
       return;
@@ -141,6 +152,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
           category,
           label: label.trim(),
           proficiency: proficiency.trim() || undefined,
+          linkUrl: linkUrl.trim() || undefined,
         });
         setStatusMessage(`Updated "${label.trim()}".`);
       } else {
@@ -148,6 +160,7 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
           category,
           label: label.trim(),
           proficiency: proficiency.trim() || undefined,
+          linkUrl: linkUrl.trim() || undefined,
           isVisible: true,
         });
         setStatusMessage(`Added "${label.trim()}".`);
@@ -262,7 +275,19 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
                 type="text"
                 value={proficiency}
                 onChange={(e) => setProficiency(e.target.value)}
-                placeholder="e.g. Audio mixing, Rapid"
+                placeholder="e.g. Audio mixing, Assistant Admin"
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label className="block text-fg-secondary font-semibold mb-1">
+                Organization / Profile Link URL (Optional — shown for Volunteering, Affiliations &amp; Highlights)
+              </label>
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://facebook.com/... or https://org-website.com"
                 className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary placeholder:text-fg-muted"
               />
             </div>
@@ -296,10 +321,22 @@ export const PersonalDetailsManager: React.FC<PersonalDetailsManagerProps> = ({
                   : 'border-dashed border-border-strong opacity-60'
               }`}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                 <span className="font-semibold text-fg-primary">{item.label}</span>
                 {item.proficiency && (
-                  <span className="text-fg-muted ml-2 text-[11px]">— {item.proficiency}</span>
+                  <span className="text-fg-muted text-[11px]">— {item.proficiency}</span>
+                )}
+                {item.linkUrl && (
+                  <a
+                    href={item.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={item.linkUrl}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border-default text-[10px] font-medium text-fg-secondary hover:text-fg-primary transition"
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                    <span>Link</span>
+                  </a>
                 )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
