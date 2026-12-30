@@ -3,6 +3,7 @@ import { FileText, Sparkles } from 'lucide-react';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -19,6 +20,7 @@ interface DynamicResumePageProps {
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   skills: SkillCategory[];
+  education: EducationItem[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
   contactSettings?: ContactSettings | null;
@@ -30,6 +32,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   experiences,
   projects,
   skills,
+  education,
   certificates,
   personalDetails,
   contactSettings,
@@ -50,6 +53,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
     experiences,
     projects,
     skills,
+    education,
     certificates,
     personalDetails,
   }));
@@ -59,10 +63,11 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
       experiences,
       projects,
       skills,
+      education,
       certificates,
       personalDetails,
     });
-  }, [experiences, projects, skills, certificates, personalDetails]);
+  }, [experiences, projects, skills, education, certificates, personalDetails]);
 
   return (
     <section id="resume" className="py-20 bg-bg-surface/30 scroll-mt-16">
@@ -117,6 +122,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               initialExperiences={experiences}
               initialProjects={projects}
               initialSkills={skills}
+              initialEducation={education}
               initialCertificates={certificates}
               initialPersonalDetails={personalDetails}
               contactSettings={contactSettings}

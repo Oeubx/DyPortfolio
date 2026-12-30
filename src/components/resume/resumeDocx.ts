@@ -267,6 +267,82 @@ export async function generateResumeDocxBlob(
     }
   }
 
+  // Education
+  const educationItems = data.education ?? [];
+  if (educationItems.length > 0) {
+    children.push(createSectionHeading('Education', accentHex));
+    for (const edu of educationItems) {
+      const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ');
+      const headerRuns: TextRun[] = [
+        new TextRun({
+          text: edu.degree || edu.institution,
+          bold: true,
+          size: 20,
+          color: '111827',
+          font: 'Calibri',
+        }),
+      ];
+      if (edu.degree && edu.institution) {
+        headerRuns.push(
+          new TextRun({
+            text: ` — ${edu.institution}`,
+            italics: true,
+            size: 19,
+            color: '374151',
+            font: 'Calibri',
+          })
+        );
+      }
+      if (dateRange) {
+        headerRuns.push(
+          new TextRun({
+            text: `  (${dateRange})`,
+            size: 18,
+            color: '6B7280',
+            font: 'Calibri',
+          })
+        );
+      }
+      children.push(
+        new Paragraph({
+          spacing: { before: 80, after: 30 },
+          children: headerRuns,
+        })
+      );
+      if (edu.location) {
+        children.push(
+          new Paragraph({
+            spacing: { after: 20 },
+            children: [
+              new TextRun({
+                text: edu.location,
+                size: 17,
+                color: '6B7280',
+                font: 'Calibri',
+              }),
+            ],
+          })
+        );
+      }
+      for (const bullet of edu.bullets) {
+        children.push(
+          new Paragraph({
+            bullet: { level: 0 },
+            spacing: { after: 30 },
+            children: [
+              new TextRun({
+                text: bullet,
+                size: 18,
+                color: '374151',
+                font: 'Calibri',
+              }),
+            ],
+          })
+        );
+      }
+    }
+  }
+
   // Certifications
   if (data.certificates.length > 0) {
     children.push(createSectionHeading('Certifications & Credentials', accentHex));

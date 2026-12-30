@@ -13,6 +13,7 @@ import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
   ContactSettings,
+  EDUCATION_LEVEL_META,
   EducationItem,
   ExperienceItem,
   LanguageItem,
@@ -126,6 +127,62 @@ export default function App() {
     loadPortfolioData();
   }, [loadPortfolioData]);
 
+  // Dynamically update browser tab favicon to the fetched circular profile avatar (with static PR fallback)
+  useEffect(() => {
+    const cleanUrl = (profileAvatarUrl || '').trim();
+    if (!cleanUrl) return;
+
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!iconLink) return;
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        const size = 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          iconLink.type = 'image/png';
+          iconLink.href = cleanUrl;
+          return;
+        }
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+
+        // Center-crop image into circular icon
+        const minDim = Math.min(img.naturalWidth || size, img.naturalHeight || size);
+        const sx = ((img.naturalWidth || size) - minDim) / 2;
+        const sy = ((img.naturalHeight || size) - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+
+        iconLink.type = 'image/png';
+        iconLink.href = canvas.toDataURL('image/png');
+      } catch {
+        // CORS-tainted canvas fallback: point favicon directly to avatar URL
+        iconLink.type = 'image/png';
+        iconLink.href = cleanUrl;
+      }
+    };
+
+    img.onerror = () => {
+      // Keep the static PR SVG fallback in index.html if the avatar fails to load
+    };
+
+    img.src = cleanUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileAvatarUrl]);
+
   // Observe bottom sentinel (auto-reveal footer at bottommost section) and #about / #resume for contextual pill
   useEffect(() => {
     if (isLoading || typeof IntersectionObserver === 'undefined') return;
@@ -231,6 +288,18 @@ export default function App() {
     [certificates]
   );
 
+  const activeEducation = useMemo(
+    () =>
+      [...education]
+        .filter((item) => item.isActive)
+        .sort((a, b) => {
+          const orderA = a.level ? EDUCATION_LEVEL_META[a.level].order : 99;
+          const orderB = b.level ? EDUCATION_LEVEL_META[b.level].order : 99;
+          return orderA - orderB;
+        }),
+    [education]
+  );
+
   // Handles download telemetry & opens post-download modal
   const handleDownloadTriggered = async (presetName: string, selectedCount: number) => {
     try {
@@ -259,6 +328,7 @@ export default function App() {
         experiences.length +
         projects.length +
         skills.length +
+        activeEducation.length +
         visibleCertificates.length;
 
       const logId = await dataService.logDownload({
@@ -272,6 +342,7 @@ export default function App() {
         experiences,
         projects,
         skills,
+        education: activeEducation,
         certificates: visibleCertificates,
         personalDetails: resumePersonalDetails,
       };
@@ -380,6 +451,7 @@ export default function App() {
                   experiences={experiences}
                   projects={projects}
                   skills={skills}
+                  education={activeEducation}
                   certificates={visibleCertificates}
                   personalDetails={resumePersonalDetails}
                   contactSettings={contactSettings}

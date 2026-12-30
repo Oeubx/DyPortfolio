@@ -220,6 +220,72 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
       </section>
     );
 
+  const educationItems = data.education ?? [];
+  const isEmptyContent =
+    data.skills.length === 0 &&
+    data.experiences.length === 0 &&
+    data.projects.length === 0 &&
+    educationItems.length === 0 &&
+    data.certificates.length === 0 &&
+    data.personalDetails.length === 0;
+
+  const renderEmptyNotice = () =>
+    isEmptyContent ? (
+      <div className="my-12 mx-auto max-w-md rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-8 text-center">
+        <p className="text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5">
+          No Resume Sections Selected
+        </p>
+        <p className="text-[11px] text-zinc-500 leading-relaxed">
+          Your CV preview is currently empty. Use{' '}
+          <strong className="text-zinc-700">Restore Options</strong> to re-enable sections or{' '}
+          <strong className="text-zinc-700">Download Default CV</strong> on the right.
+        </p>
+      </div>
+    ) : null;
+
+  const renderEducation = () =>
+    educationItems.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Education</h2>
+        <div className="space-y-2">
+          {educationItems.map((edu) => {
+            const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ');
+            return (
+              <div key={edu.id}>
+                <div className="flex flex-wrap justify-between items-baseline gap-1 text-xs">
+                  <div>
+                    <strong className="text-zinc-900 font-bold">
+                      {edu.degree || edu.institution}
+                    </strong>
+                    {edu.degree && edu.institution && (
+                      <span className="text-zinc-600 italic"> — {edu.institution}</span>
+                    )}
+                  </div>
+                  {dateRange && (
+                    <span className="text-[10px] text-zinc-500 font-medium">{dateRange}</span>
+                  )}
+                </div>
+                {edu.location && (
+                  <p className="text-[10px] text-zinc-500 mt-0.5">{edu.location}</p>
+                )}
+                {edu.bullets.length > 0 && (
+                  <ul
+                    className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
+                  >
+                    {edu.bullets.map((bullet, idx) => (
+                      <li key={idx} className="leading-snug">
+                        {bullet}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+
   const renderSkills = (stacked = false) =>
     data.skills.length > 0 && (
       <section>
@@ -351,8 +417,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
                   {/* Right White Main Column */}
                   <div className={`col-span-8 p-6 ${densityStyles.spacing}`}>
+                    {renderEmptyNotice()}
                     {renderExperiences()}
                     {renderProjects()}
+                    {renderEducation()}
                   </div>
                 </div>
               </div>
@@ -403,9 +471,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                   </header>
 
                   <div className={densityStyles.spacing}>
+                    {renderEmptyNotice()}
                     {renderSkills(false)}
                     {renderExperiences()}
                     {renderProjects()}
+                    {renderEducation()}
                     {renderCertificates(false)}
                     {renderPersonalDetails(false)}
                   </div>
