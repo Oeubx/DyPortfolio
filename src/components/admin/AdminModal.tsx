@@ -44,7 +44,7 @@ import { ExperiencesManager } from './ExperiencesManager';
 import { ProfileAvatarManager } from './ProfileAvatarManager';
 import { ContactSettingsManager } from './ContactSettingsManager';
 import { ConfirmModal } from '../common/ConfirmModal';
-import { useAuth } from '../../context/AuthContext';
+import { AuthProvider, useAuth } from '../../context/AuthContext';
 import { dataService } from '../../lib/supabaseClient';
 
 export interface AdminDirtyHandler {
@@ -760,3 +760,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     </div>
   );
 };
+
+export const AdminPortalHost: React.FC<AdminModalProps> = (props) => (
+  <AuthProvider>
+    <AdminModal {...props} />
+  </AuthProvider>
+);
