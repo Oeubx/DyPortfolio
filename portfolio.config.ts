@@ -1,20 +1,33 @@
 export interface PortfolioConfig {
   personal: {
     name: string;
+    profileImage?: string;
+    portfolioUrl?: string;
     titles: string[];
     bio: string;
     location: string;
     emailPersonal: string;
     emailProfessional: string;
+    phonePrimary?: string;
+    phoneSecondary?: string;
     socials: {
       linkedin?: string;
       github?: string;
       x?: string;
       facebook?: string;
+      instagram?: string;
+      tiktok?: string;
+      discord?: string;
     };
+  };
+  project: {
+    name: string;
+    repositoryUrl: string;
+    description: string;
   };
   navigation: {
     links: Array<{ name: string; href: string }>;
+    footerDetailLinks: Array<{ name: string; href: string }>;
   };
   roles: {
     presets: Array<{
@@ -26,9 +39,13 @@ export interface PortfolioConfig {
   };
 }
 
+const portfolioUrlFromEnv = (import.meta.env.VITE_PORTFOLIO_URL || "").trim();
+
 export const portfolioConfig: PortfolioConfig = {
   personal: {
     name: "Prince Amorsolo C. Remo",
+    profileImage: "",
+    portfolioUrl: portfolioUrlFromEnv,
     titles: [
       "Fullstack Software Engineer",
       "System Architect",
@@ -36,27 +53,46 @@ export const portfolioConfig: PortfolioConfig = {
     ],
     bio: "Passionate developer focused on building scalable, dynamic web systems, intuitive interfaces, and high-reliability software architectures.",
     location: "Philippines",
-    emailPersonal: "oeubxwaa@gmail.com",
-    emailProfessional: "oeubxwaa@gmail.com",
+    emailPersonal: "personal@example.com",
+    emailProfessional: "professional@example.com",
+    phonePrimary: "+63 900 000 0001",
+    phoneSecondary: "+63 900 000 0002",
     socials: {
       linkedin: "https://linkedin.com",
       github: "https://github.com",
       x: "https://x.com",
-      facebook: "https://facebook.com"
+      facebook: "https://facebook.com",
+      instagram: "",
+      tiktok: "",
+      discord: ""
     }
+  },
+  project: {
+    name: "Dynamic Portfolio",
+    repositoryUrl: "https://github.com/Oeubx/DyPortfolio",
+    description: "An open-source dynamic portfolio and single-page ATS resume builder. Filter experiences, projects, and skills by role preset or custom checklist and export a tailored PDF on the fly."
   },
   navigation: {
     links: [
       { name: "Home", href: "#home" },
       { name: "Projects", href: "#projects" },
-      { name: "Experiences", href: "#experiences" },
+      { name: "Experiences", href: "#experiences" }
+    ],
+    footerDetailLinks: [
       { name: "Certificates", href: "#certificates" },
-      { name: "About", href: "#about" },
-      { name: "Dynamic Resume", href: "#resume" }
+      { name: "Languages", href: "#languages" },
+      { name: "Skills", href: "#skills" },
+      { name: "Others", href: "#others" }
     ]
   },
   roles: {
     presets: [
+      {
+        id: "basic",
+        label: "Basic Default",
+        description: "Complete baseline Resume including all active experiences, projects, skills, and credentials.",
+        defaultTags: []
+      },
       {
         id: "developer",
         label: "Software Developer",

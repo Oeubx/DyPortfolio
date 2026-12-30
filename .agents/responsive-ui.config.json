@@ -1,0 +1,16 @@
+{
+  "target_stack_scope": {
+    "selected": "web-tailwind-react",
+    "options": [
+      "web-tailwind-react",
+      "web-vue-svelte",
+      "web-vanilla-css",
+      "web-all",
+      "flutter",
+      "react-native",
+      "auto-detect"
+    ]
+  },
+  "layout_suggestions": true,
+  "last_updated": "2026-12-26 12:36:22 +08:00"
+}
