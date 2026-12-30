@@ -39,17 +39,13 @@ export interface PortfolioConfig {
   };
 }
 
-const envValue = (key: string, fallback = ""): string => {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const raw = env?.[key];
-  return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : fallback;
-};
+const portfolioUrlFromEnv = (import.meta.env.VITE_PORTFOLIO_URL || "").trim();
 
 export const portfolioConfig: PortfolioConfig = {
   personal: {
     name: "Prince Amorsolo C. Remo",
     profileImage: "",
-    portfolioUrl: envValue("VITE_PORTFOLIO_URL", ""),
+    portfolioUrl: portfolioUrlFromEnv,
     titles: [
       "Fullstack Software Engineer",
       "System Architect",

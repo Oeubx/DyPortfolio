@@ -12,10 +12,11 @@
   },
   "require_explicit_commit_confirmation": true,
   "release_versioning": {
-    "current_version": "v1.0.0",
+    "current_version": "v1.0.7",
     "initial_staging_version": "v1.0.0",
     "staging_increment": "patch",
     "production_increment": "minor",
+    "production_preserve_patch": true,
     "major_bump_policy": "explicit-user-only"
   },
   "last_updated": "2026-12-26 00:50:47 +08:00"

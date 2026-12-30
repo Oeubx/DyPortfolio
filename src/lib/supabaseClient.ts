@@ -122,6 +122,13 @@ function requireSupabase(): SupabaseClient {
   return supabase;
 }
 
+function requireAdminClient(): SupabaseClient {
+  if (!__ADMIN_ENABLED__) {
+    throw new Error('Admin operations are disabled in production.');
+  }
+  return requireSupabase();
+}
+
 function mapExperienceRow(item: Record<string, unknown>): ExperienceItem {
   return {
     id: String(item.id),
@@ -363,7 +370,7 @@ export const dataService = {
   },
 
   async upsertContactSettings(settings: ContactSettings): Promise<ContactSettings> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const clean = (v?: string): string | null => {
       const trimmed = (v || '').trim();
       return trimmed.length > 0 ? trimmed : null;
@@ -457,7 +464,7 @@ export const dataService = {
   },
 
   async uploadProfileAvatar(file: File): Promise<string> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data: userData, error: userErr } = await client.auth.getUser();
     if (userErr || !userData.user) {
       throw new Error('You must be signed in as admin to update your profile avatar.');
@@ -494,7 +501,7 @@ export const dataService = {
   },
 
   async uploadSchoolIcon(file: File): Promise<string> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data: userData, error: userErr } = await client.auth.getUser();
     if (userErr || !userData.user) {
       throw new Error('You must be signed in as admin to upload a school icon.');
@@ -519,7 +526,7 @@ export const dataService = {
   },
 
   async clearProfileAvatar(): Promise<void> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data: userData, error: userErr } = await client.auth.getUser();
     if (userErr || !userData.user) {
       throw new Error('You must be signed in as admin to reset your profile avatar.');
@@ -541,7 +548,7 @@ export const dataService = {
     table: 'resume_items' | 'certificates' | 'languages' | 'skills' | 'personal_details',
     orderedIds: string[]
   ): Promise<void> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     await Promise.all(
       orderedIds.map((id, index) =>
         client
@@ -592,7 +599,7 @@ export const dataService = {
     projects: ProjectItem[];
     education: EducationItem[];
   }> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('resume_items')
       .select('*')
@@ -622,7 +629,7 @@ export const dataService = {
 
   // --- EDUCATION CRUD ---
   async addEducation(edu: Omit<EducationItem, 'id'>): Promise<EducationItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const baseTags = edu.tags.filter((t) => !t.startsWith('level:'));
     const mergedTags = edu.level ? [`level:${edu.level}`, ...baseTags] : baseTags;
 
@@ -653,7 +660,7 @@ export const dataService = {
     id: string,
     edu: Partial<Omit<EducationItem, 'id'>>
   ): Promise<EducationItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (edu.degree !== undefined) patch.title = edu.degree;
     if (edu.institution !== undefined) patch.subtitle = edu.institution;
@@ -682,7 +689,7 @@ export const dataService = {
   },
 
   async toggleEducationVisibility(id: string, isActive: boolean): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client
       .from('resume_items')
       .update({ is_active: isActive })
@@ -692,7 +699,7 @@ export const dataService = {
   },
 
   async deleteEducation(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
     clearCachedSnapshot();
@@ -701,7 +708,7 @@ export const dataService = {
 
   // --- PROJECTS CRUD ---
   async addProject(project: Omit<ProjectItem, 'id'>): Promise<ProjectItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('resume_items')
       .insert({
@@ -733,7 +740,7 @@ export const dataService = {
   },
 
   async updateProject(id: string, project: Partial<Omit<ProjectItem, 'id'>>): Promise<ProjectItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (project.title !== undefined) patch.title = project.title;
     if (project.subtitle !== undefined) patch.subtitle = project.subtitle || null;
@@ -766,7 +773,7 @@ export const dataService = {
   },
 
   async deleteProject(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
     clearCachedSnapshot();
@@ -774,7 +781,7 @@ export const dataService = {
   },
 
   async toggleProjectPin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
 
     try {
       if (nextPinned) {
@@ -816,7 +823,7 @@ export const dataService = {
 
   // --- EXPERIENCES CRUD ---
   async addExperience(exp: Omit<ExperienceItem, 'id'>): Promise<ExperienceItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('resume_items')
       .insert({
@@ -842,7 +849,7 @@ export const dataService = {
   },
 
   async updateExperience(id: string, exp: Partial<Omit<ExperienceItem, 'id'>>): Promise<ExperienceItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (exp.title !== undefined) patch.title = exp.title;
     if (exp.company !== undefined) patch.subtitle = exp.company || null;
@@ -869,7 +876,7 @@ export const dataService = {
   },
 
   async deleteExperience(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('resume_items').delete().eq('id', id);
     if (error) throw error;
     clearCachedSnapshot();
@@ -877,7 +884,7 @@ export const dataService = {
   },
 
   async toggleExperiencePin(id: string, nextPinned: boolean): Promise<{ ok: boolean; reason?: string }> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
 
     try {
       if (nextPinned) {
@@ -942,7 +949,7 @@ export const dataService = {
   },
 
   async addLanguage(lang: Omit<LanguageItem, 'id'>): Promise<LanguageItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('languages')
       .insert({
@@ -973,7 +980,7 @@ export const dataService = {
   },
 
   async updateLanguage(id: string, lang: Partial<Omit<LanguageItem, 'id'>>): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (lang.track !== undefined) patch.track = lang.track;
     if (lang.name !== undefined) patch.name = lang.name;
@@ -990,21 +997,21 @@ export const dataService = {
   },
 
   async updateLanguageTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('languages').update({ tier }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async toggleLanguageVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('languages').update({ is_visible: isVisible }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deleteLanguage(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('languages').delete().eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
@@ -1035,7 +1042,7 @@ export const dataService = {
   },
 
   async addSkillItem(skill: Omit<SkillItem, 'id'>): Promise<SkillItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('skills')
       .insert({
@@ -1066,7 +1073,7 @@ export const dataService = {
   },
 
   async updateSkillItem(id: string, skill: Partial<Omit<SkillItem, 'id'>>): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (skill.name !== undefined) patch.name = skill.name;
     if (skill.category !== undefined) patch.category = skill.category;
@@ -1083,21 +1090,21 @@ export const dataService = {
   },
 
   async updateSkillItemTier(id: string, tier: ProficiencyTier): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('skills').update({ tier }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async toggleSkillItemVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('skills').update({ is_visible: isVisible }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deleteSkillItem(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('skills').delete().eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
@@ -1128,7 +1135,7 @@ export const dataService = {
   },
 
   async addCertificate(cert: Omit<CertificateItem, 'id'>, file?: File): Promise<CertificateItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     let fileUrl = cert.fileUrl || '';
 
     if (file) {
@@ -1182,7 +1189,7 @@ export const dataService = {
     cert: Partial<Omit<CertificateItem, 'id'>>,
     file?: File
   ): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (cert.title !== undefined) patch.title = cert.title;
     if (cert.issuer !== undefined) patch.issuer = cert.issuer;
@@ -1216,14 +1223,14 @@ export const dataService = {
   },
 
   async toggleCertificateVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('certificates').update({ is_visible: isVisible }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deleteCertificate(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
 
     const { data: existing } = await client
       .from('certificates')
@@ -1273,7 +1280,7 @@ export const dataService = {
   },
 
   async addPersonalDetail(detail: Omit<PersonalDetailItem, 'id'>): Promise<PersonalDetailItem> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('personal_details')
       .insert({
@@ -1300,7 +1307,7 @@ export const dataService = {
   },
 
   async updatePersonalDetail(id: string, detail: Partial<Omit<PersonalDetailItem, 'id'>>): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const patch: Record<string, unknown> = {};
     if (detail.category !== undefined) patch.category = detail.category;
     if (detail.label !== undefined) patch.label = detail.label;
@@ -1315,14 +1322,14 @@ export const dataService = {
   },
 
   async togglePersonalDetailVisibility(id: string, isVisible: boolean): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('personal_details').update({ is_visible: isVisible }).eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
   },
 
   async deletePersonalDetail(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('personal_details').delete().eq('id', id);
     if (!error) clearCachedSnapshot();
     return !error;
@@ -1376,13 +1383,13 @@ export const dataService = {
   },
 
   async deleteDownloadLog(id: string): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client.from('download_logs').delete().eq('id', id);
     return !error;
   },
 
   async clearDownloadLogs(): Promise<boolean> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { error } = await client
       .from('download_logs')
       .delete()
@@ -1391,7 +1398,7 @@ export const dataService = {
   },
 
   async getDownloadLogs(): Promise<DownloadLogEntry[]> {
-    const client = requireSupabase();
+    const client = requireAdminClient();
     const { data, error } = await client
       .from('download_logs')
       .select('*')
