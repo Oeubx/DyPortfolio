@@ -1,23 +1,31 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase, isConfigured } from '../lib/supabaseClient';
+
+const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
 
 interface AuthContextType {
   user: User | null;
   isAdmin: boolean;
+  isAdminAuthorized: boolean;
   isLoading: boolean;
   isConfigured: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'admin@example.com';
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const signOut = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setUser(null);
+  }, []);
 
   useEffect(() => {
     if (!supabase || !isConfigured) {
@@ -25,13 +33,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // Get current session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setIsLoading(false);
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setIsLoading(false);
@@ -42,31 +48,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const isAdmin = Boolean(user && user.email === ADMIN_EMAIL);
+  const isAdmin = Boolean(
+    user?.email &&
+    (!ADMIN_EMAIL || user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
+  );
 
-  const signInWithGoogle = async () => {
-    if (!supabase) {
-      alert('Supabase is not configured yet. Running in offline template mode.');
-      return;
+  const isAdminAuthorized = isAdmin;
+
+  const signInWithPassword = async (email: string, password: string) => {
+    if (!supabase || !isConfigured) {
+      throw new Error('Supabase is not configured. Check your environment variables.');
     }
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-      },
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) {
+      throw new Error('Please enter your admin email address.');
+    }
+
+    if (!password) {
+      throw new Error('Please enter your admin password.');
+    }
+
+    if (ADMIN_EMAIL && normalized !== ADMIN_EMAIL.toLowerCase()) {
+      throw new Error('This email is not authorized for admin access.');
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: normalized,
+      password,
     });
 
     if (error) {
-      console.error('Google Sign-In Error:', error.message);
-      throw error;
+      throw new Error(error.message);
     }
-  };
 
-  const signOut = async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
-    setUser(null);
+    const verifiedUser = data.user ?? data.session?.user ?? null;
+    if (!verifiedUser?.email) {
+      throw new Error('Sign in succeeded, but no active session was returned.');
+    }
+
+    if (ADMIN_EMAIL && verifiedUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      await supabase.auth.signOut();
+      throw new Error('Authenticated account does not match the configured admin email.');
+    }
+
+    setUser(verifiedUser);
   };
 
   return (
@@ -74,9 +100,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         isAdmin,
+        isAdminAuthorized,
         isLoading,
         isConfigured,
-        signInWithGoogle,
+        signInWithPassword,
         signOut,
       }}
     >

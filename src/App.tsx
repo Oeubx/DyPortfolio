@@ -1,51 +1,122 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { HomePage } from './pages/HomePage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { ExperiencesPage } from './pages/ExperiencesPage';
-import { CertificatesPage } from './pages/CertificatesPage';
 import { AboutPage } from './pages/AboutPage';
 import { DynamicResumePage } from './pages/DynamicResumePage';
 import { PostDownloadModal } from './components/resume/PostDownloadModal';
-import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
-import starterData from '../public/data/starterData.json';
-import { CertificateItem, ExperienceItem, PersonalDetailItem, ProjectItem, SkillCategory } from './types';
+import {
+  CertificateItem,
+  ContactSettings,
+  EducationItem,
+  ExperienceItem,
+  LanguageItem,
+  PersonalDetailItem,
+  PROFICIENCY_TIER_META,
+  ProjectItem,
+  SkillCategory,
+  SkillItem,
+} from './types';
 import { pdf } from '@react-pdf/renderer';
 import { ResumePDFDocument } from './components/resume/ResumePDF';
 import { portfolioConfig } from '../portfolio.config';
 
+const LazyAdminPortalHost = __ADMIN_ENABLED__
+  ? lazy(() =>
+      import('./components/admin/AdminModal').then((m) => ({
+        default: m.AdminPortalHost,
+      }))
+    )
+  : null;
+
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [skills, setSkills] = useState<SkillCategory[]>(starterData.skills);
+  const [education, setEducation] = useState<EducationItem[]>([]);
+  const [languages, setLanguages] = useState<LanguageItem[]>([]);
+  const [skillItems, setSkillItems] = useState<SkillItem[]>([]);
+  const [skills, setSkills] = useState<SkillCategory[]>([]);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetailItem[]>([]);
+  const [contactSettings, setContactSettings] = useState<ContactSettings | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [activeLogId, setActiveLogId] = useState<string | null>(null);
 
-  const loadPortfolioData = useCallback(async () => {
-    try {
-      const [resumeData, certs, details] = await Promise.all([
-        dataService.getResumeItems(),
-        dataService.getCertificates(),
-        dataService.getPersonalDetails(),
-      ]);
+  // Conditional navbar brand visibility (hidden while #home is in view)
+  const [isHomeInView, setIsHomeInView] = useState<boolean>(true);
+  // Conditional footer visibility state (hidden until bottommost section or explicit open)
+  const [isFooterRevealed, setIsFooterRevealed] = useState<boolean>(false);
+  const [isInAboutOrResume, setIsInAboutOrResume] = useState<boolean>(false);
+  const [isFooterInView, setIsFooterInView] = useState<boolean>(false);
+  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
+  const footerWrapperRef = useRef<HTMLDivElement | null>(null);
 
-      setExperiences(resumeData.experiences);
-      setProjects(resumeData.projects);
+  const loadPortfolioData = useCallback(async (forceRefresh = false) => {
+    setLoadError(null);
+    try {
+      const snapshot = await dataService.getPortfolioSnapshot({ forceRefresh });
+      const {
+        experiences: loadedExperiences,
+        projects: loadedProjects,
+        education: loadedEducation,
+        languages: loadedLanguages,
+        skillItems: loadedSkills,
+        certificates: certs,
+        personalDetails: details,
+        contactSettings: loadedContacts,
+        avatarUrl,
+      } = snapshot;
+
+      setExperiences(loadedExperiences);
+      setProjects(loadedProjects);
+      setEducation(loadedEducation);
+      setLanguages(loadedLanguages);
+      setSkillItems(loadedSkills);
       setCertificates(certs);
       setPersonalDetails(details);
-      setSkills(starterData.skills);
+      setContactSettings(loadedContacts);
+      setProfileAvatarUrl(avatarUrl);
+
+      // Synthesize ATS skill categories from visible tech languages + tiered skillItems
+      const techLangs = loadedLanguages.filter((l) => l.isVisible && l.track === 'tech');
+      const groupedSkills = new Map<string, { items: string[]; tags: Set<string> }>();
+      if (techLangs.length > 0) {
+        groupedSkills.set('Languages', {
+          items: techLangs.map((l) => l.name),
+          tags: new Set(techLangs.flatMap((l) => l.tags)),
+        });
+      }
+      for (const s of loadedSkills.filter((item) => item.isVisible)) {
+        const entry = groupedSkills.get(s.category) ?? { items: [], tags: new Set<string>() };
+        entry.items.push(s.name);
+        s.tags.forEach((t) => entry.tags.add(t));
+        groupedSkills.set(s.category, entry);
+      }
+      setSkills(
+        Array.from(groupedSkills.entries()).map(([category, val]) => ({
+          category,
+          items: val.items,
+          tags: Array.from(val.tags),
+        }))
+      );
     } catch (err) {
-      console.error('Failed to load portfolio data:', err);
+      console.error('Failed to load portfolio data from Supabase:', err);
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Could not connect to Supabase. Please check your configuration.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -55,15 +126,123 @@ export default function App() {
     loadPortfolioData();
   }, [loadPortfolioData]);
 
+  // Observe bottom sentinel (auto-reveal footer at bottommost section) and #about / #resume for contextual pill
+  useEffect(() => {
+    if (isLoading || typeof IntersectionObserver === 'undefined') return;
+
+    const sentinel = bottomSentinelRef.current;
+    const homeEl = document.getElementById('home');
+    const aboutEl = document.getElementById('about');
+    const resumeEl = document.getElementById('resume');
+    const visibleSections = new Set<string>();
+
+    const homeObserver = new IntersectionObserver(
+      (entries) => {
+        setIsHomeInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '-64px 0px 0px 0px', threshold: 0.05 }
+    );
+    if (homeEl) {
+      homeObserver.observe(homeEl);
+    }
+
+    const sentinelObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsFooterRevealed(true);
+        }
+      },
+      { rootMargin: '0px 0px 80px 0px', threshold: 0.01 }
+    );
+
+    if (sentinel) {
+      sentinelObserver.observe(sentinel);
+    }
+
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visibleSections.add(entry.target.id);
+          } else {
+            visibleSections.delete(entry.target.id);
+          }
+        }
+        setIsInAboutOrResume(visibleSections.size > 0);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (aboutEl) sectionObserver.observe(aboutEl);
+    if (resumeEl) sectionObserver.observe(resumeEl);
+
+    return () => {
+      homeObserver.disconnect();
+      sentinelObserver.disconnect();
+      sectionObserver.disconnect();
+    };
+  }, [isLoading]);
+
+  // Hide contextual pill automatically once the revealed footer is on screen
+  useEffect(() => {
+    if (!isFooterRevealed || typeof IntersectionObserver === 'undefined') return;
+    const footerEl = footerWrapperRef.current;
+    if (!footerEl) return;
+
+    const footerObserver = new IntersectionObserver(
+      (entries) => {
+        setIsFooterInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+
+    footerObserver.observe(footerEl);
+    return () => footerObserver.disconnect();
+  }, [isFooterRevealed]);
+
+  const handleRevealAndScrollToFooter = useCallback(() => {
+    setIsFooterRevealed(true);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document.getElementById('footer')?.scrollIntoView({ behavior: 'smooth' });
+      }, 40);
+    });
+  }, []);
+
+  // Combine visible spoken languages (from public.languages) + visible personal details (hobbies/highlights) for the resume
+  const resumePersonalDetails = useMemo<PersonalDetailItem[]>(() => {
+    const spokenEntries: PersonalDetailItem[] = languages
+      .filter((l) => l.isVisible && l.track === 'spoken')
+      .map((l) => ({
+        id: `spoken-${l.id}`,
+        category: 'language',
+        label: l.name,
+        proficiency: l.note || PROFICIENCY_TIER_META[l.tier].label,
+        isVisible: true,
+      }));
+    const hobbyEntries = personalDetails.filter(
+      (d) => d.isVisible && d.category !== 'language'
+    );
+    return [...spokenEntries, ...hobbyEntries];
+  }, [languages, personalDetails]);
+
+  const visibleCertificates = useMemo(
+    () => certificates.filter((c) => c.isVisible),
+    [certificates]
+  );
+
   // Handles download telemetry & opens post-download modal
   const handleDownloadTriggered = async (presetName: string, selectedCount: number) => {
     try {
       const logId = await dataService.logDownload({
         presetName,
+        selectedItemCount: selectedCount,
         consentLoggedIp: false,
       });
       setActiveLogId(logId);
-      console.info(`[Download Event] Registered log '${logId}' for preset '${presetName}' (${selectedCount} items)`);
+      if (import.meta.env.DEV) {
+        console.info(`[Download Event] Registered log '${logId}' for preset '${presetName}' (${selectedCount} items)`);
+      }
     } catch (err) {
       console.warn('Failed to record initial download log:', err);
     } finally {
@@ -76,8 +255,15 @@ export default function App() {
   // Quick download from footer / hero
   const handleQuickDownload = async () => {
     try {
+      const quickSelectedCount =
+        experiences.length +
+        projects.length +
+        skills.length +
+        visibleCertificates.length;
+
       const logId = await dataService.logDownload({
         presetName: 'Quick Download',
+        selectedItemCount: quickSelectedCount,
         consentLoggedIp: false,
       });
       setActiveLogId(logId);
@@ -86,11 +272,19 @@ export default function App() {
         experiences,
         projects,
         skills,
-        certificates,
-        personalDetails,
+        certificates: visibleCertificates,
+        personalDetails: resumePersonalDetails,
       };
 
-      const doc = <ResumePDFDocument data={defaultPayload} />;
+      const doc = (
+        <ResumePDFDocument
+          data={defaultPayload}
+          pageMode="auto"
+          designTemplate="classic-bw"
+          avatarUrl={profileAvatarUrl}
+          contactSettings={contactSettings}
+        />
+      );
       const blob = await pdf(doc).toBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -121,44 +315,106 @@ export default function App() {
         name: details.name,
         contact: details.contact,
         reason: details.reason,
+        consentLoggedIp: details.consentLoggedIp,
       });
     }
   };
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <div className="min-h-screen bg-background-light dark:bg-background-dark text-black dark:text-white transition-colors duration-200 flex flex-col justify-between">
+      <div className="min-h-dvh bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
           <div>
-            <Navbar />
+            <Navbar
+              avatarUrl={profileAvatarUrl}
+              showBrand={Boolean(loadError) || !isHomeInView}
+              contactSettings={contactSettings}
+              isHomeInView={isHomeInView}
+              onQuickDownload={handleQuickDownload}
+              onJumpToFooter={handleRevealAndScrollToFooter}
+            />
 
             {isLoading ? (
-              <div className="max-w-5xl mx-auto py-32 px-6 text-center text-sm text-zinc-500">
-                Loading dynamic portfolio components...
+              <div className="max-w-5xl mx-auto py-32 px-4 sm:px-6 text-center text-sm text-fg-muted">
+                Loading dynamic portfolio from Supabase...
+              </div>
+            ) : loadError ? (
+              <div className="max-w-xl mx-auto my-24 px-4 sm:px-6">
+                <div className="p-6 rounded-2xl border border-border-default bg-bg-surface/60 text-center space-y-3">
+                  <h2 className="text-base font-bold text-fg-primary">
+                    Unable to Load Portfolio Data
+                  </h2>
+                  <p className="text-xs text-fg-secondary leading-relaxed">
+                    {loadError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLoading(true);
+                      loadPortfolioData(true);
+                    }}
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-accent-bg text-accent-fg text-xs font-semibold hover:bg-accent-hover transition"
+                  >
+                    Retry Connection
+                  </button>
+                </div>
               </div>
             ) : (
               <main>
-                <HomePage onNavigateToResume={handleQuickDownload} />
+                <HomePage
+                  avatarUrl={profileAvatarUrl}
+                  contactSettings={contactSettings}
+                  onNavigateToResume={handleQuickDownload}
+                  onJumpToFooter={handleRevealAndScrollToFooter}
+                />
                 <ProjectsPage projects={projects} />
                 <ExperiencesPage experiences={experiences} />
-                <CertificatesPage certificates={certificates} />
-                <AboutPage personalDetails={personalDetails} />
+                <AboutPage
+                  education={education}
+                  certificates={certificates}
+                  languages={languages}
+                  skills={skillItems}
+                  personalDetails={personalDetails}
+                  contactSettings={contactSettings}
+                />
                 <DynamicResumePage
                   experiences={experiences}
                   projects={projects}
                   skills={skills}
-                  certificates={certificates}
-                  personalDetails={personalDetails}
+                  certificates={visibleCertificates}
+                  personalDetails={resumePersonalDetails}
+                  contactSettings={contactSettings}
+                  avatarUrl={profileAvatarUrl}
                   onDownloadTriggered={handleDownloadTriggered}
                 />
+                {/* Bottommost sentinel: auto-reveals footer when reached */}
+                <div ref={bottomSentinelRef} aria-hidden="true" className="h-px -mt-px w-full" />
               </main>
             )}
           </div>
 
-          <Footer
-            onQuickDownload={handleQuickDownload}
-            onOpenAdmin={() => setIsAdminModalOpen(true)}
-          />
+          {isFooterRevealed && (
+            <div ref={footerWrapperRef}>
+              <Footer
+                avatarUrl={profileAvatarUrl}
+                contactSettings={contactSettings}
+                onQuickDownload={handleQuickDownload}
+                onOpenAdmin={__ADMIN_ENABLED__ ? () => setIsAdminModalOpen(true) : undefined}
+              />
+            </div>
+          )}
+
+          {/* Contextual Footer Trigger Pill on About Me & Dynamic Resume */}
+          {!isLoading && isInAboutOrResume && !isFooterInView && (
+            <button
+              type="button"
+              onClick={handleRevealAndScrollToFooter}
+              className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full border border-border-strong bg-bg-primary/95 backdrop-blur-md text-xs font-semibold text-fg-primary shadow-lg hover:bg-bg-surface transition"
+              aria-label="Reveal Contact and Footer section"
+            >
+              <span>Contact & Details</span>
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Post-Download Feedback Modal */}
           <PostDownloadModal
@@ -167,16 +423,26 @@ export default function App() {
             onSubmit={handleModalSubmit}
           />
 
-          {/* Admin Management Modal */}
-          <AdminModal
-            isOpen={isAdminModalOpen}
-            onClose={() => setIsAdminModalOpen(false)}
-            certificates={certificates}
-            personalDetails={personalDetails}
-            onRefreshData={loadPortfolioData}
-          />
-        </div>
-      </AuthProvider>
+          {/* Staging-only Admin Management Modal (compile-time stripped on production) */}
+          {__ADMIN_ENABLED__ && LazyAdminPortalHost && isAdminModalOpen && (
+            <Suspense fallback={null}>
+              <LazyAdminPortalHost
+                isOpen={isAdminModalOpen}
+                onClose={() => setIsAdminModalOpen(false)}
+                projects={projects}
+                experiences={experiences}
+                education={education}
+                languages={languages}
+                skillItems={skillItems}
+                certificates={certificates}
+                personalDetails={personalDetails}
+                contactSettings={contactSettings}
+                avatarUrl={profileAvatarUrl}
+                onRefreshData={() => loadPortfolioData(true)}
+              />
+            </Suspense>
+          )}
+      </div>
     </ThemeProvider>
   );
 }

@@ -1,0 +1,23 @@
+{
+  "repo_abbreviation": "DP",
+  "unified_pr_prefix": null,
+  "backlog_reference_path": "docs/backlogs/dp_sprint_backlogs_commit_reference.md",
+  "commit_tense": "past-tense",
+  "branching_model": {
+    "selected": "gitflow-3tier",
+    "options": ["gitflow-3tier", "simple-main"],
+    "development_branch": "development",
+    "staging_branch": "staging",
+    "production_branches": ["main", "master"]
+  },
+  "require_explicit_commit_confirmation": true,
+  "release_versioning": {
+    "current_version": "v1.1.8",
+    "initial_staging_version": "v1.0.0",
+    "staging_increment": "patch",
+    "production_increment": "minor",
+    "production_preserve_patch": true,
+    "major_bump_policy": "explicit-user-only"
+  },
+  "last_updated": "2026-12-26 00:50:47 +08:00"
+}
