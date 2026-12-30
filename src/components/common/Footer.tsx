@@ -652,7 +652,7 @@ export const Footer: React.FC<FooterProps> = ({
               </span>
             </div>
 
-            {onOpenAdmin && (
+            {__ADMIN_ENABLED__ && onOpenAdmin && (
               <button
                 type="button"
                 onClick={onOpenAdmin}

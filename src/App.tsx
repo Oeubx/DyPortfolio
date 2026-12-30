@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { HomePage } from './pages/HomePage';
@@ -10,7 +9,6 @@ import { ExperiencesPage } from './pages/ExperiencesPage';
 import { AboutPage } from './pages/AboutPage';
 import { DynamicResumePage } from './pages/DynamicResumePage';
 import { PostDownloadModal } from './components/resume/PostDownloadModal';
-import { AdminModal } from './components/admin/AdminModal';
 import { dataService } from './lib/supabaseClient';
 import {
   CertificateItem,
@@ -27,6 +25,14 @@ import {
 import { pdf } from '@react-pdf/renderer';
 import { ResumePDFDocument } from './components/resume/ResumePDF';
 import { portfolioConfig } from '../portfolio.config';
+
+const LazyAdminPortalHost = __ADMIN_ENABLED__
+  ? lazy(() =>
+      import('./components/admin/AdminModal').then((m) => ({
+        default: m.AdminPortalHost,
+      }))
+    )
+  : null;
 
 export default function App() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
@@ -234,7 +240,9 @@ export default function App() {
         consentLoggedIp: false,
       });
       setActiveLogId(logId);
-      console.info(`[Download Event] Registered log '${logId}' for preset '${presetName}' (${selectedCount} items)`);
+      if (import.meta.env.DEV) {
+        console.info(`[Download Event] Registered log '${logId}' for preset '${presetName}' (${selectedCount} items)`);
+      }
     } catch (err) {
       console.warn('Failed to record initial download log:', err);
     } finally {
@@ -314,8 +322,7 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <div className="min-h-dvh bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
+      <div className="min-h-dvh bg-bg-primary text-fg-primary transition-colors duration-200 flex flex-col justify-between">
           <div>
             <Navbar
               avatarUrl={profileAvatarUrl}
@@ -391,7 +398,7 @@ export default function App() {
                 avatarUrl={profileAvatarUrl}
                 contactSettings={contactSettings}
                 onQuickDownload={handleQuickDownload}
-                onOpenAdmin={() => setIsAdminModalOpen(true)}
+                onOpenAdmin={__ADMIN_ENABLED__ ? () => setIsAdminModalOpen(true) : undefined}
               />
             </div>
           )}
@@ -416,23 +423,26 @@ export default function App() {
             onSubmit={handleModalSubmit}
           />
 
-          {/* Admin Management Modal */}
-          <AdminModal
-            isOpen={isAdminModalOpen}
-            onClose={() => setIsAdminModalOpen(false)}
-            projects={projects}
-            experiences={experiences}
-            education={education}
-            languages={languages}
-            skillItems={skillItems}
-            certificates={certificates}
-            personalDetails={personalDetails}
-            contactSettings={contactSettings}
-            avatarUrl={profileAvatarUrl}
-            onRefreshData={() => loadPortfolioData(true)}
-          />
-        </div>
-      </AuthProvider>
+          {/* Staging-only Admin Management Modal (compile-time stripped on production) */}
+          {__ADMIN_ENABLED__ && LazyAdminPortalHost && isAdminModalOpen && (
+            <Suspense fallback={null}>
+              <LazyAdminPortalHost
+                isOpen={isAdminModalOpen}
+                onClose={() => setIsAdminModalOpen(false)}
+                projects={projects}
+                experiences={experiences}
+                education={education}
+                languages={languages}
+                skillItems={skillItems}
+                certificates={certificates}
+                personalDetails={personalDetails}
+                contactSettings={contactSettings}
+                avatarUrl={profileAvatarUrl}
+                onRefreshData={() => loadPortfolioData(true)}
+              />
+            </Suspense>
+          )}
+      </div>
     </ThemeProvider>
   );
 }
