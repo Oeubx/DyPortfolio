@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet, Link, Image } from '@react-pdf/
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
@@ -222,6 +223,7 @@ export interface ResumeDataPayload {
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   skills: SkillCategory[];
+  education?: EducationItem[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
 }
@@ -364,6 +366,47 @@ export const ResumePDFDocument: React.FC<{
       </View>
     );
 
+  const renderEducation = () => {
+    const educationItems = data.education ?? [];
+    if (educationItems.length === 0) return null;
+    return (
+      <View style={styles.section}>
+        <Text style={sectionTitleStyle}>Education</Text>
+        {educationItems.map((edu) => {
+          const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ');
+          return (
+            <View key={edu.id} wrap={false} style={{ marginBottom: 3.5 }}>
+              <View style={styles.entryHeader}>
+                <Text>
+                  <Text style={styles.entryTitle}>{edu.degree || edu.institution}</Text>
+                  {edu.degree && edu.institution ? (
+                    <Text style={styles.entryCompany}> — {edu.institution}</Text>
+                  ) : null}
+                </Text>
+                {dateRange ? <Text style={styles.entryDate}>{dateRange}</Text> : null}
+              </View>
+              {edu.location ? (
+                <Text style={{ fontSize: 7.8, color: '#4B5563', marginBottom: 1 }}>
+                  {edu.location}
+                </Text>
+              ) : null}
+              {edu.bullets.length > 0 && (
+                <View style={styles.bulletList}>
+                  {edu.bullets.map((bullet, idx) => (
+                    <View key={idx} style={styles.bulletItem}>
+                      <Text style={styles.bulletDot}>•</Text>
+                      <Text style={styles.bulletText}>{bullet}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
   return (
     <Document title={`${personal.name} - Resume`} author={personal.name}>
       {isNavyBanner ? (
@@ -437,6 +480,7 @@ export const ResumePDFDocument: React.FC<{
             <View style={styles.navyMain}>
               {renderExperiences()}
               {renderProjects()}
+              {renderEducation()}
             </View>
           </View>
 
@@ -488,6 +532,7 @@ export const ResumePDFDocument: React.FC<{
 
           {renderExperiences()}
           {renderProjects()}
+          {renderEducation()}
 
           {/* Certifications */}
           {data.certificates.length > 0 && (
