@@ -72,8 +72,8 @@ insert into public.resume_items (
     false,
     'personal',
     'Personal Open-Source Project',
-    'https://github.com/Oeubx/DyPortfolio',
-    'https://dyportfolio.vercel.app',
+    'https://github.com/your-username/DyPortfolio',
+    'https://your-portfolio.vercel.app',
     null,
     array['React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Vercel'],
     array[

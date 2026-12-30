@@ -43,7 +43,7 @@ const portfolioUrlFromEnv = (import.meta.env.VITE_PORTFOLIO_URL || "").trim();
 
 export const portfolioConfig: PortfolioConfig = {
   personal: {
-    name: "Prince Amorsolo C. Remo",
+    name: "Your Full Name",
     profileImage: "",
     portfolioUrl: portfolioUrlFromEnv,
     titles: [
@@ -52,11 +52,11 @@ export const portfolioConfig: PortfolioConfig = {
       "Tech Innovator"
     ],
     bio: "Passionate developer focused on building scalable, dynamic web systems, intuitive interfaces, and high-reliability software architectures.",
-    location: "Philippines",
+    location: "Your City, Country",
     emailPersonal: "personal@example.com",
     emailProfessional: "professional@example.com",
-    phonePrimary: "+63 900 000 0001",
-    phoneSecondary: "+63 900 000 0002",
+    phonePrimary: "+00 000 000 0001",
+    phoneSecondary: "+00 000 000 0002",
     socials: {
       linkedin: "https://linkedin.com",
       github: "https://github.com",
@@ -69,7 +69,7 @@ export const portfolioConfig: PortfolioConfig = {
   },
   project: {
     name: "Dynamic Portfolio",
-    repositoryUrl: "https://github.com/Oeubx/DyPortfolio",
+    repositoryUrl: "https://github.com/your-username/DyPortfolio",
     description: "An open-source dynamic portfolio and single-page ATS resume builder. Filter experiences, projects, and skills by role preset or custom checklist and export a tailored PDF on the fly."
   },
   navigation: {
