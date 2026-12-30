@@ -4,7 +4,7 @@
 [![Framework](https://img.shields.io/badge/Vite-React%20%2B%20TypeScript-000000.svg)](https://vitejs.dev/)
 [![Styling](https://img.shields.io/badge/TailwindCSS-Minimalist%20B%26W-000000.svg)](https://tailwindcss.com/)
 [![Backend](https://img.shields.io/badge/Backend-Supabase-3ECF8E.svg)](https://supabase.com/)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/DyPortfolio&env=VITE_ADMIN_EMAIL&envDescription=Your%20Google%20account%20email%20to%20access%20the%20Admin%20Dashboard)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/DyPortfolio&env=VITE_ADMIN_EMAIL&envDescription=Your%20designated%20Supabase%20admin%20email%20to%20access%20the%20Admin%20Dashboard)
 
 > **A high-performance personal portfolio and dynamic resume customization engine.**  
 > Designed to let you assemble and download tailored, ATS-friendly single-page resumes on the fly, manage certificates and personal details dynamically without repository commits, and track verified download telemetry with zero hosting costs on Vercel.
@@ -18,7 +18,7 @@
 Static resumes and portfolios quickly become outdated and lack the flexibility required when applying for diverse engineering roles. DyPortfolio solves this:
 - **Instant Customization & NLP Role Matching**: Filter experiences, projects, skills, certificates, and personal details by target role query or sectioned checklists with real-time A4 preview.
 - **Multi-Template PDF & DOCX Export**: Choose from 4 professional resume designs (*Plain B&W*, *Executive Navy*, *Classic Slate*, *Modern Teal*), toggle 1-page strict (with overflow guard) or auto multi-page mode, and export vector PDF or lazy-loaded `.docx`.
-- **Full Supabase Admin Portal (Email OTP 12h Gate)**: Full CRUD and reordering for projects (with app icons, active status, install links, and demo videos), pinned experiences, certificates (including online verification links and file replacement), dual-track languages & tiered skills, hobbies, profile avatar (upload/reset), download telemetry (CSV export & clear all), and Home status banners + contact/social settings without git commits.
+- **Full Supabase Admin Portal (Email & Password Auth)**: Full CRUD and reordering for projects (with app icons, active status, install links, and demo videos), pinned experiences, education, certificates (including online verification links and file replacement), dual-track languages & tiered skills, hobbies, profile avatar (upload/reset), download telemetry (CSV export & clear all), and Home status banners + contact/social settings without git commits.
 - **Dual Configurable Home Status Banners**: Independently toggleable `LOOKING FOR <OJT | INTERNSHIP | WORK>` and `COMMISSIONS <OPEN | LIMITED | WAITLIST>` banners with custom contact hyperlinks (hidden automatically when disabled or unset).
 - **Dynamic Contact & Social Settings**: Contact emails, phone numbers, and social links are stored in Supabase (`public.contact_settings`) with generalized fallback defaults in [`./portfolio.config.ts`](./portfolio.config.ts).
 - **Audited Download Telemetry**: Immediate resume download followed by an optional, non-intrusive visitor feedback modal (*"Why / Purpose of Download"*).
@@ -29,7 +29,7 @@ Static resumes and portfolios quickly become outdated and lack the flexibility r
 
 You can deploy your own copy of DyPortfolio in under 60 seconds:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/DyPortfolio&env=VITE_ADMIN_EMAIL&envDescription=Your%20Google%20account%20email%20to%20access%20the%20Admin%20Dashboard)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/DyPortfolio&env=VITE_ADMIN_EMAIL&envDescription=Your%20designated%20Supabase%20admin%20email%20to%20access%20the%20Admin%20Dashboard)
 
 ---
 
@@ -65,7 +65,7 @@ DyPortfolio separates static branding defaults from live Supabase content:
 Edit your name, titles, bio, location, and fallback contact/social placeholders (used when `public.contact_settings` in Supabase has empty fields).
 
 ### 2. Supabase Admin Portal (Live Content & Contact Settings)
-Manage projects, experiences, certificates, languages, skills, hobbies, profile avatar, and contact/social media links directly in the **Admin Portal** (protected by a 6-digit Email OTP 12-hour session) or in the Supabase Table Editor.
+Manage projects, experiences, education, certificates, languages, skills, hobbies, profile avatar, and contact/social media links directly in the **Admin Portal** (protected by Supabase Email & Password authentication) or in the Supabase Table Editor.
 
 ---
 
@@ -83,16 +83,24 @@ DyPortfolio loads portfolio items, avatars, contact/social settings, and telemet
    6. [`./supabase/migrations/20261226_project_app_metadata.sql`](./supabase/migrations/20261226_project_app_metadata.sql) — adds project app icon, active status, and install URL columns.
    7. [`./supabase/migrations/20261226_contact_settings.sql`](./supabase/migrations/20261226_contact_settings.sql) — creates the singleton `public.contact_settings` table for emails, phone numbers, and social media links.
    8. [`./supabase/migrations/20261226_availability_banner.sql`](./supabase/migrations/20261226_availability_banner.sql) — adds dual Home status banner columns (`looking_for_*` and `commissions_*`) to `public.contact_settings`.
-   9. *(Optional Starter Data)* [`./supabase/seed.sql`](./supabase/seed.sql) — seeds initial records with valid UUIDs.
-3. Configure **Email OTP** in Supabase (**Authentication → Providers → Email**) so the Admin Portal can send 6-digit verification codes to your designated admin email.
+   9. [`./supabase/migrations/20261227_profile_titles_bio.sql`](./supabase/migrations/20261227_profile_titles_bio.sql) — adds configurable Home titles and bio fields to `public.contact_settings`.
+   10. [`./supabase/migrations/20261228_about_me_settings.sql`](./supabase/migrations/20261228_about_me_settings.sql) — adds About Me / Education configuration columns and table support.
+   11. [`./supabase/migrations/20261228_projects_commissions_tiers.sql`](./supabase/migrations/20261228_projects_commissions_tiers.sql) — adds project pinning and commission pricing tier settings.
+   12. [`./supabase/migrations/20261229_contact_most_active.sql`](./supabase/migrations/20261229_contact_most_active.sql) — adds Instagram, TikTok, Discord, and Mostly Active contact pin fields.
+   13. [`./supabase/migrations/20261229_projects_tags_and_education_meta.sql`](./supabase/migrations/20261229_projects_tags_and_education_meta.sql) — adds education icon/Maps columns, personal detail links, and tag normalization.
+   14. *(Optional Starter Data)* [`./supabase/seed.sql`](./supabase/seed.sql) — seeds initial records with valid UUIDs.
+3. Create your admin user in Supabase (**Authentication → Users → Add User**) with **Email & Password** matching `VITE_ADMIN_EMAIL` (and ensure **Email** provider is enabled under **Authentication → Providers → Email**).
 4. Copy your project URL and public Anon key, then create a `.env.local` file (or set environment variables on Vercel):
    ```env
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_ANON_KEY=your-anon-public-key
    VITE_ADMIN_EMAIL=your-admin-email@example.com
    VITE_PORTFOLIO_URL=https://your-portfolio.vercel.app/
+   # Optional: Explicit Admin Portal toggle ("true" | "false").
+   # Defaults to enabled on development/main/staging and stripped on VERCEL_GIT_COMMIT_REF=production.
+   VITE_ENABLE_ADMIN=
    ```
-5. Click the **Shield Icon** in the website footer to access the **Admin Portal**, verify via Email OTP, and configure your contact details, social links, and Home status banners under the **Contacts & Status** tab!
+5. Click the **Admin** shield button in the website footer to access the **Admin Portal**, sign in with your Supabase admin email and password, and configure your contact details, social links, and Home status banners!
 
 ---
 

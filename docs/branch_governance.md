@@ -80,6 +80,9 @@ Enforces that no PR can merge into protected branches without explicit owner sig
 2. **Development to Staging**:
    - Open promotion PR: `development` (or `personal-development`) → `staging`.
    - Confirm CI passes, approve, and merge.
-3. **Staging to Production / Main (Release)**:
-   - Run the mandatory Admin/Shield check & removal gate in [`./production_promotion_checklist.md`](./production_promotion_checklist.md) before opening the PR (`0` Admin/Shield matches in `dist/assets/*.js`).
-   - Open promotion PR: `staging` → `production` (or `main`), approve, and merge.
+3. **Template Release (`development` → `main`)**:
+   - Retains the generalized **Admin** button & `AdminModal` (`__ADMIN_ENABLED__` defaults to `true` on `development` and `main`) so open-source forkers get full Admin Portal functionality out of the box.
+   - Open release PR: `development` → `main` using title `release(v<major>.<production_updates>.<staging_updates>): promote generalized open-source template from development to main [DP-M6-F3]`, approve, and merge.
+4. **Personal Live Release (`staging` → `production`)**:
+   - Run the mandatory Admin/Shield check & removal gate in [`./production_promotion_checklist.md`](./production_promotion_checklist.md) before opening the PR (`0` Admin/Shield matches in `dist/assets/*.js` when `VERCEL_GIT_COMMIT_REF=production`).
+   - Open promotion PR: `staging` → `production`, approve, and merge.

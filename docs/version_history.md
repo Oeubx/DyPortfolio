@@ -5,25 +5,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
-## [Unreleased]
+## [v1.1.8] — 2026-12-30 (Generalized Open-Source Template Update)
 
 ### Added
-- **Dual Home Status Banners**: Independently toggleable `LOOKING FOR <OJT | INTERNSHIP | WORK>` and `COMMISSIONS <OPEN | LIMITED | WAITLIST>` banners on [`../src/pages/HomePage.tsx`](../src/pages/HomePage.tsx) with optional notes, custom contact hyperlinks (or Contact Footer fallback), and hide-when-unset behavior (`supabase/migrations/20261226_availability_banner.sql`).
-- **Supabase Contact & Social Settings**: Singleton `public.contact_settings` table (`supabase/migrations/20261226_contact_settings.sql`) with public-read / admin-write RLS, `resolvePersonalContact()` generalized fallback resolver, and Admin **Contacts & Status** manager.
+- **Compile-Time Production Admin Gate (`__ADMIN_ENABLED__`)**: Configured in [`../vite.config.ts`](../vite.config.ts) to keep the generalized **Admin** portal active on `development`, `main`, `staging`, and local dev while automatically tree-shaking it out of `VERCEL_GIT_COMMIT_REF=production` builds (overridable via `VITE_ENABLE_ADMIN`).
+- **Dual Home Status Banners & Availability Signboard**: Independently toggleable `LOOKING FOR <OJT | INTERNSHIP | WORK>` and `COMMISSIONS <OPEN | LIMITED | WAITLIST>` banners on [`../src/pages/HomePage.tsx`](../src/pages/HomePage.tsx) with commission pricing tiers, mouse-reactive signboard sway, optional notes, custom contact hyperlinks, and hide-when-unset behavior (`supabase/migrations/20261226_availability_banner.sql`, `20261228_projects_commissions_tiers.sql`).
+- **Supabase Contact, Social & Profile Settings**: Singleton `public.contact_settings` table (`20261226_contact_settings.sql`, `20261227_profile_titles_bio.sql`, `20261229_contact_most_active.sql`) with Instagram, TikTok, Discord, 3-pin Mostly Active contact badges, footer tooltips + clipboard copy, and generalized fallback defaults in [`../portfolio.config.ts`](../portfolio.config.ts).
 - **Full Admin Portal CRUD & Usability Suite**:
-  - Email OTP 12-hour Admin Portal gate replacing Google OAuth.
-  - Full CRUD managers for Projects (including app icon, active status, install URL, demo video), Experiences (with up to 3 pinned items), Certificates (edit mode, online Verification URL, editable tags, file replacement), Dual-Track Languages & Tiered Skills (edit mode + tier switching), Hobbies & Personal Highlights (edit mode), Profile Avatar (upload + remove/reset), and Telemetry (CSV export + clear all).
-  - Up/Down `display_order` reordering across Projects, Experiences, Certificates, Languages, Skills, and Hobbies.
+  - Supabase Email & Password Admin Portal authentication with unsaved-changes guard modal and portfolio sync pause/refresh controls.
+  - Full CRUD managers for Projects (app icon, active status, install URL, demo video, pinning, tags), Experiences (up to 3 pinned), Education (with school/location split, icons, and Maps links), Certificates (edit mode, online verification URL, editable tags, file replacement), Dual-Track Languages & Tiered Skills, Hobbies & Organization Links, Profile Avatar (upload + remove/reset), and Telemetry (CSV export + clear all).
+  - Up/Down `display_order` reordering across portfolio sections.
 - **Upgraded Dynamic Resume Engine**:
-  - Sectioned master toggles, left-preview layout, 1-page strict overflow guard with 1-click Auto-Fit, and auto multi-page mode.
+  - Sectioned master toggles, left-preview layout, proportional A4 scaling, 1-page strict overflow guard with 1-click Auto-Fit, and auto multi-page mode.
   - 4 professional resume designs (`classic-bw`, `navy-banner`, `slate-editorial`, `teal-minimal`), optional avatar rendering, client-side NLP role matcher, lazy-loaded `.docx` exporter, and env-driven `VITE_PORTFOLIO_URL` header link.
-- **UI & Navigation Redesign**:
-  - Unified 3-line hamburger Navbar with profile avatar and quick default CV download.
-  - Consolidated About Me hub (Certificates, Languages, Skills, Others), bottom-reveal collapsible Footer with contextual trigger pill, and mobile responsive refinements.
+- **UI, Footer & Navigation Redesign**:
+  - Unified desktop/mobile Navbar with profile avatar, quick default CV download, and mobile drawer overlay.
+  - Consolidated About Me hub (Certificates, Languages, Skills, Others), collapsible Footer with `v{__APP_VERSION__}` badge and generalized **Admin** trigger, and fixed inline favicon.
 
 ### Changed
-- Removed legacy local `starterData.json` offline fallbacks in favor of live Supabase queries with generalized contact/branding fallbacks in [`../portfolio.config.ts`](../portfolio.config.ts).
-- Standardized all documentation filenames under `docs/` to lowercase `snake_case`, added per-feature backlog markdowns across Modules 0–6, and generalized all documentation content.
+- Generalized all template defaults in [`../portfolio.config.ts`](../portfolio.config.ts), [`../public/data/starterData.json`](../public/data/starterData.json), [`../supabase/seed.sql`](../supabase/seed.sql), [`../src/components/common/Footer.tsx`](../src/components/common/Footer.tsx), and [`../.agents/implement.config.json`](../.agents/implement.config.json) for open-source distribution.
+- Standardized all documentation filenames under `docs/` to lowercase `snake_case`, aligned [`../README.md`](../README.md) with all 13 Supabase migrations and Email/Password auth, and documented `v<major>.<production_updates>.<staging_updates>` release versioning.
 
 ---
 
