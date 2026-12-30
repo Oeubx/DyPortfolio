@@ -1,5 +1,5 @@
 {
-  "base_branch_priority": ["personal-development", "development", "develop", "dev"],
+  "base_branch_priority": ["development", "develop", "dev"],
   "allowed_branch_prefixes": ["feature", "fix", "docs", "feat", "refactor", "chore"],
   "default_branch_prefixes": {
     "feature": "feature",
