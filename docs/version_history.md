@@ -1,29 +1,55 @@
 # DyPortfolio — Version History & Changelog
 
 All notable changes, milestones, and release specifications for **DyPortfolio** are documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), using `v<major>.<production_releases>.<staging_releases>`:
+
+- **`personal-development` / `development` → `staging`**: increments the staging counter (`v1.X.Y+1`).
+- **`staging` → `production` / `main`**: increments the production counter and **resets the staging counter to `0`** (`v1.X+1.0`).
+- **Major bump (`v2.0.0`)**: explicit user-directed releases only.
 
 ---
 
 ## [Unreleased]
 
+### Changed
+- Adopted the staging-reset release policy (`production_preserve_patch: false`) in [`.agents/git-delivery.config.json`](../.agents/git-delivery.config.json) and [`.agents/skills/github-pr/SKILL.md`](../.agents/skills/github-pr/SKILL.md), requiring all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, `docs/version_history.md`) to sync before promotion PRs.
+- Wired automatic `docs/version_history.md` (`## [Unreleased]`) maintenance into `/implement` ([`.agents/skills/implement/SKILL.md`](../.agents/skills/implement/SKILL.md)) and added an always-on workspace reminder rule at [`.agents/rules/version-control.md`](../.agents/rules/version-control.md).
+- Reconciled `package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md` to `v1.2.0`.
+
+---
+
+## [v1.2.0] — 2026-12-30 (Production Release #2)
+
+> **Note:** Originally promoted under legacy PR title `v1.2.9` (from staging `v1.1.9`) prior to adopting the staging-reset policy on production releases. Reconciled to **`v1.2.0`** so the next staging promotion starts at `v1.2.1`.
+
 ### Added
-- **Dual Home Status Banners**: Independently toggleable `LOOKING FOR <OJT | INTERNSHIP | WORK>` and `COMMISSIONS <OPEN | LIMITED | WAITLIST>` banners on [`../src/pages/HomePage.tsx`](../src/pages/HomePage.tsx) with optional notes, custom contact hyperlinks (or Contact Footer fallback), and hide-when-unset behavior (`supabase/migrations/20261226_availability_banner.sql`).
-- **Supabase Contact & Social Settings**: Singleton `public.contact_settings` table (`supabase/migrations/20261226_contact_settings.sql`) with public-read / admin-write RLS, `resolvePersonalContact()` generalized fallback resolver, and Admin **Contacts & Status** manager.
+- **Personal SEO & OpenGraph Metadata**: Replaced generic DyPortfolio metadata with personal portfolio meta tags and OG card injection via [`../vite.config.ts`](../vite.config.ts) and [`../index.html`](../index.html).
+- **Empty-CV Export Guard & Resume Education Section**: Added guard preventing empty PDF/DOCX exports, integrated the Education section into the Dynamic Resume Engine, and wired a dynamic profile avatar favicon.
+
+---
+
+## [v1.1.0] — 2026-12-30 (Production Release #1)
+
+> **Note:** Originally promoted under legacy PR titles `v1.1.7` / `v1.1.8` across staging promotions `v1.0.0`–`v1.0.8` prior to adopting the staging-reset policy.
+
+### Added
+- **Compile-Time Production Admin Gate (`__ADMIN_ENABLED__`)**: Configured in [`../vite.config.ts`](../vite.config.ts) to keep the Admin Portal active on `staging` and local dev while automatically tree-shaking `AdminModal`, Footer Shield trigger, and client-side admin writes out of `VERCEL_GIT_COMMIT_REF=production` builds, enforced by [`./production_promotion_checklist.md`](./production_promotion_checklist.md).
+- **Dual Home Status Banners & Availability Signboard**: Independently toggleable `LOOKING FOR <OJT | INTERNSHIP | WORK>` and `COMMISSIONS <OPEN | LIMITED | WAITLIST>` banners on [`../src/pages/HomePage.tsx`](../src/pages/HomePage.tsx) with commission pricing tiers, mouse-reactive signboard sway, optional notes, custom contact hyperlinks, and hide-when-unset behavior (`supabase/migrations/20261226_availability_banner.sql`, `20261228_projects_commissions_tiers.sql`).
+- **Supabase Contact, Social & Profile Settings**: Singleton `public.contact_settings` table (`20261226_contact_settings.sql`, `20261227_profile_titles_bio.sql`, `20261229_contact_most_active.sql`) with Instagram, TikTok, Discord, 3-pin **Mostly Active** contact badges, footer tooltips, clipboard copy, and generalized fallbacks in [`../portfolio.config.ts`](../portfolio.config.ts).
 - **Full Admin Portal CRUD & Usability Suite**:
-  - Email OTP 12-hour Admin Portal gate replacing Google OAuth.
-  - Full CRUD managers for Projects (including app icon, active status, install URL, demo video), Experiences (with up to 3 pinned items), Certificates (edit mode, online Verification URL, editable tags, file replacement), Dual-Track Languages & Tiered Skills (edit mode + tier switching), Hobbies & Personal Highlights (edit mode), Profile Avatar (upload + remove/reset), and Telemetry (CSV export + clear all).
-  - Up/Down `display_order` reordering across Projects, Experiences, Certificates, Languages, Skills, and Hobbies.
+  - Supabase Email & Password Admin Portal authentication with unsaved-changes guard modal and portfolio sync pause/refresh controls.
+  - Full CRUD managers for Projects (app icon, active status, install URL, demo video, pinning, tags), Experiences (up to 3 pinned), Education (school/location split, icons, Google Maps links), Certificates (edit mode, online verification URL, editable tags, file replacement), Dual-Track Languages & Tiered Skills, Hobbies & Organization Links, Profile Avatar (upload + remove/reset), and Telemetry (CSV export + clear all).
+  - Up/Down `display_order` reordering across portfolio sections.
 - **Upgraded Dynamic Resume Engine**:
-  - Sectioned master toggles, left-preview layout, 1-page strict overflow guard with 1-click Auto-Fit, and auto multi-page mode.
+  - Sectioned master toggles, left-preview layout, proportional A4 scaling, 1-page strict overflow guard with 1-click Auto-Fit, and auto multi-page mode.
   - 4 professional resume designs (`classic-bw`, `navy-banner`, `slate-editorial`, `teal-minimal`), optional avatar rendering, client-side NLP role matcher, lazy-loaded `.docx` exporter, and env-driven `VITE_PORTFOLIO_URL` header link.
-- **UI & Navigation Redesign**:
-  - Unified 3-line hamburger Navbar with profile avatar and quick default CV download.
-  - Consolidated About Me hub (Certificates, Languages, Skills, Others), bottom-reveal collapsible Footer with contextual trigger pill, and mobile responsive refinements.
+- **UI, Footer & Navigation Redesign**:
+  - Unified desktop/mobile Navbar with profile avatar, quick default CV download, mobile drawer overlay, and quick-jump links.
+  - Consolidated About Me hub (Certificates, Languages, Skills, Others), collapsible Footer with `v{__APP_VERSION__}` badge, collapsible project/language/skill filters, and responsive UI audit fixes.
 
 ### Changed
-- Removed legacy local `starterData.json` offline fallbacks in favor of live Supabase queries with generalized contact/branding fallbacks in [`../portfolio.config.ts`](../portfolio.config.ts).
-- Standardized all documentation filenames under `docs/` to lowercase `snake_case`, added per-feature backlog markdowns across Modules 0–6, and generalized all documentation content.
+- Removed legacy local `starterData.json` offline fallbacks on the personal deployment track in favor of live Supabase queries with generalized fallbacks in [`../portfolio.config.ts`](../portfolio.config.ts).
+- Standardized all documentation filenames under `docs/` to lowercase `snake_case`, added per-feature backlog markdowns across Modules 0–6, and replaced broken favicon assets.
 
 ---
 

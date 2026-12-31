@@ -43,25 +43,32 @@ Do not block. Print a compact 1-line status banner and proceed:
 3. **Release: `staging` -> `production` / `main` / `master`** *(when `gitflow-3tier`)*:
    - Prefer `production` when promoting personal live releases (per `docs/branch_governance.md`), or `main` / `master` for template releases.
    - Verify `<remote>/<base>..<remote>/staging` is non-empty and check for existing open PRs first.
-   - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<minor+1>.<patch>` on every promotion into `production`, preserving the staging patch count).
+   - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<minor+1>.0` on every promotion into `production`, resetting the staging patch count to `0`).
+   - **Mandatory Pre-Promotion Version Sync Gate:** Before opening any `-> staging` or `-> production` PR, sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, `docs/version_history.md`) to the target release version on the source branch so Vite's `__APP_VERSION__` in the Footer matches the promoted release.
    - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/production_promotion_checklist.md`](../../../docs/production_promotion_checklist.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
 
 ---
 
 ## Release Promotion Versioning
 
-All promotion PR titles (`personal-development` / `development` -> `staging`, and `staging` -> `production` / `main` / `master`) MUST include a semantic version tag (`v<major>.<production_count>.<staging_count>`):
+All promotion PR titles (`personal-development` / `development` -> `staging`, and `staging` -> `production` / `main` / `master`) MUST include a semantic version tag (`v<major>.<production_releases>.<staging_releases>`):
 
 - **Title Format:** `chore(release): v<major>.<minor>.<patch> — <concise promotion summary>`
   - Example (initial staging): `chore(release): v1.0.0 — promoted personal-development to staging`
-  - Example (subsequent staging): `chore(release): v1.0.7 — promoted personal-development to staging`
-  - Example (production release): `chore(release): v1.1.7 — promoted staging to production`
-- **Increment Rules (`1.<production_releases>.<staging_releases>`):**
+  - Example (subsequent staging): `chore(release): v1.2.1 — promoted personal-development to staging`
+  - Example (production release): `chore(release): v1.2.0 — promoted staging to production`
+- **Increment Rules (`v<major>.<production_releases>.<staging_releases>`):**
   1. **Initial Staging Promotion:** Starts at `v1.0.0`.
-  2. **`personal-development` (or `development`) -> `staging`:** Bump **patch** (`v<major>.<minor>.<patch+1>`, i.e., `v1.n.+n`).
-  3. **`staging` -> `production` (or `main`/`master`):** Bump **minor** and **preserve patch** (`v<major>.<minor+1>.<patch>`, e.g., `v1.0.7` -> `v1.1.7`).
-  4. **Major Version Bump (`v<major+1>.0.0`, e.g., `v1.1.7` -> `v2.0.0`):** **User-directed only.** Never auto-bump the major version; wait for the user to explicitly indicate a major bump.
-- **State Tracking:** Read the latest version from `.agents/git-delivery.config.json` (`release_versioning.current_version`) and/or the latest merged promotion PR title, and update `release_versioning.current_version` whenever a promotion version is finalized.
+  2. **`personal-development` (or `development`) -> `staging`:** Bump **patch** (`v<major>.<minor>.<patch+1>`, e.g., `v1.2.0` -> `v1.2.1`).
+  3. **`staging` -> `production` (or `main`/`master`):** Bump **minor** and **reset patch to `0`** (`v<major>.<minor+1>.0`, e.g., `v1.1.1` -> `v1.2.0`). The next promotion into `staging` then starts at `v<major>.<minor+1>.1` (`v1.2.1`).
+  4. **Major Version Bump (`v<major+1>.0.0`, e.g., `v1.2.0` -> `v2.0.0`):** **User-directed only.** Never auto-bump the major version; wait for the user to explicitly indicate a major bump.
+- **Mandatory Pre-Promotion Version Sync Gate:**
+  - Never open a promotion PR with a release version only in the PR title. Before opening any `-> staging` or `-> production` promotion PR, ensure the source branch has synced all 4 files listed in `.agents/git-delivery.config.json` (`release_versioning.version_sync_files`):
+    1. `package.json` (`"version": "<major>.<minor>.<patch>"`)
+    2. `package-lock.json` (root `"version"` and `packages[""].version`)
+    3. `.agents/git-delivery.config.json` (`release_versioning.current_version: "v<major>.<minor>.<patch>"`)
+    4. `docs/version_history.md` (promote `## [Unreleased]` entries into `## [v<major>.<minor>.<patch>] — YYYY-MM-DD`, leaving a fresh empty `## [Unreleased]` heading at the top)
+  - Verify `package.json` version matches the PR title version so Vite's `__APP_VERSION__` renders the exact promoted version in `Footer.tsx` on both `staging` and `production`.
 
 ---
 
