@@ -73,13 +73,21 @@ Enforces that no PR can merge into protected branches without explicit owner sig
 
 ## 4. Promotion Flow Checklist
 
+> **Versioning Scheme (`v<major>.<production_releases>.<staging_releases>`):**
+> - Every `development` / `personal-development` → `staging` promotion bumps the staging counter (`v1.X.Y+1`).
+> - Every `staging` → `production` / `main` promotion bumps the production counter and **resets the staging counter to `0`** (`v1.X+1.0`), so the next staging promotion starts at `v1.X+1.1`.
+> - Major bumps (`v2.0.0`) are explicit user-directed releases only.
+
 1. **Feature to Development**:
    - Run local validation: `npm run type-check` and `npm run build`.
+   - Record notable changes under `## [Unreleased]` in [`./version_history.md`](./version_history.md) (handled automatically by `/implement`).
    - Open PR: `feature/...` → `development` (or `personal-development`).
    - Review CI results and merge.
 2. **Development to Staging**:
+   - Sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md`) to the target staging version (`v1.X.Y+1`) before opening the PR so `__APP_VERSION__` in the Footer matches.
    - Open promotion PR: `development` (or `personal-development`) → `staging`.
    - Confirm CI passes, approve, and merge.
 3. **Staging to Production / Main (Release)**:
    - Run the mandatory Admin/Shield check & removal gate in [`./production_promotion_checklist.md`](./production_promotion_checklist.md) before opening the PR (`0` Admin/Shield matches in `dist/assets/*.js`).
+   - Sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md`) to the target production version (`v1.X+1.0`) so the live production Footer displays the exact promoted version.
    - Open promotion PR: `staging` → `production` (or `main`), approve, and merge.
