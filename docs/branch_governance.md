@@ -87,7 +87,10 @@ Enforces that no PR can merge into protected branches without explicit owner sig
    - Sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md`) to the target staging version (`v1.X.Y+1`) before opening the PR so `__APP_VERSION__` in the Footer matches.
    - Open promotion PR: `development` (or `personal-development`) → `staging`.
    - Confirm CI passes, approve, and merge.
-3. **Staging to Production / Main (Release)**:
-   - Run the mandatory Admin/Shield check & removal gate in [`./production_promotion_checklist.md`](./production_promotion_checklist.md) before opening the PR (`0` Admin/Shield matches in `dist/assets/*.js`).
+3. **Template Release (`development` → `main`)**:
+   - Retains the generalized **Admin** button & `AdminModal` (`__ADMIN_ENABLED__` defaults to `true` on `development` and `main`) so open-source forkers get full Admin Portal functionality out of the box.
+   - Open release PR: `development` → `main` using title `release(v<major>.<production_releases>.<staging_releases>): promote generalized open-source template from development to main [DP-M6-F3]`, approve, and merge.
+4. **Personal Live Release (`staging` → `production`)**:
+   - Run the mandatory Admin/Shield check & removal gate in [`./production_promotion_checklist.md`](./production_promotion_checklist.md) before opening the PR (`0` Admin/Shield matches in `dist/assets/*.js` when `VERCEL_GIT_COMMIT_REF=production`).
    - Sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md`) to the target production version (`v1.X+1.0`) so the live production Footer displays the exact promoted version.
-   - Open promotion PR: `staging` → `production` (or `main`), approve, and merge.
+   - Open promotion PR: `staging` → `production`, approve, and merge.

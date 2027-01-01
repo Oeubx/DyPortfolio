@@ -10,7 +10,7 @@ DyPortfolio separates live content management from the public live site across t
 
 | Environment / Branch | Admin UI & Shield Button | Allowed Operations |
 | :--- | :---: | :--- |
-| **`staging`** | **Enabled** (`Staging • Admin` Shield button + `AdminModal`) | Full Email OTP (12h) Admin CRUD (Projects, Experiences, Certificates, Languages & Skills, Hobbies, Contacts & Status, Avatar, Telemetry) + Public Read |
+| **`staging`** | **Enabled** (`Admin` Shield button + `AdminModal`) | Full Supabase Email & Password Admin CRUD (Projects, Experiences, Education, Certificates, Languages & Skills, Hobbies & Games, Contacts & Status, Avatar, Telemetry) + Public Read |
 | **`production`** | **Removed / Stripped** (`0` Shield button, `0` Admin JS in bundle) | Public Read + Public Resume PDF/DOCX Download & Optional Post-Download Telemetry (`log_resume_download` / `update_download_lead`) **only** |
 
 ---
@@ -23,12 +23,12 @@ When preparing a `staging` → `production` promotion PR:
 Inspect the diff/branch to check whether:
 - [`../src/components/common/Footer.tsx`](../src/components/common/Footer.tsx) still renders the `Staging • Admin` / Shield button on `production`.
 - [`../src/App.tsx`](../src/App.tsx) still imports/renders `AdminModal` or passes `onOpenAdmin` on `production`.
-- [`../src/context/AuthContext.tsx`](../src/context/AuthContext.tsx) and [`../src/lib/supabaseClient.ts`](../src/lib/supabaseClient.ts) still expose admin OTP sign-in or write operations on `production`.
+- [`../src/context/AuthContext.tsx`](../src/context/AuthContext.tsx) and [`../src/lib/supabaseClient.ts`](../src/lib/supabaseClient.ts) still expose admin sign-in or write operations on `production`.
 
 ### Step 2: Strip Admin Code Before Promotion
 If Admin UI or the Shield button is still active for `production`:
 1. **Do NOT open the `staging` → `production` PR yet.**
-2. Remove or compile-time gate the Footer Shield trigger, `AdminModal` render, admin OTP handlers, and client-side admin write methods so `staging` keeps Admin while `production` strips it cleanly.
+2. Remove or compile-time gate (`__ADMIN_ENABLED__` in `vite.config.ts`) the Footer Shield trigger, `AdminModal` render, admin sign-in handlers, and client-side admin write methods so `staging` keeps Admin while `production` strips it cleanly.
 3. Keep all **public reads** (`getResumeItems`, `getLanguages`, `getSkillItems`, `getCertificates`, `getPersonalDetails`, `getContactSettings`, `getProfileAvatarUrl`) and **public download telemetry** (`logDownload`, `updateDownloadLead`) intact.
 
 ### Step 3: Run the Production Build Audit (PowerShell)
@@ -39,7 +39,7 @@ $env:VERCEL_GIT_COMMIT_REF = "production"
 $env:VITE_ENABLE_ADMIN = ""
 npm run type-check
 if ($LASTEXITCODE -eq 0) { npm run build }
-Select-String -Path "dist\assets\*.js" -Pattern "Admin Management Portal|Staging • Admin|Open Staging Admin Management Portal"
+Select-String -Path "dist\assets\*.js" -Pattern "Admin Management Portal|Staging • Admin|Open Staging Admin Management Portal|Open Admin Management Portal"
 ```
 
 - **PASS criteria:** `npm run type-check` and `npm run build` exit `0`, and `Select-String` returns **0 matches**.
