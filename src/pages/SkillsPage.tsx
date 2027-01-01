@@ -5,6 +5,8 @@ import { PROFICIENCY_TIER_META, ProficiencyTier, SkillItem } from '../types';
 interface SkillsPageProps {
   skills: SkillItem[];
   embedded?: boolean;
+  compact?: boolean;
+  showNotes?: boolean;
 }
 
 type TierFilter = 'all' | ProficiencyTier;
@@ -31,6 +33,8 @@ const SkillTierMeter: React.FC<{ tier: ProficiencyTier; experienceDuration?: str
 export const SkillsPage: React.FC<SkillsPageProps> = ({
   skills,
   embedded = false,
+  compact = false,
+  showNotes = true,
 }) => {
   const [selectedTier, setSelectedTier] = useState<TierFilter>('all');
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
@@ -210,7 +214,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
             No skills match the selected proficiency tier.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className={`grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'} gap-6`}>
             {groupedByCategory.map(({ category, items }) => (
               <div
                 key={category}
@@ -230,7 +234,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
                         <div className="font-semibold text-sm text-fg-primary truncate">
                           {item.name}
                         </div>
-                        {item.note && (
+                        {showNotes && item.note && (
                           <div className="text-[11px] text-fg-muted">
                             {item.note}
                           </div>
@@ -252,7 +256,12 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({
 
   if (embedded) {
     return (
-      <div id="skills" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
+      <div
+        id="skills"
+        className={
+          compact ? 'scroll-mt-16' : 'pt-12 mt-12 border-t border-border-default scroll-mt-16'
+        }
+      >
         {innerContent}
       </div>
     );

@@ -14,7 +14,14 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import { AppStatus, DEFAULT_PROJECT_TAGS, ProjectItem, ProjectOrigin } from '../types';
+import {
+  AppStatus,
+  DEFAULT_PROJECT_TAGS,
+  PROJECT_BUILD_MODE_META,
+  ProjectBuildMode,
+  ProjectItem,
+  ProjectOrigin,
+} from '../types';
 import { normalizeProjectTags } from '../lib/adminValidation';
 
 interface ProjectsPageProps {
@@ -22,6 +29,7 @@ interface ProjectsPageProps {
 }
 
 type OriginFilter = 'all' | ProjectOrigin;
+type BuildModeFilter = 'all' | ProjectBuildMode;
 
 const ORIGIN_LABELS: Record<ProjectOrigin, string> = {
   commissioned: 'Commissioned',
@@ -134,6 +142,7 @@ const TooltipWrap: React.FC<{
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const [selectedOrigin, setSelectedOrigin] = useState<OriginFilter>('all');
+  const [selectedBuildMode, setSelectedBuildMode] = useState<BuildModeFilter>('all');
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [showAllTagFilters, setShowAllTagFilters] = useState<boolean>(false);
@@ -141,7 +150,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
   const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
 
   const activeFilterCount =
-    (selectedOrigin !== 'all' ? 1 : 0) + (selectedTag !== 'all' ? 1 : 0);
+    (selectedOrigin !== 'all' ? 1 : 0) +
+    (selectedBuildMode !== 'all' ? 1 : 0) +
+    (selectedTag !== 'all' ? 1 : 0);
 
   const toggleProjectTags = (id: string) => {
     setExpandedTagProjectIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -176,9 +187,25 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     return projects.filter((p) => (p.origin ?? 'personal') === selectedOrigin);
   }, [projects, selectedOrigin]);
 
+  const buildModeCounts = useMemo(() => {
+    const manual = originFiltered.filter((p) => (p.buildMode ?? 'manual') === 'manual').length;
+    const aiAssisted = originFiltered.filter((p) => (p.buildMode ?? 'manual') === 'ai_assisted').length;
+    return {
+      all: originFiltered.length,
+      manual,
+      aiAssisted,
+    };
+  }, [originFiltered]);
+
+  // Tier 1.5: Filter by build mode (Manual vs AI-Assisted)
+  const buildModeFiltered = useMemo(() => {
+    if (selectedBuildMode === 'all') return originFiltered;
+    return originFiltered.filter((p) => (p.buildMode ?? 'manual') === selectedBuildMode);
+  }, [originFiltered, selectedBuildMode]);
+
   // Tier 2: Derive normalized, deduplicated tags partitioned into primary presets + extra tags
   const { primaryTags, extraTags } = useMemo(() => {
-    const allUnique = normalizeProjectTags(originFiltered.flatMap((p) => p.tags));
+    const allUnique = normalizeProjectTags(buildModeFiltered.flatMap((p) => p.tags));
     const lowerMap = new Map<string, string>(allUnique.map((t) => [t.toLowerCase(), t]));
     const primary: string[] = ['all'];
     const usedLower = new Set<string>();
@@ -200,7 +227,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     }
 
     return { primaryTags: primary, extraTags: extras };
-  }, [originFiltered]);
+  }, [buildModeFiltered]);
 
   const handleOriginChange = (origin: OriginFilter) => {
     setSelectedOrigin(origin);
@@ -208,20 +235,38 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
       origin === 'all'
         ? projects
         : projects.filter((p) => (p.origin ?? 'personal') === origin);
+    const nextBuildProjects =
+      selectedBuildMode === 'all'
+        ? nextOriginProjects
+        : nextOriginProjects.filter((p) => (p.buildMode ?? 'manual') === selectedBuildMode);
     const nextTags = new Set(
-      normalizeProjectTags(nextOriginProjects.flatMap((p) => p.tags)).map((t) => t.toLowerCase())
+      normalizeProjectTags(nextBuildProjects.flatMap((p) => p.tags)).map((t) => t.toLowerCase())
     );
     if (selectedTag !== 'all' && !nextTags.has(selectedTag.toLowerCase())) {
       setSelectedTag('all');
     }
   };
 
-  // Tier 2 filter applied on top of Tier 1, keeping pinned projects first
+  const handleBuildModeChange = (mode: BuildModeFilter) => {
+    setSelectedBuildMode(mode);
+    const nextBuildProjects =
+      mode === 'all'
+        ? originFiltered
+        : originFiltered.filter((p) => (p.buildMode ?? 'manual') === mode);
+    const nextTags = new Set(
+      normalizeProjectTags(nextBuildProjects.flatMap((p) => p.tags)).map((t) => t.toLowerCase())
+    );
+    if (selectedTag !== 'all' && !nextTags.has(selectedTag.toLowerCase())) {
+      setSelectedTag('all');
+    }
+  };
+
+  // Tier 2 filter applied on top of Tier 1 & Build Mode, keeping pinned projects first
   const filteredProjects = useMemo(() => {
     const base =
       selectedTag === 'all'
-        ? originFiltered
-        : originFiltered.filter((p) =>
+        ? buildModeFiltered
+        : buildModeFiltered.filter((p) =>
             normalizeProjectTags(p.tags).some(
               (t) => t.toLowerCase() === selectedTag.toLowerCase()
             )
@@ -229,13 +274,23 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
     return [...base].sort(
       (a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))
     );
-  }, [originFiltered, selectedTag]);
+  }, [buildModeFiltered, selectedTag]);
 
   const tierOneOptions: Array<{ id: OriginFilter; label: string; count: number }> = [
     { id: 'all', label: 'All', count: originCounts.all },
     { id: 'commissioned', label: 'Commissioned', count: originCounts.commissioned },
     { id: 'personal', label: 'Personally Made', count: originCounts.personal },
     { id: 'co_developer', label: 'Co-developer', count: originCounts.coDeveloper },
+  ];
+
+  const buildModeOptions: Array<{ id: BuildModeFilter; label: string; count: number }> = [
+    { id: 'all', label: 'All Builds', count: buildModeCounts.all },
+    { id: 'manual', label: PROJECT_BUILD_MODE_META.manual.label, count: buildModeCounts.manual },
+    {
+      id: 'ai_assisted',
+      label: PROJECT_BUILD_MODE_META.ai_assisted.label,
+      count: buildModeCounts.aiAssisted,
+    },
   ];
 
   const resolvedDemo = activeDemoProject?.demoVideoUrl
@@ -273,6 +328,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                   type="button"
                   onClick={() => {
                     setSelectedOrigin('all');
+                    setSelectedBuildMode('all');
                     setSelectedTag('all');
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border-default text-xs font-medium text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition"
@@ -351,6 +407,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     type="button"
                     onClick={() => {
                       setSelectedOrigin('all');
+                      setSelectedBuildMode('all');
                       setSelectedTag('all');
                     }}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary transition"
@@ -359,6 +416,41 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                     <span>Clear filters</span>
                   </button>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                  Build:
+                </span>
+                <div
+                  className="inline-flex flex-wrap items-center p-1 rounded-xl border border-border-default bg-bg-primary gap-1"
+                  role="tablist"
+                  aria-label="Filter projects by build mode"
+                >
+                  {buildModeOptions.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedBuildMode === option.id}
+                      onClick={() => handleBuildModeChange(option.id)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                        selectedBuildMode === option.id
+                          ? 'bg-accent-bg text-accent-fg shadow-sm'
+                          : 'text-fg-secondary hover:text-fg-primary'
+                      }`}
+                    >
+                      <span>{option.label}</span>
+                      <span
+                        className={`text-[10px] font-mono ${
+                          selectedBuildMode === option.id ? 'opacity-75' : 'text-fg-muted'
+                        }`}
+                      >
+                        ({option.count})
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {(primaryTags.length > 1 || extraTags.length > 0) && (
@@ -412,6 +504,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredProjects.map((project) => {
               const origin: ProjectOrigin = project.origin ?? 'personal';
+              const buildMode: ProjectBuildMode = project.buildMode ?? 'manual';
               const isSkill = isSkillProject(project.tags);
               const appStatus: AppStatus = project.appStatus ?? 'active';
               const isInactive = !isSkill && appStatus === 'inactive';
@@ -468,6 +561,15 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ projects }) => {
                               }`}
                             >
                               {ORIGIN_LABELS[origin]}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                                buildMode === 'ai_assisted'
+                                  ? 'border-dashed border-border-strong bg-bg-surface text-fg-primary'
+                                  : 'border-border-default bg-bg-primary text-fg-secondary'
+                              }`}
+                            >
+                              {PROJECT_BUILD_MODE_META[buildMode].label}
                             </span>
                             {project.role && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border border-border-default bg-bg-primary text-fg-secondary">

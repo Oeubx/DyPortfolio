@@ -51,6 +51,8 @@ export type ResumeDesignTemplate =
 
 export type ResumeExportFormat = 'pdf' | 'docx';
 
+export type ResumeProjectsLayout = 'two-col' | 'hybrid' | 'one-col';
+
 export interface ExperienceItem {
   id: string;
   title: string;
@@ -115,6 +117,36 @@ export interface EducationItem {
 
 export type ProjectOrigin = 'commissioned' | 'personal' | 'co_developer';
 
+export type ProjectBuildMode = 'manual' | 'ai_assisted';
+
+export const PROJECT_BUILD_MODE_META: Record<
+  ProjectBuildMode,
+  { label: string }
+> = {
+  manual: { label: 'Manual' },
+  ai_assisted: { label: 'AI-Assisted' },
+};
+
+export type AboutSectionKey =
+  | 'education'
+  | 'skills'
+  | 'languages'
+  | 'certificates'
+  | 'hobbies'
+  | 'others';
+
+export const ABOUT_SECTION_OPTIONS: Array<{
+  key: AboutSectionKey;
+  label: string;
+}> = [
+  { key: 'skills', label: 'Skills' },
+  { key: 'education', label: 'Education' },
+  { key: 'languages', label: 'Languages' },
+  { key: 'certificates', label: 'Certificates' },
+  { key: 'hobbies', label: 'Hobbies & Games' },
+  { key: 'others', label: 'Others (Highlights & Orgs)' },
+];
+
 export type AppStatus = 'active' | 'inactive';
 
 export interface ProjectItem {
@@ -125,6 +157,7 @@ export interface ProjectItem {
   iconUrl?: string;
   appStatus?: AppStatus;
   origin: ProjectOrigin;
+  buildMode?: ProjectBuildMode;
   role?: string;
   clientOrContext?: string;
   techStack: string[];
@@ -207,10 +240,13 @@ export interface CertificateItem {
 
 export interface PersonalDetailItem {
   id: string;
-  category: 'language' | 'hobby' | 'interest' | 'custom';
+  category: 'language' | 'hobby' | 'interest' | 'custom' | 'game';
   label: string;
   proficiency?: string;
   linkUrl?: string;
+  gameRank?: string;
+  gameId?: string;
+  description?: string;
   isVisible: boolean;
 }
 
@@ -258,6 +294,12 @@ export interface ContactSettings {
   aboutBio?: string;
   aboutLocation?: string;
   aboutAvailability?: string;
+  aboutPairedEnabled?: boolean;
+  aboutPairedLeft?: AboutSectionKey;
+  aboutPairedRight?: AboutSectionKey;
+  aboutShowSkillNotes?: boolean;
+  aboutShowEducationAddress?: boolean;
+  aboutShowEducationBullets?: boolean;
   emailProfessional?: string;
   emailPersonal?: string;
   phonePrimary?: string;

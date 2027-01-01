@@ -3,12 +3,14 @@ import { FileText, Sparkles } from 'lucide-react';
 import {
   CertificateItem,
   ContactSettings,
+  EducationItem,
   ExperienceItem,
   PersonalDetailItem,
   ProjectItem,
   ResumeDesignTemplate,
   ResumeExportFormat,
   ResumePageMode,
+  ResumeProjectsLayout,
   SkillCategory,
 } from '../types';
 import { ResumeDataPayload } from '../components/resume/ResumePDF';
@@ -19,6 +21,7 @@ interface DynamicResumePageProps {
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   skills: SkillCategory[];
+  education: EducationItem[];
   certificates: CertificateItem[];
   personalDetails: PersonalDetailItem[];
   contactSettings?: ContactSettings | null;
@@ -30,6 +33,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   experiences,
   projects,
   skills,
+  education,
   certificates,
   personalDetails,
   contactSettings,
@@ -39,6 +43,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   const [density, setDensity] = useState<'compact' | 'standard' | 'relaxed'>('standard');
   const [pageMode, setPageMode] = useState<ResumePageMode>('one-page');
   const [designTemplate, setDesignTemplate] = useState<ResumeDesignTemplate>('classic-bw');
+  const [projectsLayout, setProjectsLayout] = useState<ResumeProjectsLayout>('two-col');
+  const [pairSkillsWithEducation, setPairSkillsWithEducation] = useState<boolean>(true);
   const [includeAvatar, setIncludeAvatar] = useState<boolean>(true);
   const [exportFormat, setExportFormat] = useState<ResumeExportFormat>('pdf');
   const [previewMetrics, setPreviewMetrics] = useState<ResumePreviewMetrics>({
@@ -50,6 +56,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
     experiences,
     projects,
     skills,
+    education,
     certificates,
     personalDetails,
   }));
@@ -59,10 +66,11 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
       experiences,
       projects,
       skills,
+      education,
       certificates,
       personalDetails,
     });
-  }, [experiences, projects, skills, certificates, personalDetails]);
+  }, [experiences, projects, skills, education, certificates, personalDetails]);
 
   return (
     <section id="resume" className="py-20 bg-bg-surface/30 scroll-mt-16">
@@ -105,6 +113,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               density={density}
               pageMode={pageMode}
               designTemplate={designTemplate}
+              projectsLayout={projectsLayout}
+              pairSkillsWithEducation={pairSkillsWithEducation}
               avatarUrl={includeAvatar ? avatarUrl : null}
               contactSettings={contactSettings}
               onMetricsChange={setPreviewMetrics}
@@ -117,6 +127,7 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               initialExperiences={experiences}
               initialProjects={projects}
               initialSkills={skills}
+              initialEducation={education}
               initialCertificates={certificates}
               initialPersonalDetails={personalDetails}
               contactSettings={contactSettings}
@@ -129,6 +140,10 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               onPageModeChange={setPageMode}
               designTemplate={designTemplate}
               onDesignTemplateChange={setDesignTemplate}
+              projectsLayout={projectsLayout}
+              onProjectsLayoutChange={setProjectsLayout}
+              pairSkillsWithEducation={pairSkillsWithEducation}
+              onPairSkillsWithEducationChange={setPairSkillsWithEducation}
               exportFormat={exportFormat}
               onExportFormatChange={setExportFormat}
               previewMetrics={previewMetrics}

@@ -35,6 +35,7 @@ implement active | Base: development (pull: ON) | Dirty policy: ask | CI mirror:
 
 - **Branch:** `<prefix>/<slug>` *(branched off synced `<base>`)*
 - **Git State:** `<N>` files modified, `<M>` new files untracked — **0 staged, 0 committed**
+- **Version History:** Updated `docs/version_history.md` under `## [Unreleased]` *(or Skipped — <reason>)*
 
 #### 1. Changes Summary
 | Component / Area | File | Action | Summary of Changes |

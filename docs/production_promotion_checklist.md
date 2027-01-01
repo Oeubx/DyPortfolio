@@ -10,7 +10,7 @@ DyPortfolio separates live content management from the public live site across t
 
 | Environment / Branch | Admin UI & Shield Button | Allowed Operations |
 | :--- | :---: | :--- |
-| **`staging`** | **Enabled** (`Admin` Shield button + `AdminModal`) | Full Supabase Email & Password Admin CRUD (Projects, Experiences, Education, Certificates, Languages & Skills, Hobbies, Contacts & Status, Avatar, Telemetry) + Public Read |
+| **`staging`** | **Enabled** (`Admin` Shield button + `AdminModal`) | Full Supabase Email & Password Admin CRUD (Projects, Experiences, Education, Certificates, Languages & Skills, Hobbies & Games, Contacts & Status, Avatar, Telemetry) + Public Read |
 | **`production`** | **Removed / Stripped** (`0` Shield button, `0` Admin JS in bundle) | Public Read + Public Resume PDF/DOCX Download & Optional Post-Download Telemetry (`log_resume_download` / `update_download_lead`) **only** |
 
 ---
