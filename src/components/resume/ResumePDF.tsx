@@ -9,6 +9,7 @@ import {
   ProjectItem,
   ResumeDesignTemplate,
   ResumePageMode,
+  ResumeProjectsLayout,
   SkillCategory,
 } from '../../types';
 import { resolvePersonalContact } from '../../lib/contactSettings';
@@ -217,9 +218,65 @@ const styles = StyleSheet.create({
     right: 28,
     color: '#6B7280',
   },
+  twoColRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 4,
+  },
+  twoColCell: {
+    width: '48.5%',
+  },
+  projectSummary: {
+    fontSize: 8.1,
+    color: '#4B5563',
+    lineHeight: 1.24,
+    marginTop: 1.5,
+  },
+  projectMetaInline: {
+    fontSize: 7.6,
+    color: '#6B7280',
+    marginTop: 1,
+  },
+  pairedRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16,
+    marginBottom: 8,
+  },
+  pairedSkillsCol: {
+    width: '46%',
+  },
+  pairedEduCol: {
+    width: '54%',
+  },
 });
 
+function chunkPairs<T>(items: T[]): Array<[T, T | null]> {
+  const rows: Array<[T, T | null]> = [];
+  for (let i = 0; i < items.length; i += 2) {
+    rows.push([items[i], items[i + 1] ?? null]);
+  }
+  return rows;
+}
+
+function getProjectResumeMeta(proj: ProjectItem): {
+  summary: string;
+  meta: string;
+  role: string;
+} {
+  const summary =
+    proj.bullets.length === 0 ? (proj.description || proj.subtitle || '').trim() : '';
+  const meta =
+    proj.techStack.length > 0
+      ? proj.techStack.join(', ')
+      : proj.tags.slice(0, 4).join(', ');
+  const role = (proj.role || '').trim();
+  return { summary, meta, role };
+}
+
 export interface ResumeDataPayload {
+  selectedTitles?: string[];
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   skills: SkillCategory[];
@@ -235,16 +292,21 @@ export const ResumePDFDocument: React.FC<{
   data: ResumeDataPayload;
   pageMode?: ResumePageMode;
   designTemplate?: ResumeDesignTemplate;
+  projectsLayout?: ResumeProjectsLayout;
+  pairSkillsWithEducation?: boolean;
   avatarUrl?: string | null;
   contactSettings?: ContactSettings | null;
 }> = ({
   data,
   pageMode = 'one-page',
   designTemplate = 'classic-bw',
+  projectsLayout = 'two-col',
+  pairSkillsWithEducation = true,
   avatarUrl,
   contactSettings,
 }) => {
   const personal = resolvePersonalContact(contactSettings);
+  const activeTitles = data.selectedTitles !== undefined ? data.selectedTitles : personal.titles;
   const isOnePage = pageMode === 'one-page';
   const isNavyBanner = designTemplate === 'navy-banner';
   const isSlate = designTemplate === 'slate-editorial';
@@ -341,36 +403,97 @@ export const ResumePDFDocument: React.FC<{
       </View>
     );
 
-  const renderProjects = () =>
-    data.projects.length > 0 && (
+  const renderProjectEntry = (proj: ProjectItem, compactCell = false) => {
+    const { summary, meta, role } = getProjectResumeMeta(proj);
+    return (
+      <View
+        key={proj.id}
+        wrap={false}
+        style={compactCell ? styles.twoColCell : { marginBottom: 3.5 }}
+      >
+        <View style={compactCell ? { marginBottom: 1 } : styles.entryHeader}>
+          <Text style={styles.entryTitle}>
+            {proj.title}
+            {role ? (
+              <Text style={{ fontFamily: 'Helvetica-Oblique', color: '#4B5563', fontSize: 8.5 }}>
+                {' '}— {role}
+              </Text>
+            ) : null}
+          </Text>
+          {!compactCell && meta ? <Text style={styles.entryDate}>{meta}</Text> : null}
+        </View>
+        {compactCell && meta ? <Text style={styles.projectMetaInline}>{meta}</Text> : null}
+        {proj.bullets.length > 0 ? (
+          <View style={styles.bulletList}>
+            {proj.bullets.map((bullet, idx) => (
+              <View key={idx} style={styles.bulletItem}>
+                <Text style={styles.bulletDot}>•</Text>
+                <Text style={styles.bulletText}>{bullet}</Text>
+              </View>
+            ))}
+          </View>
+        ) : summary ? (
+          <Text style={styles.projectSummary}>{summary}</Text>
+        ) : null}
+      </View>
+    );
+  };
+
+  const renderProjects = () => {
+    if (data.projects.length === 0) return null;
+
+    if (projectsLayout === 'one-col') {
+      return (
+        <View style={styles.section}>
+          <Text style={sectionTitleStyle}>Featured Projects</Text>
+          {data.projects.map((proj) => renderProjectEntry(proj, false))}
+        </View>
+      );
+    }
+
+    if (projectsLayout === 'two-col') {
+      const pairs = chunkPairs(data.projects);
+      return (
+        <View style={styles.section}>
+          <Text style={sectionTitleStyle}>Featured Projects</Text>
+          {pairs.map(([left, right], idx) => (
+            <View key={`${left.id}-${idx}`} wrap={false} style={styles.twoColRow}>
+              {renderProjectEntry(left, true)}
+              {right ? renderProjectEntry(right, true) : <View style={styles.twoColCell} />}
+            </View>
+          ))}
+        </View>
+      );
+    }
+
+    // Hybrid: full-width bulleted projects first, then 2-column compact grid for non-bulleted projects
+    const detailed = data.projects.filter((p) => p.bullets.length > 0);
+    const compact = data.projects.filter((p) => p.bullets.length === 0);
+    const compactPairs = chunkPairs(compact);
+
+    return (
       <View style={styles.section}>
         <Text style={sectionTitleStyle}>Featured Projects</Text>
-        {data.projects.map((proj) => (
-          <View key={proj.id} wrap={false} style={{ marginBottom: 3 }}>
-            <View style={styles.entryHeader}>
-              <Text style={styles.entryTitle}>{proj.title}</Text>
-              <Text style={styles.entryDate}>{proj.techStack.join(', ')}</Text>
-            </View>
-            {proj.bullets.length > 0 && (
-              <View style={styles.bulletList}>
-                {proj.bullets.map((bullet, idx) => (
-                  <View key={idx} style={styles.bulletItem}>
-                    <Text style={styles.bulletDot}>•</Text>
-                    <Text style={styles.bulletText}>{bullet}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
+        {detailed.map((proj) => renderProjectEntry(proj, false))}
+        {compactPairs.map(([left, right], idx) => (
+          <View
+            key={`${left.id}-${idx}`}
+            wrap={false}
+            style={{ ...styles.twoColRow, marginTop: idx === 0 && detailed.length > 0 ? 3 : 0 }}
+          >
+            {renderProjectEntry(left, true)}
+            {right ? renderProjectEntry(right, true) : <View style={styles.twoColCell} />}
           </View>
         ))}
       </View>
     );
+  };
 
-  const renderEducation = () => {
+  const renderEducation = (inPairedCol = false) => {
     const educationItems = data.education ?? [];
     if (educationItems.length === 0) return null;
     return (
-      <View style={styles.section}>
+      <View style={inPairedCol ? undefined : styles.section}>
         <Text style={sectionTitleStyle}>Education</Text>
         {educationItems.map((edu) => {
           const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ');
@@ -416,9 +539,11 @@ export const ResumePDFDocument: React.FC<{
             {cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ ...styles.name, color: '#FFFFFF' }}>{personal.name}</Text>
-              <Text style={{ ...styles.title, color: '#CBD5E1' }}>
-                {personal.titles.join(' | ')}
-              </Text>
+              {activeTitles.length > 0 && (
+                <Text style={{ ...styles.title, color: '#CBD5E1' }}>
+                  {activeTitles.join(' | ')}
+                </Text>
+              )}
               {renderContactBar(true)}
             </View>
           </View>
@@ -511,28 +636,55 @@ export const ResumePDFDocument: React.FC<{
             {isTeal && cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ ...styles.name, color: accentColor }}>{personal.name}</Text>
-              <Text style={styles.title}>{personal.titles.join(' | ')}</Text>
+              {activeTitles.length > 0 && (
+                <Text style={styles.title}>{activeTitles.join(' | ')}</Text>
+              )}
               {renderContactBar(false)}
             </View>
             {!isTeal && cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
           </View>
 
-          {/* Technical Skills */}
-          {data.skills.length > 0 && (
-            <View style={styles.section}>
-              <Text style={sectionTitleStyle}>Technical Skills</Text>
-              {data.skills.map((skillGroup) => (
-                <View key={skillGroup.category} style={styles.skillRow}>
-                  <Text style={styles.skillCategory}>{skillGroup.category}:</Text>
-                  <Text style={styles.skillList}>{skillGroup.items.join(', ')}</Text>
-                </View>
-              ))}
+          {/* Technical Skills & Education (Side-by-Side when paired & both present) */}
+          {pairSkillsWithEducation &&
+          data.skills.length > 0 &&
+          (data.education?.length ?? 0) > 0 ? (
+            <View style={styles.pairedRow}>
+              <View style={styles.pairedSkillsCol}>
+                <Text style={sectionTitleStyle}>Technical Skills</Text>
+                {data.skills.map((skillGroup) => (
+                  <View key={skillGroup.category} style={{ marginBottom: 3 }}>
+                    <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 8.2, color: '#111827' }}>
+                      {skillGroup.category}
+                    </Text>
+                    <Text style={{ fontSize: 8.1, color: '#374151', lineHeight: 1.24 }}>
+                      {skillGroup.items.join(', ')}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.pairedEduCol}>{renderEducation(true)}</View>
             </View>
+          ) : (
+            data.skills.length > 0 && (
+              <View style={styles.section}>
+                <Text style={sectionTitleStyle}>Technical Skills</Text>
+                {data.skills.map((skillGroup) => (
+                  <View key={skillGroup.category} style={styles.skillRow}>
+                    <Text style={styles.skillCategory}>{skillGroup.category}:</Text>
+                    <Text style={styles.skillList}>{skillGroup.items.join(', ')}</Text>
+                  </View>
+                ))}
+              </View>
+            )
           )}
 
           {renderExperiences()}
           {renderProjects()}
-          {renderEducation()}
+          {!(
+            pairSkillsWithEducation &&
+            data.skills.length > 0 &&
+            (data.education?.length ?? 0) > 0
+          ) && renderEducation(false)}
 
           {/* Certifications */}
           {data.certificates.length > 0 && (

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ChevronDown,
@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 import {
   CertificateItem,
   ContactSettings,
@@ -19,6 +20,7 @@ import {
   ResumeDesignTemplate,
   ResumeExportFormat,
   ResumePageMode,
+  ResumeProjectsLayout,
   SkillCategory,
 } from '../../types';
 import { pdf } from '@react-pdf/renderer';
@@ -43,6 +45,10 @@ interface ResumeBuilderProps {
   onPageModeChange: (mode: ResumePageMode) => void;
   designTemplate: ResumeDesignTemplate;
   onDesignTemplateChange: (t: ResumeDesignTemplate) => void;
+  projectsLayout: ResumeProjectsLayout;
+  onProjectsLayoutChange: (layout: ResumeProjectsLayout) => void;
+  pairSkillsWithEducation: boolean;
+  onPairSkillsWithEducationChange: (v: boolean) => void;
   exportFormat: ResumeExportFormat;
   onExportFormatChange: (f: ResumeExportFormat) => void;
   previewMetrics: ResumePreviewMetrics;
@@ -50,7 +56,14 @@ interface ResumeBuilderProps {
   onDownloadTriggered?: (presetName: string, selectedCount: number) => Promise<void>;
 }
 
-type SectionKey = 'skills' | 'experiences' | 'projects' | 'education' | 'certificates' | 'details';
+type SectionKey =
+  | 'titles'
+  | 'skills'
+  | 'experiences'
+  | 'projects'
+  | 'education'
+  | 'certificates'
+  | 'details';
 
 const DESIGN_OPTIONS: Array<{
   id: ResumeDesignTemplate;
@@ -87,6 +100,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   onPageModeChange,
   designTemplate,
   onDesignTemplateChange,
+  projectsLayout,
+  onProjectsLayoutChange,
+  pairSkillsWithEducation,
+  onPairSkillsWithEducationChange,
   exportFormat,
   onExportFormatChange,
   previewMetrics,
@@ -98,8 +115,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const [activeFilterLabel, setActiveFilterLabel] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
+  const availableTitles = useMemo(
+    () => resolvePersonalContact(contactSettings).titles,
+    [contactSettings]
+  );
+
   // Master section inclusion toggles (all ON by default = include everything)
   const [includedSections, setIncludedSections] = useState<Record<SectionKey, boolean>>({
+    titles: true,
     skills: true,
     experiences: true,
     projects: true,
@@ -112,6 +135,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const [expandedSection, setExpandedSection] = useState<SectionKey | null>(null);
 
   // Granular item selections
+  const [selectedTitles, setSelectedTitles] = useState<Set<string>>(
+    () => new Set(availableTitles)
+  );
   const [selectedExpIds, setSelectedExpIds] = useState<Set<string>>(
     () => new Set(initialExperiences.map((e) => e.id))
   );
@@ -133,6 +159,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
   // Sync upstream Supabase data changes
   useEffect(() => {
+    setSelectedTitles(new Set(availableTitles));
+  }, [availableTitles]);
+  useEffect(() => {
     setSelectedExpIds(new Set(initialExperiences.map((e) => e.id)));
   }, [initialExperiences]);
   useEffect(() => {
@@ -153,6 +182,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
   const buildActivePayload = (
     sections = includedSections,
+    titlesSet = selectedTitles,
     expIds = selectedExpIds,
     projIds = selectedProjectIds,
     skillCats = selectedSkillCategories,
@@ -160,6 +190,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     certIds = selectedCertIds,
     detailIds = selectedDetailIds
   ): ResumeDataPayload => ({
+    selectedTitles: sections.titles
+      ? availableTitles.filter((t) => titlesSet.has(t))
+      : [],
     experiences: sections.experiences
       ? initialExperiences.filter((e) => expIds.has(e.id))
       : [],
@@ -186,6 +219,8 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     includedSections,
+    selectedTitles,
+    availableTitles,
     selectedExpIds,
     selectedProjectIds,
     selectedSkillCategories,
@@ -250,6 +285,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     setSelectedDetailIds(match.detailIds);
 
     setIncludedSections({
+      titles: availableTitles.length > 0,
       skills: match.skillCategories.size > 0,
       experiences: match.expIds.size > 0,
       projects: match.projectIds.size > 0,
@@ -265,6 +301,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     setRoleQuery('');
     setActiveFilterLabel(null);
     setIncludedSections({
+      titles: true,
       skills: true,
       experiences: true,
       projects: true,
@@ -272,12 +309,15 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       certificates: true,
       details: true,
     });
+    setSelectedTitles(new Set(availableTitles));
     setSelectedExpIds(new Set(initialExperiences.map((e) => e.id)));
     setSelectedProjectIds(new Set(initialProjects.map((p) => p.id)));
     setSelectedSkillCategories(new Set(initialSkills.map((s) => s.category)));
     setSelectedEducationIds(new Set(initialEducation.map((ed) => ed.id)));
     setSelectedCertIds(new Set(initialCertificates.map((c) => c.id)));
     setSelectedDetailIds(new Set(initialPersonalDetails.map((d) => d.id)));
+    onProjectsLayoutChange('two-col');
+    onPairSkillsWithEducationChange(true);
     onIncludeAvatarChange(true);
   };
 
@@ -317,7 +357,11 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const exportPayload = async (
     payload: ResumeDataPayload,
     telemetryLabel: string,
-    exportAvatarUrl: string | null | undefined
+    exportAvatarUrl: string | null | undefined,
+    layoutOverride?: {
+      projectsLayout: ResumeProjectsLayout;
+      pairSkillsWithEducation: boolean;
+    }
   ) => {
     setIsExporting(true);
     try {
@@ -332,13 +376,20 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
         await onDownloadTriggered(telemetryLabel, selectedTotal);
       }
 
+      const activeProjectsLayout = layoutOverride?.projectsLayout ?? projectsLayout;
+      const activePairSkillsEdu =
+        layoutOverride?.pairSkillsWithEducation ?? pairSkillsWithEducation;
+
       const baseName = `${portfolioConfig.personal.name.replace(/\s+/g, '_')}_Resume`;
       let blob: Blob;
       let filename: string;
 
       if (exportFormat === 'docx') {
         const { generateResumeDocxBlob } = await import('./resumeDocx');
-        blob = await generateResumeDocxBlob(payload, designTemplate, contactSettings);
+        blob = await generateResumeDocxBlob(payload, designTemplate, contactSettings, {
+          projectsLayout: activeProjectsLayout,
+          pairSkillsWithEducation: activePairSkillsEdu,
+        });
         filename = `${baseName}.docx`;
       } else {
         const doc = (
@@ -346,6 +397,8 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             data={payload}
             pageMode={pageMode}
             designTemplate={designTemplate}
+            projectsLayout={activeProjectsLayout}
+            pairSkillsWithEducation={activePairSkillsEdu}
             avatarUrl={exportAvatarUrl}
             contactSettings={contactSettings}
           />
@@ -388,7 +441,10 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       personalDetails: initialPersonalDetails,
     };
     const label = `Default CV Fallback (${designTemplate} / ${exportFormat.toUpperCase()})`;
-    await exportPayload(defaultPayload, label, avatarUrl);
+    await exportPayload(defaultPayload, label, avatarUrl, {
+      projectsLayout: 'two-col',
+      pairSkillsWithEducation: true,
+    });
   };
 
   const sectionDefs: Array<{
@@ -398,6 +454,31 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     totalCount: number;
     renderItems: () => React.ReactNode;
   }> = [
+    ...(availableTitles.length > 0
+      ? [
+          {
+            key: 'titles' as SectionKey,
+            label: 'Header Titles',
+            selectedCount: selectedTitles.size,
+            totalCount: availableTitles.length,
+            renderItems: () =>
+              availableTitles.map((title) => (
+                <label
+                  key={title}
+                  className="flex items-start gap-2 text-xs text-fg-secondary hover:text-fg-primary cursor-pointer py-1"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedTitles.has(title)}
+                    onChange={() => toggleInSet(setSelectedTitles, title)}
+                    className="mt-0.5 rounded border-border-default"
+                  />
+                  <span className="min-w-0 font-medium text-fg-primary">{title}</span>
+                </label>
+              )),
+          },
+        ]
+      : []),
     {
       key: 'skills',
       label: 'Technical Skills',
@@ -852,6 +933,69 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-fg-secondary">Projects Layout</span>
+                <div className="inline-flex p-0.5 rounded-lg border border-border-default bg-bg-surface gap-0.5">
+                  {(
+                    [
+                      { id: 'two-col', label: '2-Col' },
+                      { id: 'hybrid', label: 'Hybrid' },
+                      { id: 'one-col', label: '1-Col' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onProjectsLayoutChange(opt.id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                        projectsLayout === opt.id
+                          ? 'bg-accent-bg text-accent-fg shadow-sm'
+                          : 'text-fg-secondary hover:text-fg-primary'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-fg-secondary">Skills &amp; Education</span>
+                  <div className="inline-flex p-0.5 rounded-lg border border-border-default bg-bg-surface gap-0.5">
+                    <button
+                      type="button"
+                      disabled={designTemplate === 'navy-banner'}
+                      onClick={() => onPairSkillsWithEducationChange(true)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition disabled:opacity-40 ${
+                        pairSkillsWithEducation && designTemplate !== 'navy-banner'
+                          ? 'bg-accent-bg text-accent-fg shadow-sm'
+                          : 'text-fg-secondary hover:text-fg-primary'
+                      }`}
+                    >
+                      Side-by-Side
+                    </button>
+                    <button
+                      type="button"
+                      disabled={designTemplate === 'navy-banner'}
+                      onClick={() => onPairSkillsWithEducationChange(false)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition disabled:opacity-40 ${
+                        !pairSkillsWithEducation && designTemplate !== 'navy-banner'
+                          ? 'bg-accent-bg text-accent-fg shadow-sm'
+                          : 'text-fg-secondary hover:text-fg-primary'
+                      }`}
+                    >
+                      Stacked
+                    </button>
+                  </div>
+                </div>
+                {designTemplate === 'navy-banner' && (
+                  <p className="text-[10px] text-fg-muted text-right">
+                    Executive Navy already places Skills in its left sidebar.
+                  </p>
+                )}
               </div>
             </div>
           </div>
