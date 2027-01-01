@@ -15,6 +15,8 @@ import {
   AppStatus,
   DEFAULT_PROJECT_TAGS,
   MAX_PINNED_PROJECTS,
+  PROJECT_BUILD_MODE_META,
+  ProjectBuildMode,
   ProjectItem,
   ProjectOrigin,
 } from '../../types';
@@ -42,6 +44,7 @@ interface ProjectFormState {
   iconUrl: string;
   appStatus: AppStatus;
   origin: ProjectOrigin;
+  buildMode: ProjectBuildMode;
   role: string;
   clientOrContext: string;
   liveUrl: string;
@@ -62,6 +65,7 @@ const emptyForm: ProjectFormState = {
   iconUrl: '',
   appStatus: 'active',
   origin: 'personal',
+  buildMode: 'manual',
   role: '',
   clientOrContext: '',
   liveUrl: '',
@@ -181,6 +185,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       iconUrl: p.iconUrl || '',
       appStatus: p.appStatus ?? 'active',
       origin: p.origin ?? 'personal',
+      buildMode: p.buildMode ?? 'manual',
       role: p.role || '',
       clientOrContext: p.clientOrContext || '',
       liveUrl: p.liveUrl || '',
@@ -247,6 +252,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       iconUrl: form.iconUrl.trim(),
       appStatus: form.appStatus,
       origin: form.origin,
+      buildMode: form.buildMode,
       role: form.role.trim(),
       clientOrContext: form.clientOrContext.trim(),
       liveUrl: form.liveUrl.trim(),
@@ -456,6 +462,19 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               </select>
             </div>
             <div>
+              <label className="block text-fg-secondary font-semibold mb-1">Build Mode</label>
+              <select
+                value={form.buildMode}
+                onChange={(e) =>
+                  setForm({ ...form, buildMode: e.target.value as ProjectBuildMode })
+                }
+                className="w-full px-3 py-1.5 rounded border border-border-default bg-bg-primary text-fg-primary"
+              >
+                <option value="manual">Manual</option>
+                <option value="ai_assisted">AI-Assisted</option>
+              </select>
+            </div>
+            <div>
               <label className="block text-fg-secondary font-semibold mb-1">
                 Role / Enlistment (Optional)
               </label>
@@ -627,6 +646,9 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-fg-primary">{p.title}</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold border border-border-default bg-bg-surface text-fg-secondary">
+                    {PROJECT_BUILD_MODE_META[p.buildMode ?? 'manual'].label}
+                  </span>
                   {p.role && (
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold border border-border-default bg-bg-surface text-fg-secondary">
                       {p.role}
