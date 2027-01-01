@@ -55,6 +55,10 @@ Full command sequences and edge cases: [git-branching-protocol.md](./references/
 
 - Apply every checklist item in order using file tools only.
 - Do not run formatters or tools that stage files. Keep edits within the plan's scope.
+- **Changelog Maintenance (`docs/version_history.md`):**
+  - When `changelog.enabled` is `true` (default) and the plan introduces functional, UI, schema, config, or workflow changes (`feature/*`, `fix/*`, `feat/*`, or notable `refactor/*`/`chore/*` — skip only for trivial typo-only edits):
+    - Append concise, evidence-backed bullet(s) under `## [Unreleased]` in `docs/version_history.md` using the matching Keep a Changelog subheading (`### Added`, `### Changed`, `### Fixed`, or `### Removed`).
+    - Do **not** bump `package.json`, `package-lock.json`, or `.agents/git-delivery.config.json` (`release_versioning.current_version`) during `/implement` unless the approved plan explicitly specifies a version bump; release bumps happen at promotion time via `github-pr`.
 - Keep a running list of files created, modified, and deleted for the report.
 
 ## Phase 4 — Verify & Bounded Auto-Fix
@@ -80,7 +84,7 @@ git status --short --branch
 git diff --cached --name-only
 ```
 
-Confirm the branch is correct, **zero files are staged**, and remove stray temporary artifacts you created.
+Confirm the branch is correct, **zero files are staged**, `docs/version_history.md` was updated under `## [Unreleased]` (or note why it was skipped), and remove stray temporary artifacts you created.
 
 ## Phase 5 — Report
 

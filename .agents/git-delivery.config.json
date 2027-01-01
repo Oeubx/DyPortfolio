@@ -12,12 +12,18 @@
   },
   "require_explicit_commit_confirmation": true,
   "release_versioning": {
-    "current_version": "v1.1.8",
+    "current_version": "v1.2.1",
     "initial_staging_version": "v1.0.0",
     "staging_increment": "patch",
     "production_increment": "minor",
-    "production_preserve_patch": true,
-    "major_bump_policy": "explicit-user-only"
+    "production_preserve_patch": false,
+    "major_bump_policy": "explicit-user-only",
+    "version_sync_files": [
+      "package.json",
+      "package-lock.json",
+      ".agents/git-delivery.config.json",
+      "docs/version_history.md"
+    ]
   },
-  "last_updated": "2026-12-26 00:50:47 +08:00"
+  "last_updated": "2026-12-31 18:54:06 +08:00"
 }

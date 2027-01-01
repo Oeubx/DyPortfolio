@@ -15,5 +15,10 @@
     "mirror_github_actions_ci": true,
     "max_autofix_cycles": 3
   },
+  "changelog": {
+    "enabled": true,
+    "path": "docs/version_history.md",
+    "section": "## [Unreleased]"
+  },
   "last_updated": "DEFAULT"
 }

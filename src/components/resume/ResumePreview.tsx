@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ContactSettings, ResumeDesignTemplate, ResumePageMode } from '../../types';
+import {
+  ContactSettings,
+  ProjectItem,
+  ResumeDesignTemplate,
+  ResumePageMode,
+  ResumeProjectsLayout,
+} from '../../types';
 import { resolvePersonalContact } from '../../lib/contactSettings';
 import { ResumeDataPayload } from './ResumePDF';
 
@@ -13,6 +19,8 @@ interface ResumePreviewProps {
   density: 'compact' | 'standard' | 'relaxed';
   pageMode?: ResumePageMode;
   designTemplate?: ResumeDesignTemplate;
+  projectsLayout?: ResumeProjectsLayout;
+  pairSkillsWithEducation?: boolean;
   avatarUrl?: string | null;
   contactSettings?: ContactSettings | null;
   onMetricsChange?: (metrics: ResumePreviewMetrics) => void;
@@ -29,11 +37,14 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   density,
   pageMode = 'one-page',
   designTemplate = 'classic-bw',
+  projectsLayout = 'two-col',
+  pairSkillsWithEducation = true,
   avatarUrl,
   contactSettings,
   onMetricsChange,
 }) => {
   const personal = resolvePersonalContact(contactSettings);
+  const activeTitles = data.selectedTitles !== undefined ? data.selectedTitles : personal.titles;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -78,7 +89,16 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
       ro.observe(contentEl);
       return () => ro.disconnect();
     }
-  }, [data, density, pageMode, designTemplate, showAvatar, onMetricsChange]);
+  }, [
+    data,
+    density,
+    pageMode,
+    designTemplate,
+    projectsLayout,
+    pairSkillsWithEducation,
+    showAvatar,
+    onMetricsChange,
+  ]);
 
   const densityStyles = {
     compact: {
@@ -190,32 +210,163 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
       </section>
     );
 
-  const renderProjects = () =>
-    data.projects.length > 0 && (
+  const renderProjectCard = (proj: ProjectItem, compactCell = false) => {
+    const summary =
+      proj.bullets.length === 0 ? (proj.description || proj.subtitle || '').trim() : '';
+    const meta =
+      proj.techStack.length > 0
+        ? proj.techStack.join(', ')
+        : proj.tags.slice(0, 4).join(', ');
+    const role = (proj.role || '').trim();
+
+    return (
+      <div key={proj.id} className="min-w-0">
+        <div
+          className={
+            compactCell
+              ? 'text-xs leading-snug'
+              : 'flex flex-wrap justify-between items-baseline gap-1 text-xs'
+          }
+        >
+          <div className="min-w-0">
+            <strong className="text-zinc-900 font-bold">{proj.title}</strong>
+            {role && <span className="text-zinc-600 italic"> — {role}</span>}
+          </div>
+          {!compactCell && meta && (
+            <span className="text-[10px] text-zinc-500 font-mono">{meta}</span>
+          )}
+        </div>
+        {compactCell && meta && (
+          <div className="text-[9.5px] text-zinc-500 font-mono leading-tight mt-0.5 truncate">
+            {meta}
+          </div>
+        )}
+        {proj.bullets.length > 0 ? (
+          <ul
+            className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
+          >
+            {proj.bullets.map((bullet, idx) => (
+              <li key={idx} className="leading-snug">
+                {bullet}
+              </li>
+            ))}
+          </ul>
+        ) : summary ? (
+          <p className="mt-0.5 text-[10.5px] text-zinc-600 leading-snug">{summary}</p>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderProjects = () => {
+    if (data.projects.length === 0) return null;
+
+    if (projectsLayout === 'one-col') {
+      return (
+        <section>
+          <h2 className={sectionHeadingClass}>Featured Projects</h2>
+          <div className="space-y-2">
+            {data.projects.map((proj) => renderProjectCard(proj, false))}
+          </div>
+        </section>
+      );
+    }
+
+    if (projectsLayout === 'two-col') {
+      return (
+        <section>
+          <h2 className={sectionHeadingClass}>Featured Projects</h2>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 items-start">
+            {data.projects.map((proj) => renderProjectCard(proj, true))}
+          </div>
+        </section>
+      );
+    }
+
+    const detailed = data.projects.filter((p) => p.bullets.length > 0);
+    const compact = data.projects.filter((p) => p.bullets.length === 0);
+
+    return (
       <section>
         <h2 className={sectionHeadingClass}>Featured Projects</h2>
-        <div className="space-y-2">
-          {data.projects.map((proj) => (
-            <div key={proj.id}>
-              <div className="flex flex-wrap justify-between items-baseline gap-1 text-xs">
-                <strong className="text-zinc-900 font-bold">{proj.title}</strong>
-                <span className="text-[10px] text-zinc-500 font-mono">
-                  {proj.techStack.join(', ')}
-                </span>
-              </div>
-              {proj.bullets.length > 0 && (
-                <ul
-                  className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
-                >
-                  {proj.bullets.map((bullet, idx) => (
-                    <li key={idx} className="leading-snug">
-                      {bullet}
-                    </li>
-                  ))}
-                </ul>
-              )}
+        <div className="space-y-2.5">
+          {detailed.length > 0 && (
+            <div className="space-y-2">
+              {detailed.map((proj) => renderProjectCard(proj, false))}
             </div>
-          ))}
+          )}
+          {compact.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2 items-start">
+              {compact.map((proj) => renderProjectCard(proj, true))}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
+  const educationItems = data.education ?? [];
+  const isEmptyContent =
+    data.skills.length === 0 &&
+    data.experiences.length === 0 &&
+    data.projects.length === 0 &&
+    educationItems.length === 0 &&
+    data.certificates.length === 0 &&
+    data.personalDetails.length === 0;
+
+  const renderEmptyNotice = () =>
+    isEmptyContent ? (
+      <div className="my-12 mx-auto max-w-md rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-8 text-center">
+        <p className="text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5">
+          No Resume Sections Selected
+        </p>
+        <p className="text-[11px] text-zinc-500 leading-relaxed">
+          Your CV preview is currently empty. Use{' '}
+          <strong className="text-zinc-700">Restore Options</strong> to re-enable sections or{' '}
+          <strong className="text-zinc-700">Download Default CV</strong> on the right.
+        </p>
+      </div>
+    ) : null;
+
+  const renderEducation = () =>
+    educationItems.length > 0 && (
+      <section>
+        <h2 className={sectionHeadingClass}>Education</h2>
+        <div className="space-y-2">
+          {educationItems.map((edu) => {
+            const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ');
+            return (
+              <div key={edu.id}>
+                <div className="flex flex-wrap justify-between items-baseline gap-1 text-xs">
+                  <div>
+                    <strong className="text-zinc-900 font-bold">
+                      {edu.degree || edu.institution}
+                    </strong>
+                    {edu.degree && edu.institution && (
+                      <span className="text-zinc-600 italic"> — {edu.institution}</span>
+                    )}
+                  </div>
+                  {dateRange && (
+                    <span className="text-[10px] text-zinc-500 font-medium">{dateRange}</span>
+                  )}
+                </div>
+                {edu.location && (
+                  <p className="text-[10px] text-zinc-500 mt-0.5">{edu.location}</p>
+                )}
+                {edu.bullets.length > 0 && (
+                  <ul
+                    className={`list-disc list-inside mt-0.5 text-[11px] text-zinc-700 leading-tight ${densityStyles.bulletGap}`}
+                  >
+                    {edu.bullets.map((bullet, idx) => (
+                      <li key={idx} className="leading-snug">
+                        {bullet}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
     );
@@ -328,9 +479,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                     <h1 className={`font-black uppercase tracking-widest text-white ${densityStyles.titleSize}`}>
                       {personal.name}
                     </h1>
-                    <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
-                      {personal.titles.join(' | ')}
-                    </p>
+                    {activeTitles.length > 0 && (
+                      <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
+                        {activeTitles.join(' | ')}
+                      </p>
+                    )}
                     {renderContactItems(true)}
                   </div>
                 </header>
@@ -351,8 +504,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
                   {/* Right White Main Column */}
                   <div className={`col-span-8 p-6 ${densityStyles.spacing}`}>
+                    {renderEmptyNotice()}
                     {renderExperiences()}
                     {renderProjects()}
+                    {renderEducation()}
                   </div>
                 </div>
               </div>
@@ -386,9 +541,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                       >
                         {personal.name}
                       </h1>
-                      <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
-                        {personal.titles.join(' | ')}
-                      </p>
+                      {activeTitles.length > 0 && (
+                        <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
+                          {activeTitles.join(' | ')}
+                        </p>
+                      )}
                       {renderContactItems(false)}
                     </div>
 
@@ -403,9 +560,24 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                   </header>
 
                   <div className={densityStyles.spacing}>
-                    {renderSkills(false)}
+                    {renderEmptyNotice()}
+                    {pairSkillsWithEducation &&
+                    data.skills.length > 0 &&
+                    educationItems.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-6 items-start">
+                        <div className="min-w-0">{renderSkills(true)}</div>
+                        <div className="min-w-0">{renderEducation()}</div>
+                      </div>
+                    ) : (
+                      renderSkills(false)
+                    )}
                     {renderExperiences()}
                     {renderProjects()}
+                    {!(
+                      pairSkillsWithEducation &&
+                      data.skills.length > 0 &&
+                      educationItems.length > 0
+                    ) && renderEducation()}
                     {renderCertificates(false)}
                     {renderPersonalDetails(false)}
                   </div>

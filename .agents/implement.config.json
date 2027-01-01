@@ -15,5 +15,10 @@
     "mirror_github_actions_ci": true,
     "max_autofix_cycles": 3
   },
-  "last_updated": "2026-12-21 17:05:18 +08:00"
+  "changelog": {
+    "enabled": true,
+    "path": "docs/version_history.md",
+    "section": "## [Unreleased]"
+  },
+  "last_updated": "2026-12-31 18:54:06 +08:00"
 }
