@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ChevronDown,
@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { portfolioConfig } from '../../../portfolio.config';
+import { resolvePersonalContact } from '../../lib/contactSettings';
 import {
   CertificateItem,
   ContactSettings,
@@ -50,7 +51,14 @@ interface ResumeBuilderProps {
   onDownloadTriggered?: (presetName: string, selectedCount: number) => Promise<void>;
 }
 
-type SectionKey = 'skills' | 'experiences' | 'projects' | 'education' | 'certificates' | 'details';
+type SectionKey =
+  | 'titles'
+  | 'skills'
+  | 'experiences'
+  | 'projects'
+  | 'education'
+  | 'certificates'
+  | 'details';
 
 const DESIGN_OPTIONS: Array<{
   id: ResumeDesignTemplate;
@@ -98,8 +106,14 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const [activeFilterLabel, setActiveFilterLabel] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
+  const availableTitles = useMemo(
+    () => resolvePersonalContact(contactSettings).titles,
+    [contactSettings]
+  );
+
   // Master section inclusion toggles (all ON by default = include everything)
   const [includedSections, setIncludedSections] = useState<Record<SectionKey, boolean>>({
+    titles: true,
     skills: true,
     experiences: true,
     projects: true,
@@ -112,6 +126,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   const [expandedSection, setExpandedSection] = useState<SectionKey | null>(null);
 
   // Granular item selections
+  const [selectedTitles, setSelectedTitles] = useState<Set<string>>(
+    () => new Set(availableTitles)
+  );
   const [selectedExpIds, setSelectedExpIds] = useState<Set<string>>(
     () => new Set(initialExperiences.map((e) => e.id))
   );
@@ -133,6 +150,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
   // Sync upstream Supabase data changes
   useEffect(() => {
+    setSelectedTitles(new Set(availableTitles));
+  }, [availableTitles]);
+  useEffect(() => {
     setSelectedExpIds(new Set(initialExperiences.map((e) => e.id)));
   }, [initialExperiences]);
   useEffect(() => {
@@ -153,6 +173,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
 
   const buildActivePayload = (
     sections = includedSections,
+    titlesSet = selectedTitles,
     expIds = selectedExpIds,
     projIds = selectedProjectIds,
     skillCats = selectedSkillCategories,
@@ -160,6 +181,9 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     certIds = selectedCertIds,
     detailIds = selectedDetailIds
   ): ResumeDataPayload => ({
+    selectedTitles: sections.titles
+      ? availableTitles.filter((t) => titlesSet.has(t))
+      : [],
     experiences: sections.experiences
       ? initialExperiences.filter((e) => expIds.has(e.id))
       : [],
@@ -186,6 +210,8 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     includedSections,
+    selectedTitles,
+    availableTitles,
     selectedExpIds,
     selectedProjectIds,
     selectedSkillCategories,
@@ -250,6 +276,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     setSelectedDetailIds(match.detailIds);
 
     setIncludedSections({
+      titles: availableTitles.length > 0,
       skills: match.skillCategories.size > 0,
       experiences: match.expIds.size > 0,
       projects: match.projectIds.size > 0,
@@ -265,6 +292,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     setRoleQuery('');
     setActiveFilterLabel(null);
     setIncludedSections({
+      titles: true,
       skills: true,
       experiences: true,
       projects: true,
@@ -272,6 +300,7 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       certificates: true,
       details: true,
     });
+    setSelectedTitles(new Set(availableTitles));
     setSelectedExpIds(new Set(initialExperiences.map((e) => e.id)));
     setSelectedProjectIds(new Set(initialProjects.map((p) => p.id)));
     setSelectedSkillCategories(new Set(initialSkills.map((s) => s.category)));
@@ -398,6 +427,31 @@ export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     totalCount: number;
     renderItems: () => React.ReactNode;
   }> = [
+    ...(availableTitles.length > 0
+      ? [
+          {
+            key: 'titles' as SectionKey,
+            label: 'Header Titles',
+            selectedCount: selectedTitles.size,
+            totalCount: availableTitles.length,
+            renderItems: () =>
+              availableTitles.map((title) => (
+                <label
+                  key={title}
+                  className="flex items-start gap-2 text-xs text-fg-secondary hover:text-fg-primary cursor-pointer py-1"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedTitles.has(title)}
+                    onChange={() => toggleInSet(setSelectedTitles, title)}
+                    className="mt-0.5 rounded border-border-default"
+                  />
+                  <span className="min-w-0 font-medium text-fg-primary">{title}</span>
+                </label>
+              )),
+          },
+        ]
+      : []),
     {
       key: 'skills',
       label: 'Technical Skills',

@@ -49,6 +49,7 @@ export async function generateResumeDocxBlob(
   contactSettings?: ContactSettings | null
 ): Promise<Blob> {
   const personal = resolvePersonalContact(contactSettings);
+  const activeTitles = data.selectedTitles !== undefined ? data.selectedTitles : personal.titles;
   const accentHex = TEMPLATE_ACCENT_HEX[designTemplate];
 
   const contactRuns: Array<TextRun | ExternalHyperlink> = [
@@ -121,18 +122,22 @@ export async function generateResumeDocxBlob(
         }),
       ],
     }),
-    new Paragraph({
-      spacing: { after: 60 },
-      children: [
-        new TextRun({
-          text: personal.titles.join(' | '),
-          bold: true,
-          size: 20,
-          color: '374151',
-          font: 'Calibri',
-        }),
-      ],
-    }),
+    ...(activeTitles.length > 0
+      ? [
+          new Paragraph({
+            spacing: { after: 60 },
+            children: [
+              new TextRun({
+                text: activeTitles.join(' | '),
+                bold: true,
+                size: 20,
+                color: '374151',
+                font: 'Calibri',
+              }),
+            ],
+          }),
+        ]
+      : []),
     new Paragraph({
       spacing: { after: 120 },
       border: {

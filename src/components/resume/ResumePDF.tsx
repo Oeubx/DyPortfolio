@@ -220,6 +220,7 @@ const styles = StyleSheet.create({
 });
 
 export interface ResumeDataPayload {
+  selectedTitles?: string[];
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   skills: SkillCategory[];
@@ -245,6 +246,7 @@ export const ResumePDFDocument: React.FC<{
   contactSettings,
 }) => {
   const personal = resolvePersonalContact(contactSettings);
+  const activeTitles = data.selectedTitles !== undefined ? data.selectedTitles : personal.titles;
   const isOnePage = pageMode === 'one-page';
   const isNavyBanner = designTemplate === 'navy-banner';
   const isSlate = designTemplate === 'slate-editorial';
@@ -416,9 +418,11 @@ export const ResumePDFDocument: React.FC<{
             {cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ ...styles.name, color: '#FFFFFF' }}>{personal.name}</Text>
-              <Text style={{ ...styles.title, color: '#CBD5E1' }}>
-                {personal.titles.join(' | ')}
-              </Text>
+              {activeTitles.length > 0 && (
+                <Text style={{ ...styles.title, color: '#CBD5E1' }}>
+                  {activeTitles.join(' | ')}
+                </Text>
+              )}
               {renderContactBar(true)}
             </View>
           </View>
@@ -511,7 +515,9 @@ export const ResumePDFDocument: React.FC<{
             {isTeal && cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ ...styles.name, color: accentColor }}>{personal.name}</Text>
-              <Text style={styles.title}>{personal.titles.join(' | ')}</Text>
+              {activeTitles.length > 0 && (
+                <Text style={styles.title}>{activeTitles.join(' | ')}</Text>
+              )}
               {renderContactBar(false)}
             </View>
             {!isTeal && cleanAvatar ? <Image src={cleanAvatar} style={styles.avatar} /> : null}

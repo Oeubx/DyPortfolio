@@ -34,6 +34,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   onMetricsChange,
 }) => {
   const personal = resolvePersonalContact(contactSettings);
+  const activeTitles = data.selectedTitles !== undefined ? data.selectedTitles : personal.titles;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -394,9 +395,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                     <h1 className={`font-black uppercase tracking-widest text-white ${densityStyles.titleSize}`}>
                       {personal.name}
                     </h1>
-                    <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
-                      {personal.titles.join(' | ')}
-                    </p>
+                    {activeTitles.length > 0 && (
+                      <p className="font-medium text-slate-300 text-xs tracking-wide mb-2">
+                        {activeTitles.join(' | ')}
+                      </p>
+                    )}
                     {renderContactItems(true)}
                   </div>
                 </header>
@@ -454,9 +457,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                       >
                         {personal.name}
                       </h1>
-                      <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
-                        {personal.titles.join(' | ')}
-                      </p>
+                      {activeTitles.length > 0 && (
+                        <p className="font-semibold text-zinc-700 text-xs tracking-tight mb-1.5">
+                          {activeTitles.join(' | ')}
+                        </p>
+                      )}
                       {renderContactItems(false)}
                     </div>
 
