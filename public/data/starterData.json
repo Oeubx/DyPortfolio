@@ -1,6 +1,6 @@
 {
   "profile": {
-    "name": "Prince Amorsolo C. Remo",
+    "name": "Your Full Name",
     "headline": "Fullstack Software Engineer & System Architect",
     "summary": "Fullstack developer passionate about building dynamic web platforms, clean single-page resumes, and scalable systems."
   },
@@ -54,8 +54,8 @@
         "Instant role-based resume generation with dynamic checklist customization.",
         "Audited download telemetry and dynamic cloud certificate management without repository commits."
       ],
-      "githubUrl": "https://github.com/Oeubx/DyPortfolio",
-      "liveUrl": "https://dyportfolio.vercel.app",
+      "githubUrl": "https://github.com/your-username/DyPortfolio",
+      "liveUrl": "https://your-portfolio.vercel.app",
       "installUrl": "",
       "demoVideoUrl": "",
       "tags": ["web", "developer", "fullstack"],
