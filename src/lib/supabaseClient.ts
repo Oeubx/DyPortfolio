@@ -1,6 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { normalizeProjectTags } from './adminValidation';
 import {
+  ABOUT_SECTION_OPTIONS,
+  AboutSectionKey,
   AppStatus,
   CertificateItem,
   CommissionPricingTier,
@@ -19,6 +21,7 @@ import {
   MAX_PINNED_PROJECTS,
   PersonalDetailItem,
   ProficiencyTier,
+  ProjectBuildMode,
   ProjectItem,
   ProjectOrigin,
   SkillItem,
@@ -182,6 +185,9 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
   const rawOrigin = String(item.project_origin || 'personal');
   const origin: ProjectOrigin =
     rawOrigin === 'commissioned' || rawOrigin === 'co_developer' ? rawOrigin : 'personal';
+  const rawBuildMode = String(item.build_mode || 'manual');
+  const buildMode: ProjectBuildMode =
+    rawBuildMode === 'ai_assisted' ? 'ai_assisted' : 'manual';
 
   return {
     id: String(item.id),
@@ -191,6 +197,7 @@ function mapProjectRow(item: Record<string, unknown>): ProjectItem {
     iconUrl: item.app_icon_url ? String(item.app_icon_url) : undefined,
     appStatus: item.app_status === 'inactive' ? ('inactive' as AppStatus) : ('active' as AppStatus),
     origin,
+    buildMode,
     role: item.project_role ? String(item.project_role) : undefined,
     clientOrContext: item.client_context ? String(item.client_context) : undefined,
     techStack,
@@ -259,12 +266,40 @@ function mapContactSettingsRow(row: Record<string, unknown>): ContactSettings {
       ).slice(0, MAX_MOST_ACTIVE_CONTACTS)
     : [];
 
+  const validAboutSectionSet = new Set<string>(ABOUT_SECTION_OPTIONS.map((o) => o.key));
+  const parseAboutSection = (val: unknown, fallback: AboutSectionKey): AboutSectionKey => {
+    const cleaned = clean(val);
+    return cleaned && validAboutSectionSet.has(cleaned) ? (cleaned as AboutSectionKey) : fallback;
+  };
+  const aboutPairedLeft = parseAboutSection(row.about_paired_left, 'skills');
+  const rawRight = parseAboutSection(row.about_paired_right, 'education');
+  const aboutPairedRight: AboutSectionKey =
+    rawRight === aboutPairedLeft
+      ? aboutPairedLeft === 'education'
+        ? 'skills'
+        : 'education'
+      : rawRight;
+
   return {
     heroTitles: rawTitles.length > 0 ? rawTitles : undefined,
     heroBio: clean(row.hero_bio),
     aboutBio: clean(row.about_bio),
     aboutLocation: clean(row.about_location),
     aboutAvailability: clean(row.about_availability),
+    aboutPairedEnabled:
+      typeof row.about_paired_enabled === 'boolean' ? row.about_paired_enabled : true,
+    aboutPairedLeft,
+    aboutPairedRight,
+    aboutShowSkillNotes:
+      typeof row.about_show_skill_notes === 'boolean' ? row.about_show_skill_notes : true,
+    aboutShowEducationAddress:
+      typeof row.about_show_education_address === 'boolean'
+        ? row.about_show_education_address
+        : true,
+    aboutShowEducationBullets:
+      typeof row.about_show_education_bullets === 'boolean'
+        ? row.about_show_education_bullets
+        : true,
     emailProfessional: clean(row.email_professional),
     emailPersonal: clean(row.email_personal),
     phonePrimary: clean(row.phone_primary),
@@ -408,6 +443,20 @@ export const dataService = {
           about_bio: clean(settings.aboutBio),
           about_location: clean(settings.aboutLocation),
           about_availability: clean(settings.aboutAvailability),
+          about_paired_enabled:
+            settings.aboutPairedEnabled !== undefined ? Boolean(settings.aboutPairedEnabled) : true,
+          about_paired_left: settings.aboutPairedLeft || 'skills',
+          about_paired_right: settings.aboutPairedRight || 'education',
+          about_show_skill_notes:
+            settings.aboutShowSkillNotes !== undefined ? Boolean(settings.aboutShowSkillNotes) : true,
+          about_show_education_address:
+            settings.aboutShowEducationAddress !== undefined
+              ? Boolean(settings.aboutShowEducationAddress)
+              : true,
+          about_show_education_bullets:
+            settings.aboutShowEducationBullets !== undefined
+              ? Boolean(settings.aboutShowEducationBullets)
+              : true,
           email_professional: clean(settings.emailProfessional),
           email_personal: clean(settings.emailPersonal),
           phone_primary: clean(settings.phonePrimary),
@@ -719,6 +768,7 @@ export const dataService = {
         app_icon_url: project.iconUrl || null,
         app_status: project.appStatus || 'active',
         project_origin: project.origin || 'personal',
+        build_mode: project.buildMode || 'manual',
         project_role: project.role || null,
         client_context: project.clientOrContext || null,
         tech_stack: project.techStack,
@@ -748,6 +798,7 @@ export const dataService = {
     if (project.iconUrl !== undefined) patch.app_icon_url = project.iconUrl || null;
     if (project.appStatus !== undefined) patch.app_status = project.appStatus;
     if (project.origin !== undefined) patch.project_origin = project.origin;
+    if (project.buildMode !== undefined) patch.build_mode = project.buildMode;
     if (project.role !== undefined) patch.project_role = project.role || null;
     if (project.clientOrContext !== undefined) patch.client_context = project.clientOrContext || null;
     if (project.techStack !== undefined) patch.tech_stack = project.techStack;
@@ -1275,6 +1326,9 @@ export const dataService = {
       label: item.label,
       proficiency: item.proficiency,
       linkUrl: item.link_url || undefined,
+      gameRank: item.game_rank || undefined,
+      gameId: item.game_id || undefined,
+      description: item.description || undefined,
       isVisible: item.is_visible,
     }));
   },
@@ -1288,6 +1342,9 @@ export const dataService = {
         label: detail.label,
         proficiency: detail.proficiency || null,
         link_url: detail.linkUrl || null,
+        game_rank: detail.gameRank || null,
+        game_id: detail.gameId || null,
+        description: detail.description || null,
         is_visible: detail.isVisible,
       })
       .select('*')
@@ -1302,6 +1359,9 @@ export const dataService = {
       label: data.label,
       proficiency: data.proficiency,
       linkUrl: data.link_url || undefined,
+      gameRank: data.game_rank || undefined,
+      gameId: data.game_id || undefined,
+      description: data.description || undefined,
       isVisible: data.is_visible,
     };
   },
@@ -1313,6 +1373,9 @@ export const dataService = {
     if (detail.label !== undefined) patch.label = detail.label;
     if (detail.proficiency !== undefined) patch.proficiency = detail.proficiency || null;
     if (detail.linkUrl !== undefined) patch.link_url = detail.linkUrl || null;
+    if (detail.gameRank !== undefined) patch.game_rank = detail.gameRank || null;
+    if (detail.gameId !== undefined) patch.game_id = detail.gameId || null;
+    if (detail.description !== undefined) patch.description = detail.description || null;
     if (detail.isVisible !== undefined) patch.is_visible = detail.isVisible;
 
     const { error } = await client.from('personal_details').update(patch).eq('id', id);
