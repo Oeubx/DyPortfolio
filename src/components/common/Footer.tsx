@@ -657,11 +657,11 @@ export const Footer: React.FC<FooterProps> = ({
                 type="button"
                 onClick={onOpenAdmin}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default text-fg-secondary hover:text-fg-primary hover:bg-bg-surface text-xs font-semibold transition"
-                title="Open Staging Admin Management Portal"
-                aria-label="Open Staging Admin Management Portal"
+                title="Open Admin Management Portal"
+                aria-label="Open Admin Management Portal"
               >
                 <Shield className="w-3.5 h-3.5" />
-                <span>Staging • Admin</span>
+                <span>Admin</span>
               </button>
             )}
           </div>
