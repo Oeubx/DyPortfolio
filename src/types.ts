@@ -51,6 +51,8 @@ export type ResumeDesignTemplate =
 
 export type ResumeExportFormat = 'pdf' | 'docx';
 
+export type ResumeProjectsLayout = 'two-col' | 'hybrid' | 'one-col';
+
 export interface ExperienceItem {
   id: string;
   title: string;

@@ -352,6 +352,8 @@ export default function App() {
           data={defaultPayload}
           pageMode="auto"
           designTemplate="classic-bw"
+          projectsLayout="two-col"
+          pairSkillsWithEducation={true}
           avatarUrl={profileAvatarUrl}
           contactSettings={contactSettings}
         />

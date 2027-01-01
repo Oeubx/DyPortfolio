@@ -10,6 +10,7 @@ import {
   ResumeDesignTemplate,
   ResumeExportFormat,
   ResumePageMode,
+  ResumeProjectsLayout,
   SkillCategory,
 } from '../types';
 import { ResumeDataPayload } from '../components/resume/ResumePDF';
@@ -42,6 +43,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
   const [density, setDensity] = useState<'compact' | 'standard' | 'relaxed'>('standard');
   const [pageMode, setPageMode] = useState<ResumePageMode>('one-page');
   const [designTemplate, setDesignTemplate] = useState<ResumeDesignTemplate>('classic-bw');
+  const [projectsLayout, setProjectsLayout] = useState<ResumeProjectsLayout>('two-col');
+  const [pairSkillsWithEducation, setPairSkillsWithEducation] = useState<boolean>(true);
   const [includeAvatar, setIncludeAvatar] = useState<boolean>(true);
   const [exportFormat, setExportFormat] = useState<ResumeExportFormat>('pdf');
   const [previewMetrics, setPreviewMetrics] = useState<ResumePreviewMetrics>({
@@ -110,6 +113,8 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               density={density}
               pageMode={pageMode}
               designTemplate={designTemplate}
+              projectsLayout={projectsLayout}
+              pairSkillsWithEducation={pairSkillsWithEducation}
               avatarUrl={includeAvatar ? avatarUrl : null}
               contactSettings={contactSettings}
               onMetricsChange={setPreviewMetrics}
@@ -135,6 +140,10 @@ export const DynamicResumePage: React.FC<DynamicResumePageProps> = ({
               onPageModeChange={setPageMode}
               designTemplate={designTemplate}
               onDesignTemplateChange={setDesignTemplate}
+              projectsLayout={projectsLayout}
+              onProjectsLayoutChange={setProjectsLayout}
+              pairSkillsWithEducation={pairSkillsWithEducation}
+              onPairSkillsWithEducationChange={setPairSkillsWithEducation}
               exportFormat={exportFormat}
               onExportFormatChange={setExportFormat}
               previewMetrics={previewMetrics}
