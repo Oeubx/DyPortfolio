@@ -11,10 +11,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+- **Resume Projects Grid & Metadata Fallback**: Added `description`/`subtitle`, `tags`, and `role` fallbacks for projects without bullets or tech stacks, plus a Style tab **Projects Layout** selector (`2-Col`, `Hybrid`, `1-Col`) and **Skills & Education** side-by-side row toggle (both enabled by default on the Dynamic Resume Builder and Quick Default CV exports) across [`../src/components/resume/ResumePreview.tsx`](../src/components/resume/ResumePreview.tsx), [`../src/components/resume/ResumePDF.tsx`](../src/components/resume/ResumePDF.tsx), [`../src/components/resume/resumeDocx.ts`](../src/components/resume/resumeDocx.ts), [`../src/components/resume/ResumeBuilder.tsx`](../src/components/resume/ResumeBuilder.tsx), [`../src/pages/DynamicResumePage.tsx`](../src/pages/DynamicResumePage.tsx), and [`../src/App.tsx`](../src/App.tsx).
+
+---
+
+## [v1.2.1] — 2027-01-01 (Staging Release)
+
+### Added
+- **Projects Build Mode (`Manual` / `AI-Assisted`)**: Added `build_mode` column (`supabase/migrations/20270101_v121_projects_about_games.sql`), Admin selector in [`../src/components/admin/ProjectsManager.tsx`](../src/components/admin/ProjectsManager.tsx), and Build Mode filter + card badges in [`../src/pages/ProjectsPage.tsx`](../src/pages/ProjectsPage.tsx).
+- **Dynamic CV Header Titles Picker**: Added selectable **Header Titles** checklist in [`../src/components/resume/ResumeBuilder.tsx`](../src/components/resume/ResumeBuilder.tsx) wired through `ResumeDataPayload` to [`../src/components/resume/ResumePreview.tsx`](../src/components/resume/ResumePreview.tsx), [`../src/components/resume/ResumePDF.tsx`](../src/components/resume/ResumePDF.tsx), and [`../src/components/resume/resumeDocx.ts`](../src/components/resume/resumeDocx.ts) so users can choose which portfolio titles appear on each generated CV.
+- **Dynamic 2-Column About Me Grid & Compact Display Toggles**: Added configurable 2-column paired subsection layout (defaulting to **Skills** left + **Education** right, selectable across Skills, Education, Languages, Certificates, Hobbies & Games, and Others) plus space-saving toggles to show/hide Skill notes, Education address/map links, and Education notes/bullets in [`../src/components/admin/ContactSettingsManager.tsx`](../src/components/admin/ContactSettingsManager.tsx) and [`../src/pages/AboutPage.tsx`](../src/pages/AboutPage.tsx).
+- **Games Category & 2-Column Hobbies Grid**: Extended `public.personal_details` with the `'game'` category (`game_rank`, `game_id`, `description`) in [`../src/components/admin/PersonalDetailsManager.tsx`](../src/components/admin/PersonalDetailsManager.tsx) and rendered Hobbies & Games in a compact 2-column grid with 1-click Copy Game ID in [`../src/pages/AboutPage.tsx`](../src/pages/AboutPage.tsx).
+
 ### Changed
 - Adopted the staging-reset release policy (`production_preserve_patch: false`) in [`.agents/git-delivery.config.json`](../.agents/git-delivery.config.json) and [`.agents/skills/github-pr/SKILL.md`](../.agents/skills/github-pr/SKILL.md), requiring all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, `docs/version_history.md`) to sync before promotion PRs.
 - Wired automatic `docs/version_history.md` (`## [Unreleased]`) maintenance into `/implement` ([`.agents/skills/implement/SKILL.md`](../.agents/skills/implement/SKILL.md)) and added an always-on workspace reminder rule at [`.agents/rules/version-control.md`](../.agents/rules/version-control.md).
-- Reconciled `package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md` to `v1.2.0`.
+- Synced `package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, and `docs/version_history.md` to `v1.2.1` (verified adaptive `new Date().getFullYear()` copyright year in [`../src/components/common/Footer.tsx`](../src/components/common/Footer.tsx)).
 
 ---
 

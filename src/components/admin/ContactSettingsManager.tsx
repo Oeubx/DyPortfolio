@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, Contact, DollarSign, Home, Megaphone, Pin, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import {
+  ABOUT_SECTION_OPTIONS,
+  AboutSectionKey,
   COMMISSION_STATUS_OPTIONS,
   CommissionPricingTier,
   CommissionStatusOption,
@@ -54,6 +56,26 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
   const [aboutLocation, setAboutLocation] = useState(contactSettings?.aboutLocation || '');
   const [aboutAvailability, setAboutAvailability] = useState(
     contactSettings?.aboutAvailability || ''
+  );
+
+  // About Me Dynamic 2-Column Layout & Compact Display
+  const [aboutPairedEnabled, setAboutPairedEnabled] = useState<boolean>(
+    contactSettings?.aboutPairedEnabled ?? true
+  );
+  const [aboutPairedLeft, setAboutPairedLeft] = useState<AboutSectionKey>(
+    contactSettings?.aboutPairedLeft ?? 'skills'
+  );
+  const [aboutPairedRight, setAboutPairedRight] = useState<AboutSectionKey>(
+    contactSettings?.aboutPairedRight ?? 'education'
+  );
+  const [aboutShowSkillNotes, setAboutShowSkillNotes] = useState<boolean>(
+    contactSettings?.aboutShowSkillNotes ?? true
+  );
+  const [aboutShowEducationAddress, setAboutShowEducationAddress] = useState<boolean>(
+    contactSettings?.aboutShowEducationAddress ?? true
+  );
+  const [aboutShowEducationBullets, setAboutShowEducationBullets] = useState<boolean>(
+    contactSettings?.aboutShowEducationBullets ?? true
   );
 
   // Home Banner 1: Looking For (OJT / INTERNSHIP / WORK)
@@ -129,6 +151,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     setAboutBio(contactSettings?.aboutBio || '');
     setAboutLocation(contactSettings?.aboutLocation || '');
     setAboutAvailability(contactSettings?.aboutAvailability || '');
+    setAboutPairedEnabled(contactSettings?.aboutPairedEnabled ?? true);
+    setAboutPairedLeft(contactSettings?.aboutPairedLeft ?? 'skills');
+    setAboutPairedRight(contactSettings?.aboutPairedRight ?? 'education');
+    setAboutShowSkillNotes(contactSettings?.aboutShowSkillNotes ?? true);
+    setAboutShowEducationAddress(contactSettings?.aboutShowEducationAddress ?? true);
+    setAboutShowEducationBullets(contactSettings?.aboutShowEducationBullets ?? true);
 
     setLookingForEnabled(Boolean(contactSettings?.lookingForEnabled));
     setLookingForStatus(contactSettings?.lookingForStatus ?? null);
@@ -187,6 +215,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
       aboutBio !== (contactSettings?.aboutBio || '') ||
       aboutLocation !== (contactSettings?.aboutLocation || '') ||
       aboutAvailability !== (contactSettings?.aboutAvailability || '') ||
+      aboutPairedEnabled !== (contactSettings?.aboutPairedEnabled ?? true) ||
+      aboutPairedLeft !== (contactSettings?.aboutPairedLeft ?? 'skills') ||
+      aboutPairedRight !== (contactSettings?.aboutPairedRight ?? 'education') ||
+      aboutShowSkillNotes !== (contactSettings?.aboutShowSkillNotes ?? true) ||
+      aboutShowEducationAddress !== (contactSettings?.aboutShowEducationAddress ?? true) ||
+      aboutShowEducationBullets !== (contactSettings?.aboutShowEducationBullets ?? true) ||
       lookingForEnabled !== Boolean(contactSettings?.lookingForEnabled) ||
       lookingForStatus !== (contactSettings?.lookingForStatus ?? null) ||
       lookingForNote !== (contactSettings?.lookingForNote || '') ||
@@ -229,6 +263,12 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
     aboutBio,
     aboutLocation,
     aboutAvailability,
+    aboutPairedEnabled,
+    aboutPairedLeft,
+    aboutPairedRight,
+    aboutShowSkillNotes,
+    aboutShowEducationAddress,
+    aboutShowEducationBullets,
     lookingForEnabled,
     lookingForStatus,
     lookingForNote,
@@ -477,6 +517,24 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
         aboutAvailability: showHome
           ? aboutAvailability.trim()
           : contactSettings?.aboutAvailability,
+        aboutPairedEnabled: showHome
+          ? aboutPairedEnabled
+          : (contactSettings?.aboutPairedEnabled ?? true),
+        aboutPairedLeft: showHome
+          ? aboutPairedLeft
+          : (contactSettings?.aboutPairedLeft ?? 'skills'),
+        aboutPairedRight: showHome
+          ? aboutPairedRight
+          : (contactSettings?.aboutPairedRight ?? 'education'),
+        aboutShowSkillNotes: showHome
+          ? aboutShowSkillNotes
+          : (contactSettings?.aboutShowSkillNotes ?? true),
+        aboutShowEducationAddress: showHome
+          ? aboutShowEducationAddress
+          : (contactSettings?.aboutShowEducationAddress ?? true),
+        aboutShowEducationBullets: showHome
+          ? aboutShowEducationBullets
+          : (contactSettings?.aboutShowEducationBullets ?? true),
       });
       setMessage(
         section === 'home'
@@ -625,6 +683,105 @@ export const ContactSettingsManager: React.FC<ContactSettingsManagerProps> = ({
                     />
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* SECTION 0.75: ABOUT ME 2-COLUMN LAYOUT & COMPACT DISPLAY */}
+            <div className="p-4 rounded-xl border border-border-default bg-bg-surface/40 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h5 className="font-bold text-fg-primary">
+                    About Me Layout &amp; Compact Display
+                  </h5>
+                  <p className="text-[11px] text-fg-muted mt-0.5">
+                    Pair any two About Me subsections side-by-side on desktop and optionally hide extra notes/addresses to save vertical space. (Resume exports still keep all stored details.)
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 text-fg-secondary font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aboutPairedEnabled}
+                    onChange={(e) => setAboutPairedEnabled(e.target.checked)}
+                  />
+                  <span>{aboutPairedEnabled ? '2-Column Pair ON' : 'Full-Width Stack'}</span>
+                </label>
+              </div>
+
+              {aboutPairedEnabled && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-fg-secondary mb-1">
+                      Left Column Section
+                    </label>
+                    <select
+                      value={aboutPairedLeft}
+                      onChange={(e) => {
+                        const nextLeft = e.target.value as AboutSectionKey;
+                        if (nextLeft === aboutPairedRight) {
+                          setAboutPairedRight(aboutPairedLeft);
+                        }
+                        setAboutPairedLeft(nextLeft);
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary"
+                    >
+                      {ABOUT_SECTION_OPTIONS.map((opt) => (
+                        <option key={opt.key} value={opt.key}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-fg-secondary mb-1">
+                      Right Column Section
+                    </label>
+                    <select
+                      value={aboutPairedRight}
+                      onChange={(e) => {
+                        const nextRight = e.target.value as AboutSectionKey;
+                        if (nextRight === aboutPairedLeft) {
+                          setAboutPairedLeft(aboutPairedRight);
+                        }
+                        setAboutPairedRight(nextRight);
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-border-default bg-bg-primary text-fg-primary"
+                    >
+                      {ABOUT_SECTION_OPTIONS.map((opt) => (
+                        <option key={opt.key} value={opt.key}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-border-default flex flex-wrap gap-x-5 gap-y-2">
+                <label className="inline-flex items-center gap-2 text-fg-secondary font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aboutShowSkillNotes}
+                    onChange={(e) => setAboutShowSkillNotes(e.target.checked)}
+                  />
+                  <span>Show Skill Notes</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-fg-secondary font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aboutShowEducationAddress}
+                    onChange={(e) => setAboutShowEducationAddress(e.target.checked)}
+                  />
+                  <span>Show Education Address / Map</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-fg-secondary font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aboutShowEducationBullets}
+                    onChange={(e) => setAboutShowEducationBullets(e.target.checked)}
+                  />
+                  <span>Show Education Notes / Bullets</span>
+                </label>
               </div>
             </div>
 

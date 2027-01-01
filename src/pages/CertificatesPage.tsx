@@ -11,11 +11,13 @@ const buildPdfPreviewUrl = (rawUrl: string): string => {
 interface CertificatesPageProps {
   certificates: CertificateItem[];
   embedded?: boolean;
+  compact?: boolean;
 }
 
 export const CertificatesPage: React.FC<CertificatesPageProps> = ({
   certificates,
   embedded = false,
+  compact = false,
 }) => {
   const [activeModalCert, setActiveModalCert] = useState<CertificateItem | null>(null);
 
@@ -58,7 +60,9 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
       </div>
 
         {/* Certificates Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div
+          className={`grid grid-cols-1 ${compact ? '' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-6`}
+        >
           {visibleCertificates.map((cert) => (
             <div
               key={cert.id}
@@ -213,7 +217,12 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
 
   if (embedded) {
     return (
-      <div id="certificates" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
+      <div
+        id="certificates"
+        className={
+          compact ? 'scroll-mt-16' : 'pt-12 mt-12 border-t border-border-default scroll-mt-16'
+        }
+      >
         {innerContent}
       </div>
     );
