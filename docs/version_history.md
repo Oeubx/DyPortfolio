@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+- **Resume Projects Grid & Metadata Fallback**: Added `description`/`subtitle`, `tags`, and `role` fallbacks for projects without bullets or tech stacks, plus a Style tab **Projects Layout** selector (`2-Col`, `Hybrid`, `1-Col`) and **Skills & Education** side-by-side row toggle (both enabled by default on the Dynamic Resume Builder and Quick Default CV exports) across [`../src/components/resume/ResumePreview.tsx`](../src/components/resume/ResumePreview.tsx), [`../src/components/resume/ResumePDF.tsx`](../src/components/resume/ResumePDF.tsx), [`../src/components/resume/resumeDocx.ts`](../src/components/resume/resumeDocx.ts), [`../src/components/resume/ResumeBuilder.tsx`](../src/components/resume/ResumeBuilder.tsx), [`../src/pages/DynamicResumePage.tsx`](../src/pages/DynamicResumePage.tsx), and [`../src/App.tsx`](../src/App.tsx).
+
 ---
 
 ## [v1.2.1] — 2027-01-01 (Staging Release)
