@@ -16,14 +16,14 @@ const adminEnabled =
       : !isProductionBranch;
 
 const siteUrl = (
-  process.env.VITE_PORTFOLIO_URL?.trim() || 'https://pacremo-portfolio.vercel.app'
+  process.env.VITE_PORTFOLIO_URL?.trim() || 'https://your-portfolio.vercel.app'
 ).replace(/\/+$/, '');
-const siteAuthor = process.env.VITE_SITE_AUTHOR?.trim() || 'Prince Amorsolo C. Remo';
+const siteAuthor = process.env.VITE_SITE_AUTHOR?.trim() || 'Your Full Name';
 const siteTitle =
   process.env.VITE_SITE_TITLE?.trim() || `${siteAuthor} | Dynamic Portfolio`;
 const siteDescription =
   process.env.VITE_SITE_DESCRIPTION?.trim() ||
-  'Portfolio, projects, experience, and interactive 1-page ATS resume of Prince Amorsolo C. Remo.';
+  'Portfolio, projects, experience, and interactive 1-page ATS resume.';
 const siteOgImage = `${siteUrl}/og-image.png`;
 
 function htmlMetadataPlugin(): Plugin {
