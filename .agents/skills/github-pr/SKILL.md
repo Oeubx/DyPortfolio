@@ -39,11 +39,11 @@ Do not block. Print a compact 1-line status banner and proceed:
 2. **Promotion: `personal-development` / `development` -> `staging`** *(when `gitflow-3tier`)*:
    - Use cloud remote refs (`<remote>/staging..<remote>/personal-development` or `<remote>/staging..<remote>/development`); never create a feature branch.
    - Check for existing open PRs first (idempotency) before creating a new one.
-   - Apply the **Release Promotion Versioning** rule below to the PR title (`v1.0.0` initial; `v<major>.<minor>.<patch+1>` on every subsequent promotion into `staging`).
+   - Apply the **Release Promotion Versioning** rule below to the PR title (`v1.0.0` initial; `v<major>.<production_releases>.<staging_releases+1>` on every subsequent promotion into `staging`).
 3. **Release: `staging` -> `production` / `main` / `master`** *(when `gitflow-3tier`)*:
    - Prefer `production` when promoting personal live releases (per `docs/branch_governance.md`), or `main` / `master` for template releases.
    - Verify `<remote>/<base>..<remote>/staging` is non-empty and check for existing open PRs first.
-   - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<minor+1>.0` on every promotion into `production`, resetting the staging patch count to `0`).
+   - Apply the **Release Promotion Versioning** rule below to the PR title (`v<major>.<production_releases+1>.0` on every promotion into `production`, resetting `<staging_releases>` to `0`).
    - **Mandatory Pre-Promotion Version Sync Gate:** Before opening any `-> staging` or `-> production` PR, sync all 4 version-bearing files (`package.json`, `package-lock.json`, `.agents/git-delivery.config.json`, `docs/version_history.md`) to the target release version on the source branch so Vite's `__APP_VERSION__` in the Footer matches the promoted release.
    - **Mandatory Production Admin Gate:** Before opening any `staging` -> `production` PR, read and execute [`docs/production_promotion_checklist.md`](../../../docs/production_promotion_checklist.md) to verify the Footer Shield / `Staging • Admin` UI and `AdminModal` bundle are completely stripped from the production build (remediating any leak before opening the PR).
 
@@ -53,14 +53,16 @@ Do not block. Print a compact 1-line status banner and proceed:
 
 All promotion PR titles (`personal-development` / `development` -> `staging`, and `staging` -> `production` / `main` / `master`) MUST include a semantic version tag (`v<major>.<production_releases>.<staging_releases>`):
 
-- **Title Format:** `chore(release): v<major>.<minor>.<patch> — <concise promotion summary>`
+- **Staging / Production Promotion Title Format:** `chore(release): v<major>.<production_releases>.<staging_releases> — <concise promotion summary>`
   - Example (initial staging): `chore(release): v1.0.0 — promoted personal-development to staging`
   - Example (subsequent staging): `chore(release): v1.2.1 — promoted personal-development to staging`
   - Example (production release): `chore(release): v1.2.0 — promoted staging to production`
+- **Generalized Template Release (`development` -> `main`) Title Format:** `release(v<major>.<production_releases>.<staging_releases>): promote generalized open-source template from development to main [DP-M6-F3]`
+  - Example: `release(v1.2.1): promote generalized open-source template from development to main [DP-M6-F3]`
 - **Increment Rules (`v<major>.<production_releases>.<staging_releases>`):**
   1. **Initial Staging Promotion:** Starts at `v1.0.0`.
-  2. **`personal-development` (or `development`) -> `staging`:** Bump **patch** (`v<major>.<minor>.<patch+1>`, e.g., `v1.2.0` -> `v1.2.1`).
-  3. **`staging` -> `production` (or `main`/`master`):** Bump **minor** and **reset patch to `0`** (`v<major>.<minor+1>.0`, e.g., `v1.1.1` -> `v1.2.0`). The next promotion into `staging` then starts at `v<major>.<minor+1>.1` (`v1.2.1`).
+  2. **`personal-development` (or `development`) -> `staging`:** Bump `<staging_releases>` (`v<major>.<production_releases>.<staging_releases+1>`, e.g., `v1.2.0` -> `v1.2.1`).
+  3. **`staging` -> `production`:** Bump `<production_releases>` and **reset `<staging_releases>` to `0`** (`v<major>.<production_releases+1>.0`, e.g., `v1.1.1` -> `v1.2.0`). The next promotion into `staging` then starts at `v<major>.<production_releases+1>.1` (`v1.2.1`).
   4. **Major Version Bump (`v<major+1>.0.0`, e.g., `v1.2.0` -> `v2.0.0`):** **User-directed only.** Never auto-bump the major version; wait for the user to explicitly indicate a major bump.
 - **Mandatory Pre-Promotion Version Sync Gate:**
   - Never open a promotion PR with a release version only in the PR title. Before opening any `-> staging` or `-> production` promotion PR, ensure the source branch has synced all 4 files listed in `.agents/git-delivery.config.json` (`release_versioning.version_sync_files`):
