@@ -5,6 +5,7 @@ import { LanguageItem, PROFICIENCY_TIER_META, ProficiencyTier } from '../types';
 interface LanguagesPageProps {
   languages: LanguageItem[];
   embedded?: boolean;
+  compact?: boolean;
 }
 
 type TierFilter = 'all' | ProficiencyTier;
@@ -31,6 +32,7 @@ const TierMeter: React.FC<{ tier: ProficiencyTier; experienceDuration?: string }
 export const LanguagesPage: React.FC<LanguagesPageProps> = ({
   languages,
   embedded = false,
+  compact = false,
 }) => {
   const [selectedTier, setSelectedTier] = useState<TierFilter>('all');
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
@@ -198,7 +200,7 @@ export const LanguagesPage: React.FC<LanguagesPageProps> = ({
       </div>
 
         {/* Two-Column Track Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className={`grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'} gap-6`}>
           {/* Spoken & Written Languages */}
           <div className="p-6 rounded-2xl border border-border-default bg-bg-primary">
             <div className="flex items-center gap-2 mb-5 pb-3 border-b border-border-default">
@@ -274,7 +276,12 @@ export const LanguagesPage: React.FC<LanguagesPageProps> = ({
 
   if (embedded) {
     return (
-      <div id="languages" className="pt-12 mt-12 border-t border-border-default scroll-mt-16">
+      <div
+        id="languages"
+        className={
+          compact ? 'scroll-mt-16' : 'pt-12 mt-12 border-t border-border-default scroll-mt-16'
+        }
+      >
         {innerContent}
       </div>
     );
